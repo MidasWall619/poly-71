@@ -1,0 +1,42 @@
+name: Build plugin
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            name: macOS
+            cmake_args: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          - os: windows-latest
+            name: Windows
+            cmake_args: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
+
+      - name: Build
+        run: cmake --build build --config Release --target PolyEmu_VST3 PolyEmu_Standalone ${{ runner.os == 'macOS' && 'PolyEmu_AU' || '' }} --parallel 4
+
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -R build/PolyEmu_artefacts/Release/VST3/*.vst3 dist/
+          if [ -d build/PolyEmu_artefacts/Release/AU ]; then cp -R build/PolyEmu_artefacts/Release/AU/*.component dist/; fi
+          cp -R build/PolyEmu_artefacts/Release/Standalone/* dist/ || true
+          cp INSTALL.md dist/ || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Poly-71-${{ matrix.name }}
+          path: dist
