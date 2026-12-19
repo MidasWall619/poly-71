@@ -27,14 +27,33 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --target PolyEmu_VST3 PolyEmu_Standalone ${{ runner.os == 'macOS' && 'PolyEmu_AU' || '' }} --parallel 4
 
-      - name: Collect
+      - name: Package (macOS installer)
+        if: runner.os == 'macOS'
+        run: |
+          set -e
+          A=build/PolyEmu_artefacts/Release
+          # ad-hoc sign so Apple Silicon will load the unsigned bundles
+          codesign --force --deep --sign - "$A/VST3/Goom.vst3"
+          codesign --force --deep --sign - "$A/AU/Goom.component"
+          codesign --force --deep --sign - "$A/Standalone/Goom.app"
+          mkdir -p pkgroot/vst3 pkgroot/au pkgroot/app dist
+          ditto "$A/VST3/Goom.vst3" pkgroot/vst3/Goom.vst3
+          ditto "$A/AU/Goom.component" pkgroot/au/Goom.component
+          ditto "$A/Standalone/Goom.app" pkgroot/app/Goom.app
+          pkgbuild --root pkgroot/vst3 --identifier com.polyemu.goom.vst3 --version 0.1.0 --install-location /Library/Audio/Plug-Ins/VST3 goom-vst3.pkg
+          pkgbuild --root pkgroot/au --identifier com.polyemu.goom.au --version 0.1.0 --install-location /Library/Audio/Plug-Ins/Components goom-au.pkg
+          pkgbuild --root pkgroot/app --identifier com.polyemu.goom.app --version 0.1.0 --install-location /Applications goom-app.pkg
+          productbuild --package goom-vst3.pkg --package goom-au.pkg --package goom-app.pkg dist/Goom-Installer.pkg
+          cp INSTALL.md dist/
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
         shell: bash
         run: |
           mkdir -p dist
-          cp -R build/PolyEmu_artefacts/Release/VST3/*.vst3 dist/
-          if [ -d build/PolyEmu_artefacts/Release/AU ]; then cp -R build/PolyEmu_artefacts/Release/AU/*.component dist/; fi
-          cp -R build/PolyEmu_artefacts/Release/Standalone/* dist/ || true
-          cp INSTALL.md dist/ || true
+          cp -R build/PolyEmu_artefacts/Release/VST3/Goom.vst3 dist/
+          cp build/PolyEmu_artefacts/Release/Standalone/*.exe dist/ || true
+          cp INSTALL.md dist/
 
       - uses: actions/upload-artifact@v4
         with:
