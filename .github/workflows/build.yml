@@ -40,9 +40,17 @@ jobs:
           ditto "$A/VST3/Goom.vst3" pkgroot/vst3/Goom.vst3
           ditto "$A/AU/Goom.component" pkgroot/au/Goom.component
           ditto "$A/Standalone/Goom.app" pkgroot/app/Goom.app
-          pkgbuild --root pkgroot/vst3 --identifier com.polyemu.goom.vst3 --version 0.1.0 --install-location /Library/Audio/Plug-Ins/VST3 goom-vst3.pkg
-          pkgbuild --root pkgroot/au --identifier com.polyemu.goom.au --version 0.1.0 --install-location /Library/Audio/Plug-Ins/Components goom-au.pkg
-          pkgbuild --root pkgroot/app --identifier com.polyemu.goom.app --version 0.1.0 --install-location /Applications goom-app.pkg
+          # Components must not be "relocatable": otherwise Installer hunts for an older copy with the
+          # same bundle id (a dragged-in copy, an unzipped download) and tries to update that instead,
+          # which fails or lands in the wrong folder.
+          VER="0.2.${{ github.run_number }}"
+          for k in vst3 au app; do
+            pkgbuild --analyze --root pkgroot/$k comp-$k.plist
+            python3 -c 'import plistlib,sys; f=sys.argv[1]; d=plistlib.load(open(f,"rb")); [c.update(BundleIsRelocatable=False) for c in d]; plistlib.dump(d,open(f,"wb"))' comp-$k.plist
+          done
+          pkgbuild --root pkgroot/vst3 --component-plist comp-vst3.plist --identifier com.polyemu.goom.vst3 --version "$VER" --install-location /Library/Audio/Plug-Ins/VST3 goom-vst3.pkg
+          pkgbuild --root pkgroot/au --component-plist comp-au.plist --identifier com.polyemu.goom.au --version "$VER" --install-location /Library/Audio/Plug-Ins/Components goom-au.pkg
+          pkgbuild --root pkgroot/app --component-plist comp-app.plist --identifier com.polyemu.goom.app --version "$VER" --install-location /Applications goom-app.pkg
           productbuild --package goom-vst3.pkg --package goom-au.pkg --package goom-app.pkg dist/Goom-Installer.pkg
           cp INSTALL.md dist/
 
