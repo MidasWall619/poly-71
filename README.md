@@ -1,4 +1,4 @@
-# omni-moog
+# Goom
 
 A circuit-level emulation of the 1975 Moog Polymoog (model 203A) as a VST3 / AU / standalone
 instrument, built with JUCE.

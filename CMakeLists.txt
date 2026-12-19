@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(OmniMoog VERSION 0.1.0)
+project(Goom VERSION 0.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,7 +28,7 @@ juce_add_plugin(PolyEmu
   COMPANY_NAME "PolyEmu"
   PLUGIN_MANUFACTURER_CODE Plem
   PLUGIN_CODE Pm71
-  PRODUCT_NAME "omni-moog"
+  PRODUCT_NAME "Goom"
   IS_SYNTH TRUE
   NEEDS_MIDI_INPUT TRUE
   NEEDS_MIDI_OUTPUT FALSE

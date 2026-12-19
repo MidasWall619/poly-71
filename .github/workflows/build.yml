@@ -38,5 +38,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: omni-moog-${{ matrix.name }}
+          name: Goom-${{ matrix.name }}
           path: dist
