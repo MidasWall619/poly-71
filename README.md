@@ -1,4 +1,4 @@
-# Poly-71
+# omni-moog
 
 A circuit-level emulation of the 1975 Moog Polymoog (model 203A) as a VST3 / AU / standalone
 instrument, built with JUCE.
@@ -32,4 +32,4 @@ cmake --build build --config Release --target PolyEmu_VST3
 `render_test` renders every Mode and output section to WAV without JUCE.
 See INSTALL.md for putting the plugin into Ableton Live.
 
-"Moog" and "Polymoog" are trademarks of their owners; this project is not affiliated with them.
+"Moog" and "Polymoog" are trademarks of their owners; this is an unofficial fan project, not affiliated with or endorsed by them.

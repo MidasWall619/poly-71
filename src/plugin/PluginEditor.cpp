@@ -125,7 +125,7 @@ void PolyEmuEditor::paint(juce::Graphics& g) {
     g.fillRect(getLocalBounds().reduced(6));
     g.setColour(kText);
     g.setFont(juce::FontOptions(24.f, juce::Font::bold));
-    g.drawText("POLY-71", 20, 12, 300, 32, juce::Justification::left);
+    g.drawText("OMNI-MOOG", 20, 12, 300, 32, juce::Justification::left);
     g.setFont(juce::FontOptions(12.f));
     g.setColour(kAccent);
     g.drawText("71-key divide-down polyphonic synthesizer  -  circuit emulation", 170, 20, 600, 20,

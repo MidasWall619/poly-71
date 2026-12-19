@@ -38,5 +38,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Poly-71-${{ matrix.name }}
+          name: omni-moog-${{ matrix.name }}
           path: dist
