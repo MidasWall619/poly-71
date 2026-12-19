@@ -24,7 +24,7 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 8.0; }
 
-    int getNumPrograms() override { return 9; }
+    int getNumPrograms() override { return poly::kNumVoices; }
     int getCurrentProgram() override;
     void setCurrentProgram(int index) override;
     const juce::String getProgramName(int index) override;
@@ -36,6 +36,10 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     juce::MidiKeyboardState keyboardState;
 
+    // Patch bay: for each input jack, the output plugged into it (-1 = normal).
+    int getPatch(int dst) const { return patch[dst].load(); }
+    void setPatch(int dst, int src) { patch[dst].store(src); }
+
 private:
     float v(const char* id) const { return raw.at(id)->load(); }
     void pullParams();
@@ -44,6 +48,7 @@ private:
     poly::PolyEngine engine;
     std::unordered_map<std::string, std::atomic<float>*> raw;
     juce::AudioBuffer<float> mono;
+    std::atomic<int> patch[poly::kNumDst];
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PolyEmuProcessor)
 };

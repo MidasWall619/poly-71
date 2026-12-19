@@ -29,6 +29,7 @@ inline const std::vector<std::pair<const char*, std::vector<Def>>>& sections() {
         { "gMode", "Mode Gain", "MODE", Kind::Slider, 0, 10, 7, nullptr },
         { "gRes", "Resonator Gain", "RES", Kind::Slider, 0, 10, 0, nullptr },
         { "gVcf", "VCF Gain", "VCF", Kind::Slider, 0, 10, 0, nullptr },
+        { "gRing", "Ring Mod Gain", "RING", Kind::Slider, 0, 10, 0, nullptr },
         { "master", "Master Volume", "VOL", Kind::Slider, 0, 1, 0.8f, nullptr },
       }},
       { "OCTAVE BAL", {
@@ -53,7 +54,7 @@ inline const std::vector<std::pair<const char*, std::vector<Def>>>& sections() {
         { "rankTune", "Saw Rank Tune", "TUNE", Kind::Slider, -9, 9, 0, nullptr },
       }},
       { "VOICE", {
-        { "voice", "Voice", "VOICE", Kind::Choice, 0, 8, 0, "1 Strings|2 Piano|3 Organ|4 Harpsi|5 Funk|6 Clav|7 Vibes|8 Brass|9 Variable" },
+        { "voice", "Voice", "VOICE", Kind::Choice, 0, 22, 0, "1 Strings|2 Piano|3 Organ|4 Harpsi|5 Funk|6 Clav|7 Vibes|8 Brass|9 Variable|K1 Vox Humana|K2 String 1|K3 String 2|K4 Electric Piano|K5 Piano|K6 Honky Tonk|K7 Clav|K8 Harpsi|K9 Brass|K10 Chorus Brass|K11 Pipe Organ|K12 Rock Organ|K13 Vibes|K14 Funk" },
         { "modeFilter", "Voice 9 Mode Filter", "V9 FILTER", Kind::Choice, 0, 7, 0, "Strings|Piano|Organ|Harpsi|Funk|Clav|Vibes|Brass" },
       }},
       { "RECT SHAPE / MOD", {
@@ -115,9 +116,37 @@ inline const std::vector<std::pair<const char*, std::vector<Def>>>& sections() {
     return s;
 }
 
+// Second page: patch bay attenuators and the hardware mods.
+inline const std::vector<std::pair<const char*, std::vector<Def>>>& patchSections() {
+    static const std::vector<std::pair<const char*, std::vector<Def>>> s = {
+      { "CV ATTENUVERTERS", {
+        { "cvVcf", "CV Amount: VCF", "VCF", Kind::Slider, -10, 10, 5, nullptr },
+        { "cvEmph", "CV Amount: Emphasis", "EMPH", Kind::Slider, -10, 10, 5, nullptr },
+        { "cvRes", "CV Amount: Resonators", "RES", Kind::Slider, -10, 10, 5, nullptr },
+        { "cvSawPitch", "CV Amount: Saw Pitch", "SAW P", Kind::Slider, -10, 10, 2, nullptr },
+        { "cvRectPitch", "CV Amount: Rect Pitch", "RECT P", Kind::Slider, -10, 10, 2, nullptr },
+        { "cvPwm", "CV Amount: PWM", "PWM", Kind::Slider, -10, 10, 5, nullptr },
+        { "cvAmp", "CV Amount: Amp", "AMP", Kind::Slider, -10, 10, 5, nullptr },
+      }},
+      { "HARDWARE MODS", {
+        { "modSelfOsc", "Mod: VCF Self-Oscillation", "SELF OSC", Kind::Toggle, 0, 1, 0, nullptr },
+        { "modDrive", "Mod: VCF Input Drive", "DRIVE", Kind::Slider, 0, 10, 0, nullptr },
+        { "modFeedback", "Mod: Feedback Loop", "FEEDBK", Kind::Slider, 0, 10, 0, nullptr },
+        { "modRot", "Mod: Divider Rot", "DIV ROT", Kind::Slider, 0, 10, 0, nullptr },
+        { "modClock", "Mod: Clock Bend", "CLOCK", Kind::Slider, 0, 10, 0, nullptr },
+        { "modSag", "Mod: Supply Sag", "SAG", Kind::Slider, 0, 10, 0, nullptr },
+        { "modRail", "Mod: Op-Amp Rail Clip", "RAIL", Kind::Slider, 0, 10, 0, nullptr },
+        { "modBleed", "Mod: VCA Bleed", "BLEED", Kind::Slider, 0, 10, 0, nullptr },
+      }},
+    };
+    return s;
+}
+
 inline juce::AudioProcessorValueTreeState::ParameterLayout makeLayout() {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
-    for (auto& sec : sections())
+    std::vector<std::pair<const char*, std::vector<Def>>> all = sections();
+    for (auto& sec : patchSections()) all.push_back(sec);
+    for (auto& sec : all)
         for (auto& d : sec.second) {
             const juce::ParameterID pid { d.id, 1 };
             if (d.kind == Kind::Slider)

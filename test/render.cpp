@@ -4,6 +4,8 @@
 #include <vector>
 #include <string>
 #include <cmath>
+#include <functional>
+#include <algorithm>
 
 static void writeWav(const std::string& path, const std::vector<float>& x, int sr) {
     FILE* f = std::fopen(path.c_str(), "wb");
@@ -30,7 +32,7 @@ int main(int argc, char** argv) {
     for (int n : {45, 57, 60, 64}) { ev.push_back({3.8, n, 1.0f, true}); ev.push_back({5.4, n, 0, false}); }
     const double len = 7.0;
 
-    struct Cfg { std::string name; int voice; float gD, gM, gR, gV; };
+    struct Cfg { std::string name; int voice; float gD, gM, gR, gV; std::function<void(poly::Params&)> tweak = nullptr; };
     std::vector<Cfg> cfgs;
     const char* names[8] = {"strings", "piano", "organ", "harpsi", "funk", "clav", "vibes", "brass"};
     for (int v = 1; v <= 8; ++v) {
@@ -39,9 +41,21 @@ int main(int argc, char** argv) {
         cfgs.push_back({std::string("vcf") + std::to_string(v) + "_" + names[v - 1], v, 0, 0, 0, 7});
     }
     cfgs.push_back({"res_strings", 1, 0, 0, 7, 0});
+    for (int v = 10; v <= 23; ++v) {
+        std::string nm = poly::voiceName(v); for (auto& ch : nm) if (ch == ' ') ch = '_';
+        cfgs.push_back({"kb" + std::to_string(v - 9) + "_" + nm, v, 0, 7, 0, 0});
+    }
+    cfgs.push_back({"mod_rot", 1, 4, 5, 0, 0, [](poly::Params& p) { p.modRot = 8; }});
+    cfgs.push_back({"mod_sag_clock", 8, 0, 7, 0, 0, [](poly::Params& p) { p.modSag = 9; p.modClock = 8; }});
+    cfgs.push_back({"mod_feedback_selfosc", 8, 0, 0, 0, 7, [](poly::Params& p) { p.modFeedback = 6; p.modSelfOsc = true; p.modDrive = 7; p.varVcf = true; p.var.emph = 9; p.var.cutoff = 5; p.var.contAmt = 5; p.var.contDecay = 6; }});
+    cfgs.push_back({"mod_rail_bleed", 6, 0, 7, 0, 0, [](poly::Params& p) { p.modRail = 9; p.modBleed = 6; }});
+    cfgs.push_back({"patch_ring", 1, 0, 0, 0, 0, [](poly::Params& p) { p.gRing = 7; }});
+    cfgs.push_back({"patch_vcf_audio_fm", 3, 0, 0, 0, 7, [](poly::Params& p) { p.patch[poly::DstVcfCv] = poly::SrcRectSum; p.cvVcf = 8; p.patch[poly::DstSawPitch] = poly::SrcVcf; p.cvSawPitch = 3; }});
+    cfgs.push_back({"patch_sh_res", 1, 0, 0, 7, 0, [](poly::Params& p) { p.patch[poly::DstResCv] = poly::SrcSH; p.cvRes = 8; p.var.modRate = 7; }});
 
     for (auto& c : cfgs) {
         poly::PolyEngine e; e.prepare(sr);
+        if (c.tweak) c.tweak(e.params);
         e.params.voice = c.voice; e.params.gDirect = c.gD; e.params.gMode = c.gM; e.params.gRes = c.gR; e.params.gVcf = c.gV;
         std::vector<float> out((size_t)(len * sr));
         const int blk = 64; size_t ei = 0;

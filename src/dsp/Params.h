@@ -1,6 +1,7 @@
 // Polymoog emulation - parameter snapshot passed from the plugin to the engine.
 // Units are musical (seconds, Hz, 0..1, 0..10 slider positions as printed on the panel).
 #pragma once
+#include "Patch.h"
 
 namespace poly {
 
@@ -27,7 +28,7 @@ struct VarSections {
 };
 
 struct Params {
-    int voice = 1;                 // 1..8 = Modes, 9 = everything Variable
+    int voice = 1;                 // 1..8 = 203A Modes, 9 = everything Variable, 10..23 = 280A Keyboard presets
     int modeFilter = 1;            // fixed filter used while voice == 9
     bool varSawMix = false, varRect = false, varFm = false, varTune = false,
          varLoud = false, varVcf = false;
@@ -60,6 +61,22 @@ struct Params {
     // Master gain controls 0..10
     float gDirect = 0, gMode = 7, gRes = 0, gVcf = 0;
     float master = 0.8f;     // 0..1
+    float gRing = 0;         // ring modulator into the mix, 0..10
+
+    // Patch bay: source feeding each input jack, -1 = normal (hard-wired) connection
+    int patch[kNumDst] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+    // Attenuverters for the CV inputs, -10..10
+    float cvVcf = 5, cvEmph = 5, cvRes = 5, cvSawPitch = 2, cvRectPitch = 2, cvPwm = 5, cvAmp = 5;
+
+    // Hardware mods (0..10 unless noted)
+    float modDrive = 0;      // hot-wired VCF input stage
+    bool modSelfOsc = false; // emphasis limit removed: ladder can self-oscillate
+    float modFeedback = 0;   // Minimoog-style output -> VCF input feedback loop
+    float modRot = 0;        // failing divider chips: missing divisions, octave errors, crackle
+    float modClock = 0;      // master clock bend: loosened PLL loop, drift and flutter
+    float modSag = 0;        // starved power supply: pitch droop, compression, rectifier hum
+    float modRail = 0;       // Mode-board op-amp gain hot-rod: rail clipping
+    float modBleed = 0;      // leaky Polycom VCAs: every key whispers all the time
 };
 
 } // namespace poly

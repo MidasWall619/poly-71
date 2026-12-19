@@ -8,6 +8,10 @@ PolyEmuProcessor::PolyEmuProcessor()
     for (auto& sec : pdefs::sections())
         for (auto& d : sec.second)
             raw[d.id] = apvts.getRawParameterValue(d.id);
+    for (auto& sec : pdefs::patchSections())
+        for (auto& d : sec.second)
+            raw[d.id] = apvts.getRawParameterValue(d.id);
+    for (auto& p : patch) p.store(-1);
 }
 
 bool PolyEmuProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
@@ -25,13 +29,11 @@ int PolyEmuProcessor::getCurrentProgram() { return (int)v("voice"); }
 
 void PolyEmuProcessor::setCurrentProgram(int index) {
     if (auto* p = apvts.getParameter("voice"))
-        p->setValueNotifyingHost(p->convertTo0to1((float)juce::jlimit(0, 8, index)));
+        p->setValueNotifyingHost(p->convertTo0to1((float)juce::jlimit(0, poly::kNumVoices - 1, index)));
 }
 
 const juce::String PolyEmuProcessor::getProgramName(int index) {
-    static const char* n[9] = { "1 Strings", "2 Piano", "3 Organ", "4 Harpsi", "5 Funk",
-                                "6 Clav", "7 Vibes", "8 Brass", "9 Variable" };
-    return n[juce::jlimit(0, 8, index)];
+    return poly::voiceName(juce::jlimit(0, poly::kNumVoices - 1, index) + 1);
 }
 
 void PolyEmuProcessor::pullParams() {
@@ -74,6 +76,14 @@ void PolyEmuProcessor::pullParams() {
 
     p.vcfOn = on("vcfOn"); p.vcfKbZone = choice("vcfKbZone"); p.vcfSplit = on("vcfSplit"); p.singleTrig = on("singleTrig");
     p.gDirect = v("gDirect"); p.gMode = v("gMode"); p.gRes = v("gRes"); p.gVcf = v("gVcf"); p.master = v("master");
+    p.gRing = v("gRing");
+
+    p.cvVcf = v("cvVcf"); p.cvEmph = v("cvEmph"); p.cvRes = v("cvRes");
+    p.cvSawPitch = v("cvSawPitch"); p.cvRectPitch = v("cvRectPitch"); p.cvPwm = v("cvPwm"); p.cvAmp = v("cvAmp");
+    p.modSelfOsc = on("modSelfOsc"); p.modDrive = v("modDrive"); p.modFeedback = v("modFeedback");
+    p.modRot = v("modRot"); p.modClock = v("modClock"); p.modSag = v("modSag");
+    p.modRail = v("modRail"); p.modBleed = v("modBleed");
+    for (int d = 0; d < poly::kNumDst; ++d) p.patch[d] = patch[d].load();
 }
 
 void PolyEmuProcessor::handleMidi(const juce::MidiMessage& m) {
@@ -107,12 +117,36 @@ void PolyEmuProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
 juce::AudioProcessorEditor* PolyEmuProcessor::createEditor() { return new PolyEmuEditor(*this); }
 
 void PolyEmuProcessor::getStateInformation(juce::MemoryBlock& destData) {
-    if (auto xml = apvts.copyState().createXml()) copyXmlToBinary(*xml, destData);
+    auto state = apvts.copyState();
+    juce::ValueTree cables("PATCH");
+    for (int d = 0; d < poly::kNumDst; ++d)
+        if (patch[d].load() >= 0) {
+            juce::ValueTree c("CABLE");
+            c.setProperty("in", poly::dstInfo(d).label, nullptr);
+            c.setProperty("out", poly::srcInfo(patch[d].load()).label, nullptr);
+            cables.appendChild(c, nullptr);
+        }
+    state.removeChild(state.getChildWithName("PATCH"), nullptr);
+    state.appendChild(cables, nullptr);
+    if (auto xml = state.createXml()) copyXmlToBinary(*xml, destData);
 }
 
 void PolyEmuProcessor::setStateInformation(const void* data, int sizeInBytes) {
-    if (auto xml = getXmlFromBinary(data, sizeInBytes))
-        if (xml->hasTagName(apvts.state.getType())) apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    auto xml = getXmlFromBinary(data, sizeInBytes);
+    if (!xml || !xml->hasTagName(apvts.state.getType())) return;
+    auto state = juce::ValueTree::fromXml(*xml);
+    for (auto& p : patch) p.store(-1);
+    // Cables are stored by jack name so the layout can grow without breaking old sessions.
+    auto cables = state.getChildWithName("PATCH");
+    for (auto c : cables) {
+        const auto in = c.getProperty("in").toString(), out = c.getProperty("out").toString();
+        int d = -1, s = -1;
+        for (int i = 0; i < poly::kNumDst; ++i) if (in == poly::dstInfo(i).label) d = i;
+        for (int i = 0; i < poly::kNumSrc; ++i) if (out == poly::srcInfo(i).label) s = i;
+        if (d >= 0 && s >= 0) patch[d].store(s);
+    }
+    state.removeChild(cables, nullptr);
+    apvts.replaceState(state);
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PolyEmuProcessor(); }

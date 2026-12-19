@@ -24,6 +24,29 @@ instrument, built with JUCE.
   CC1 = MOD AMT pedal (adds FM depth), CC11 = swell pedal.
 - Keyboard range E1-D7 (MIDI 28-98); notes outside are folded into range by octaves.
 
+## Polymoog Keyboard (280a) presets
+Voice choices K1-K14 are the 14 presets of the 1978 Polymoog Keyboard: Vox Humana, String 1,
+String 2, Electric Piano, Piano, Honky Tonk, Clav, Harpsi, Brass, Chorus Brass, Pipe Organ,
+Rock Organ, Vibes, Funk. The names are documented; the voicings are reconstructed from the 203A
+Mode boards plus rank detune and contour settings, since no 280a service data is published.
+
+## Patch & Mods page
+An ARP 2600-style patch bay. Every input is *normalled* to the connection the Polymoog hard-wires,
+so with no cables Goom sounds exactly like page 1. Drag from an output to an input to patch it;
+drag a plugged cable away or double-click an input to unplug. Outputs feed any number of inputs.
+Cables are saved with the session. Extras: a ring modulator (also on the RING gain slider), a sample
+& hold with clock input, an envelope follower, and attenuverters on every CV input.
+
+Hardware mods, each modelled on things people did to 1970s gear:
+- **SELF OSC**: emphasis trimmer removed so the ladder self-oscillates.
+- **DRIVE**: VCF input gain hot-wired into ladder saturation.
+- **FEEDBK**: output looped back to the VCF input, the Minimoog headphone-jack trick.
+- **DIV ROT**: failing divider chips: dropped divisions, octave errors, crackle.
+- **CLOCK**: loosened master-clock PLL: drift and flutter.
+- **SAG**: starved supply: pitch droop, compression, 120 Hz hum.
+- **RAIL**: Mode-board op-amps driven into their rails.
+- **BLEED**: leaky key VCAs, so every key whispers all the time.
+
 ## Building
 ```
 cmake -B build -DCMAKE_BUILD_TYPE=Release      # fetches JUCE 8.0.10

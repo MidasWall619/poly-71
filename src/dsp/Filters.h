@@ -103,7 +103,7 @@ class LadderVCF {
 public:
     void prepare(double fs_) { fs = fs_; reset(); }
     void reset() { for (auto& v : st) v = 0; for (auto& v : tst) v = 0; prevIn = 0; delay5 = 0; }
-    inline double process(double x, double fc, double emph01) noexcept {
+    inline double process(double x, double fc, double emph01, double resMax = 3.85) noexcept {
         const double fsOS = 2.0 * fs;
         fc = std::clamp(fc, 10.0, 0.42 * fs);
         const double f = fc / fsOS;
@@ -111,7 +111,7 @@ public:
         const double fcr = 1.8730 * f * f * f + 0.4955 * f * f - 0.6490 * f + 0.9988;
         const double acr = -3.9364 * f * f + 1.8409 * f + 0.9968;
         const double g = 1.0 - std::exp(-2.0 * kPi * f * fcr);
-        const double res = std::clamp(emph01, 0.0, 1.0) * 3.85 * acr; // < 4 -> no self-osc
+        const double res = std::clamp(emph01, 0.0, 1.5) * resMax * acr; // < 4 -> no self-osc (stock)
         double y = 0;
         for (int os = 0; os < 2; ++os) {
             const double in = os == 0 ? 0.5 * (prevIn + x) : x;   // linear interp upsampling
