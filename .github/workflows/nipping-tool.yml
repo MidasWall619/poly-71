@@ -1,0 +1,80 @@
+name: Nipping Tool
+
+on:
+  push:
+    paths:
+      - "nipping-tool/**"
+      - ".github/workflows/nipping-tool.yml"
+  workflow_dispatch:
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: nipping-tool
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Compile
+        run: |
+          set -o pipefail
+          swift build -c release 2>&1 | tee build.log || {
+            # surface compiler errors as annotations
+            grep -E ": (error|warning):" build.log | sed -E 's#^.*/nipping-tool/##; s#^#::error::#' | head -40
+            exit 1
+          }
+
+      - name: Build app + installer
+        run: |
+          chmod +x build_app.sh make_installer.sh
+          VERSION="1.0.${{ github.run_number }}" ./make_installer.sh
+
+      - name: Self-test (build folder)
+        run: '"build/Nipping Tool.app/Contents/MacOS/NippingTool" --selftest'
+
+      - name: Install with the .pkg
+        run: |
+          rm -rf "build/Nipping Tool.app" build/pkgroot build/dmgroot   # so Installer can't target these
+          sudo installer -pkg build/dist/Nipping-Tool-Installer.pkg -target / -verbose
+          test -x "/Applications/Nipping Tool.app/Contents/MacOS/NippingTool"
+          codesign --verify --deep --strict "/Applications/Nipping Tool.app"
+          /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "/Applications/Nipping Tool.app/Contents/Info.plist"
+          pkgutil --pkg-info local.nippingtool.app.pkg
+          echo "::notice::Installed to /Applications via the .pkg"
+
+      - name: Self-test (installed copy)
+        run: '"/Applications/Nipping Tool.app/Contents/MacOS/NippingTool" --selftest'
+
+      - name: Launch installed app (smoke test)
+        run: |
+          open "/Applications/Nipping Tool.app"
+          sleep 6
+          if pgrep -x NippingTool; then echo "::notice::App launched and is running in the menu bar"; else echo "::error::App exited after launch"; exit 1; fi
+          screencapture -x -R0,0,1920,60 ../menubar.png || screencapture -x ../menubar.png || true
+          pkill -x NippingTool || true
+
+      - name: Check the .dmg
+        run: |
+          hdiutil verify build/dist/Nipping-Tool.dmg
+          hdiutil attach build/dist/Nipping-Tool.dmg -nobrowse -mountpoint /tmp/nipdmg
+          test -d "/tmp/nipdmg/Nipping Tool.app" && test -L /tmp/nipdmg/Applications
+          hdiutil detach /tmp/nipdmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nipping-Tool-macOS
+          path: nipping-tool/build/dist
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: menubar-screenshot
+          path: menubar.png
+          if-no-files-found: ignore

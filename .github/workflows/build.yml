@@ -2,6 +2,9 @@ name: Build plugin
 
 on:
   push:
+    paths-ignore:
+      - "nipping-tool/**"
+      - ".github/workflows/nipping-tool.yml"
   pull_request:
   workflow_dispatch:
 
