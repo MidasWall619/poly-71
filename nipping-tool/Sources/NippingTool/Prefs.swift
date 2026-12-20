@@ -14,6 +14,7 @@ enum Prefs {
         static let fps = "fps"
         static let playSound = "playSound"
         static let revealRecordings = "revealRecordings"
+        static let showInDock = "showInDock"
     }
 
     private static var d: UserDefaults { .standard }
@@ -34,6 +35,7 @@ enum Prefs {
             Key.fps: 60,
             Key.playSound: true,
             Key.revealRecordings: true,
+            Key.showInDock: true,
         ])
     }
 
@@ -52,6 +54,8 @@ enum Prefs {
     static var recordSystemAudio: Bool { d.bool(forKey: Key.recordSystemAudio) }
     static var playSound: Bool { d.bool(forKey: Key.playSound) }
     static var revealRecordings: Bool { d.bool(forKey: Key.revealRecordings) }
+    static var showInDock: Bool { d.bool(forKey: Key.showInDock) }
+    static let dockChanged = Notification.Name("NippingDockChanged")
     static var fps: Int { max(1, d.integer(forKey: Key.fps)) }
     static var delaySeconds: Int {
         get { d.integer(forKey: Key.delaySeconds) }

@@ -20,6 +20,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setIdleState()
         recorder.onFinish = { [weak self] url, error in self?.recordingFinished(url, error) }
         registerHotKeys()
+        buildMainMenu()
+        applyDockPreference()
+        NotificationCenter.default.addObserver(forName: Prefs.dockChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyDockPreference() }
+        }
+        // Always show the window when opened by hand, so it's obvious the app is running.
+        openSettings()
+    }
+
+    /// Double-clicking the app (or its Dock icon) again brings the window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    private func applyDockPreference() {
+        NSApp.setActivationPolicy(Prefs.showInDock ? .regular : .accessory)
+    }
+
+    private func buildMainMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Quit Nipping Tool", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+
+        let fileItem = NSMenuItem()
+        main.addItem(fileItem)
+        let fileMenu = NSMenu(title: "File")
+        fileMenu.addItem(item("Capture Region", "1", #selector(captureRegion), "crop"))
+        fileMenu.addItem(item("Capture Window", "2", #selector(captureWindow), "macwindow"))
+        fileMenu.addItem(item("Capture Full Screen", "3", #selector(captureScreen), "display"))
+        fileMenu.addItem(.separator())
+        fileMenu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        fileItem.submenu = fileMenu
+        NSApp.mainMenu = main
+    }
+
+    /// Hides our main window while the user picks an area, then brings it back.
+    private func withPanelHidden<T>(_ body: () async -> T) async -> T {
+        let panel = settingsWindow?.isVisible == true ? settingsWindow : nil
+        panel?.orderOut(nil)
+        let result = await body()
+        panel?.orderFront(nil)
+        return result
     }
 
     // MARK: Menu
@@ -99,13 +149,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func openSettings() {
         if settingsWindow == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
-            w.title = "Nipping Tool Settings"
-            w.styleMask = [.titled, .closable]
+            let actions = PanelActions(
+                captureRegion: { [weak self] in self?.captureRegion() },
+                captureWindow: { [weak self] in self?.captureWindow() },
+                captureScreen: { [weak self] in self?.captureScreen() },
+                recordRegion: { [weak self] in self?.recordRegion() },
+                recordWindow: { [weak self] in self?.recordWindow() },
+                recordScreen: { [weak self] in self?.recordScreen() },
+                openFolder: { [weak self] in self?.openFolder() },
+                quit: { NSApp.terminate(nil) })
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(actions: actions)))
+            w.title = "Nipping Tool"
+            w.styleMask = [.titled, .closable, .miniaturizable]
             w.isReleasedWhenClosed = false
+            w.center()
             settingsWindow = w
         }
-        settingsWindow?.center()
         settingsWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
@@ -122,13 +181,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         busy = true
         defer { busy = false }
 
-        guard let selection = await pick(mode) else { return }
-        await countdown()
-        try? await Task.sleep(for: .milliseconds(120))   // let the overlay leave the screen
-
+        let shot: (CaptureTarget, CGImage)? = await withPanelHidden {
+            guard let selection = await pick(mode) else { return nil }
+            await countdown()
+            try? await Task.sleep(for: .milliseconds(150))   // let the overlay leave the screen
+            do {
+                let t = try await Capture.target(for: selection)
+                return (t, try await Capture.image(of: t, showsCursor: Prefs.showCursor))
+            } catch {
+                showError(error)
+                return nil
+            }
+        }
+        guard let shot else { return }
+        let (t, image) = shot
         do {
-            let t = try await Capture.target(for: selection)
-            let image = try await Capture.image(of: t, showsCursor: Prefs.showCursor)
             let url = Prefs.newFileURL(prefix: "Nip", ext: "png")
             try Capture.writePNG(image, scale: t.scale, to: url)
             if Prefs.copyToClipboard { Capture.copyToPasteboard(image, scale: t.scale) }
@@ -154,7 +221,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         busy = true
         defer { busy = false }
 
-        guard let selection = await pick(mode) else { return }
+        guard let selection = await withPanelHidden({ await pick(mode) }) else { return }
+        settingsWindow?.miniaturize(nil)   // keep the panel out of the way while recording
         do {
             let t = try await Capture.target(for: selection)
             if let r = t.outlineRect { showOutline(r) }

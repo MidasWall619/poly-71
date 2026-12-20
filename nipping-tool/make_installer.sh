@@ -23,7 +23,11 @@ ditto "$APP" "build/pkgroot/Nipping Tool.app"
 # (an unzipped download, a build folder) instead of installing into /Applications.
 pkgbuild --analyze --root build/pkgroot build/comp.plist
 python3 -c 'import plistlib,sys; f=sys.argv[1]; d=plistlib.load(open(f,"rb")); [c.update(BundleIsRelocatable=False) for c in d]; plistlib.dump(d,open(f,"wb"))' build/comp.plist
-pkgbuild --root build/pkgroot --component-plist build/comp.plist \
+# Quit any running copy first, so the old app can be replaced.
+mkdir -p build/scripts
+printf '#!/bin/sh\npkill -x NippingTool || true\nsleep 1\nexit 0\n' > build/scripts/preinstall
+chmod +x build/scripts/preinstall
+pkgbuild --root build/pkgroot --component-plist build/comp.plist --scripts build/scripts \
          --identifier local.nippingtool.app.pkg --version "$VERSION" \
          --install-location /Applications build/nipping-component.pkg
 productbuild --package build/nipping-component.pkg "$DIST/Nipping-Tool-Installer.pkg"

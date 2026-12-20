@@ -63,6 +63,18 @@ jobs:
           sleep 6
           if pgrep -x NippingTool; then echo "::notice::App launched and is running in the menu bar"; else echo "::error::App exited after launch"; exit 1; fi
           screencapture -x -R0,0,1920,60 ../menubar.png || screencapture -x ../menubar.png || true
+          # leave it running: reinstalling over a running copy must still work
+
+      - name: Reinstall while the app is running
+        run: |
+          pgrep -x NippingTool
+          sudo installer -pkg build/dist/Nipping-Tool-Installer.pkg -target /
+          test -x "/Applications/Nipping Tool.app/Contents/MacOS/NippingTool"
+          if pgrep -x NippingTool; then echo "::error::old copy still running after reinstall"; exit 1; fi
+          open "/Applications/Nipping Tool.app"; sleep 4
+          pgrep -x NippingTool && echo "::notice::Reinstall over a running copy works; app relaunches"
+          open "/Applications/Nipping Tool.app"; sleep 2   # second open = reopen, must not start a second copy
+          test "$(pgrep -x NippingTool | wc -l | tr -d ' ')" = "1" && echo "::notice::Opening again reuses the running app"
           pkill -x NippingTool || true
 
       - name: Check the .dmg
