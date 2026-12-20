@@ -41,6 +41,9 @@ Ad-hoc builds can lose that permission after a rebuild. Signing with your own id
 
 To hack on it in Xcode, run `open Package.swift`. Note that running the bare executable from Xcode skips the Info.plist. For permission prompts to behave, use the built `.app`.
 
+## Icon
+`icon/make_icon.py` draws the icon (`pip install cairocffi`). `build_app.sh` turns `icon/AppIcon.iconset` into `AppIcon.icns`.
+
 ## Files
 - `AppDelegate.swift`: menu bar, hotkeys, and the screenshot and recording flow
 - `AreaPicker.swift`: the dimmed overlay for picking a region or window

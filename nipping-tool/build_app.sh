@@ -14,6 +14,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/NippingTool"
 cp Info.plist "$APP/Contents/Info.plist"
+iconutil -c icns icon/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
 
 codesign --force --deep --sign "${SIGN_ID:--}" "$APP"
 

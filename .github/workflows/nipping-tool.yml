@@ -48,6 +48,7 @@ jobs:
           sudo installer -pkg build/dist/Nipping-Tool-Installer.pkg -target / -verbose
           test -x "/Applications/Nipping Tool.app/Contents/MacOS/NippingTool"
           codesign --verify --deep --strict "/Applications/Nipping Tool.app"
+          test -s "/Applications/Nipping Tool.app/Contents/Resources/AppIcon.icns" && echo "::notice::App icon installed ($(iconutil -c iconset -o /tmp/chk.iconset "/Applications/Nipping Tool.app/Contents/Resources/AppIcon.icns" && ls /tmp/chk.iconset | wc -l | tr -d ' ') sizes)"
           /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "/Applications/Nipping Tool.app/Contents/Info.plist"
           pkgutil --pkg-info local.nippingtool.app.pkg
           echo "::notice::Installed to /Applications via the .pkg"
