@@ -7,5 +7,10 @@
   "build_rounds": 4,
   "check_timeout_seconds": 300,
   "timeout_seconds": 3600,
-  "sampling": { "temperature": 1.0, "top_p": 0.95, "top_k": 40 }
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 40
+  },
+  "thread_files_in_full": 30000
 }

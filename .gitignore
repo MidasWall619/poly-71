@@ -1,6 +1,7 @@
-workspace/
+# Your threads, memory and files stay on your computer, not on GitHub
+threads/
+core/
 __pycache__/
-# Manuals stay on your computer, not on GitHub
 packs/*/library/*
 !packs/*/library/.keep
 *.gguf
