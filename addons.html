@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Add-ons</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f0,#151a1b);--pane:light-dark(#fff,#1e2526);--ink:light-dark(#182022,#e4eae8);--dim:light-dark(#566366,#9aa8a8);--line:light-dark(#cfd7d5,#344042);--hot:light-dark(#b23a12,#ff8a5c);--on:light-dark(#fff,#1b0d06);--ok:light-dark(#17693f,#6fd29b);--bad:light-dark(#a3202d,#ff8f98)}
+*{box-sizing:border-box}body{margin:0;height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+button,textarea,input,select{font:inherit;color:inherit}button{background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}.go{background:var(--hot);color:var(--on);border-color:transparent;font-weight:600}
+
+body{height:auto;max-width:1160px;margin:0 auto;padding:20px}h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 4px}a{color:inherit}header{display:flex;gap:16px;align-items:baseline;margin-bottom:16px}
+input,select{background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-width:0}.drives{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-bottom:1px solid var(--line);padding-bottom:18px}.drives form{display:flex;gap:8px;margin-top:8px}.drives input{flex:1}.drives p{margin:2px 0;color:var(--dim);overflow-wrap:anywhere}
+progress{width:100%;height:8px;accent-color:var(--hot)}.row{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;align-items:center}#find{flex:1;min-width:180px}#job{min-height:24px}.bad{color:var(--bad)}.ok{color:var(--ok)}.dim{color:var(--dim)}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-weight:600;color:var(--dim);font-size:13px}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{min-width:220px;overflow-wrap:anywhere}td small{display:block;color:var(--dim)}td input[list]{width:170px;padding:4px 8px}td input[type=checkbox]{width:auto;margin:0 6px 0 0}td select{padding:4px}td label{white-space:nowrap}
+@media(max-width:700px){.drives{grid-template-columns:1fr}}
+
+.cols{display:grid;grid-template-columns:230px 1fr;gap:28px}.list{display:grid;gap:6px;align-content:start}.list button{text-align:left;border-left:5px solid var(--line)}.list button[aria-pressed=true]{border-left-color:var(--hot);font-weight:600}.list small{display:block;color:var(--dim);font-weight:400}
+section{border-bottom:1px solid var(--line);padding:16px 0}section:first-child{padding-top:0}h2 small{font-weight:400;color:var(--dim)}textarea{width:100%;background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit;color:inherit;resize:vertical}
+input[type=text]{width:100%}.checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0}.checks label{white-space:nowrap}.choice{display:grid;gap:6px;margin-top:6px}.choice label{display:flex;gap:10px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.choice small{display:block;color:var(--dim)}
+.ex{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:6px;overflow-wrap:anywhere}.ex b{font-weight:600}.ex p{margin:2px 0;white-space:pre-wrap}.ex .row{margin:4px 0 0}
+meter{width:100%;height:12px}.big{font-size:22px;font-weight:600}#empty{padding:40px 0}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+</style></head><body><header><h1>Add-ons</h1><a href="/growth">Growth</a><a href="/">Back to Hotswap</a></header>
+<p class="dim">An add-on is a small layer trained on top of your locked model, to teach it one thing. Your model itself is never changed, and an add-on is only used if it does better on the exam.</p>
+<div class="cols"><div><div class="list" id="list"></div><button id="new" class="wide" style="width:100%;margin-top:8px">New add-on</button></div><main id="main"></main></div>
+<script>
+const $=i=>document.getElementById(i),mk=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};let S=null,cur=null,draft=null;
+const NEED={light:50,standard:200,strong:500};
+async function api(p,b){const r=await fetch(p,b&&{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function load(pick){S=await api("/api/addons");if(pick!==undefined)cur=pick;draw()}
+function field(label,el,help){const w=mk("div");w.style.marginTop="10px";const l=mk("label",label);l.style.fontWeight="600";l.style.display="block";w.append(l);if(help)w.append(mk("p",help,"dim"));w.append(el);return w}
+function draw(){$("list").replaceChildren(...S.addons.map(a=>{const b=mk("button",a.name);b.setAttribute("aria-pressed",a.id===cur);b.append(mk("small",a.count+" examples"+(a.versions[0]?", v"+a.versions[0].v+" ready":"")));b.onclick=()=>{cur=a.id;draft=null;draw()};return b}));
+ const a=draft||S.addons.find(x=>x.id===cur),M=$("main");M.replaceChildren();
+ if(!a){M.append(mk("p","Make an add-on for each thing you want to teach: say, your house style for audio plugins, or a firmware family's quirks. Start with New add-on.","dim"));M.firstChild.id="empty";return}
+ // 1. what it teaches
+ const s1=mk("section"),name=mk("input"),about=mk("textarea");name.type="text";name.value=a.name||"";about.value=a.about||"";about.rows=4;
+ about.placeholder="What should it get better at? What does good look like? This is kept with every version, so future you knows why it exists.";
+ s1.append(mk("h2","1. What it should teach"),field("Name",name),field("Describe it",about));
+ // 2. learn from
+ const s2=mk("section"),ag=mk("div",null,"checks"),kd=mk("div",null,"checks"),pk=mk("div",null,"checks");
+ for(const x of S.agents){const l=mk("label"),c=mk("input");c.type="checkbox";c.value=x.id;c.checked=(a.agents||[]).includes(x.id);l.append(c," "+x.name);ag.append(l)}
+ for(const [k,t] of [["good","Good examples"],["correction","Your corrections"],["build","Builds that passed"]]){const l=mk("label"),c=mk("input");c.type="checkbox";c.value=k;c.checked=(a.kinds||["good","correction","build"]).includes(k);l.append(c," "+t);kd.append(l)}
+ for(const x of S.packs){const l=mk("label"),c=mk("input");c.type="checkbox";c.value=x.id;c.checked=(a.packs||[]).includes(x.id);l.append(c," "+x.name);pk.append(l)}
+ s2.append(mk("h2","2. What it learns from"),field("These agents' work",ag),field("Kinds of example",kd),field("Only this kind of work",pk,"Leave all unticked to include every pack."));
+ // 3. strength
+ const s3=mk("section"),ch=mk("div",null,"choice");for(const [k,v] of Object.entries(S.strength)){const l=mk("label"),r=mk("input"),t=mk("div");r.type="radio";r.name="strength";r.value=k;r.checked=(a.strength||"standard")===k;t.append(mk("b",k[0].toUpperCase()+k.slice(1)),mk("small",v.about+". Rank "+v.rank+", "+v.epochs+(v.epochs>1?" passes":" pass")+" over the examples."));l.append(r,t);ch.append(l)}
+ s3.append(mk("h2","3. How strong"),ch);
+ const save=mk("button",a.id?"Save changes":"Create add-on","go"),msg=mk("span","","dim"),sr=mk("div",null,"row");sr.append(save,msg);
+ save.onclick=async()=>{try{const sel=(el)=>[...el.querySelectorAll("input:checked")].map(c=>c.value);const r=await api("/api/addon",{do:"save",id:a.id,name:name.value,about:about.value,agents:sel(ag),kinds:sel(kd),packs:sel(pk),strength:(ch.querySelector("input:checked")||{}).value});draft=null;await load(r.id);toast("Saved")}catch(e){msg.textContent=e.message;msg.className="bad"}};
+ M.append(s1,s2,s3,sr);if(!a.id)return;
+ // 4. own examples
+ const s4=mk("section"),q=mk("textarea"),rp=mk("textarea"),add=mk("button","Add example"),imp=mk("button","Import a file"),file=mk("input"),r4=mk("div",null,"row");
+ q.rows=3;rp.rows=6;q.placeholder="A request, as you'd type it";rp.placeholder="The ideal reply, exactly as you'd want it";file.type="file";file.accept=".jsonl,.json,.txt";file.hidden=true;
+ add.onclick=async()=>{try{await api("/api/addon",{do:"example",id:a.id,user:q.value,reply:rp.value});await load();toast("Example added")}catch(e){toast(e.message,1)}};
+ imp.onclick=()=>file.click();file.onchange=async()=>{const f=file.files[0];if(!f)return;const u=await new Promise(r=>{const x=new FileReader;x.onload=()=>r(x.result);x.readAsDataURL(f)});try{const r=await api("/api/addon",{do:"import",id:a.id,data:u.split(",")[1]||""});await load();toast(r.added+" imported"+(r.skipped?", "+r.skipped+" lines couldn't be read":""))}catch(e){toast(e.message,1)}};
+ r4.append(add,imp,file);s4.append(mk("h2","4. Examples you write"),mk("p","Your own requests with the ideal reply. A few dozen careful ones teach more than hundreds of rushed ones. Files in the messages format (.jsonl) can be imported.","dim"),field("Request",q),field("Ideal reply",rp),r4);
+ for(const e of a.own.slice().reverse()){const d=mk("div",null,"ex"),rm=mk("button","Remove"),rr=mk("div",null,"row");d.append(mk("b","Request"),mk("p",e.user),mk("b","Ideal reply"),mk("p",e.reply.length>600?e.reply.slice(0,600)+"…":e.reply));rm.onclick=async()=>{if(confirm("Remove this example? It's kept in the history but no longer used.")){await api("/api/addon",{do:"example",id:a.id,remove:e.id});load()}};rr.append(rm);d.append(rr);s4.append(d)}
+ // 5. ready
+ const s5=mk("section"),need=NEED[a.strength]||200,me=mk("meter");me.max=need;me.value=Math.min(a.count,need);me.low=need*.5;me.optimum=need;
+ const kinds=a.by_kind,left=a.left;
+ s5.append(mk("h2","5. Training set"),mk("div",a.count+" examples","big"),me,mk("p",`${kinds.written} written by you, ${kinds.correction} corrections, ${kinds.good} good, ${kinds.build} from passed builds. Around ${need} is a rough guide for ${a.strength} strength.`,"dim"));
+ if(left.guest)s5.append(mk("p",left.guest+" from study with a guest are left out, because many models' terms restrict training on their answers.","dim"));
+ const prep=mk("button","Prepare training set","go"),train=mk("button","Train"),r5=mk("div",null,"row");prep.disabled=!a.count;
+ train.disabled=true;const why=!S.trainer?"Training needs the training kit, which isn't installed yet.":!S.machine.ready?S.machine.notes[0]:"";
+ prep.onclick=async()=>{try{const r=await api("/api/addon",{do:"prepare",id:a.id});await load();toast("Version "+r.v+" is ready, with "+r.examples+" examples")}catch(e){toast(e.message,1)}};
+ r5.append(prep,train,mk("span",why,"dim"));s5.append(r5);
+ if(a.versions.length){const t=mk("table"),hb=mk("tbody");t.append(Object.assign(mk("thead"),{innerHTML:"<tr><th>Version</th><th>Made</th><th>Examples</th><th>Strength</th><th>Status</th></tr>"}),hb);for(const v of a.versions){const tr=mk("tr");tr.append(mk("td","v"+v.v),mk("td",v.time),mk("td",v.examples),mk("td",v.strength),mk("td",v.status));hb.append(tr)}const w=mk("div",null,"wrap");w.append(t);s5.append(w)}
+ M.append(s4,s5)}
+let tt;function toast(m,bad){let t=$("toast");if(!t){t=mk("div");t.id="toast";t.setAttribute("role","status");t.style.cssText="position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px";document.body.append(t)}t.textContent=m;t.style.background=bad?"var(--bad)":"var(--ink)";clearTimeout(tt);tt=setTimeout(()=>t.remove(),3500)}
+$("new").onclick=()=>{cur=null;draft={name:"",about:"",agents:[],kinds:["good","correction","build"],packs:[],strength:"standard",own:[],versions:[]};draw()};
+load();
+</script></body></html>

@@ -14,6 +14,7 @@ progress{width:100%;height:8px;accent-color:var(--hot)}.row{display:flex;gap:8px
 section{border-bottom:1px solid var(--line);padding:18px 0}section:last-child{border:0}ul{margin:6px 0;padding-left:20px}.facts{display:grid;grid-template-columns:max-content 1fr;gap:2px 16px;margin:8px 0}.facts span:nth-child(odd){color:var(--dim)}
 </style></head><body><header><h1>Growth</h1><a href="/">Back to Hotswap</a></header>
 <section><h2>This computer, for training</h2><div class="facts" id="facts"></div><ul id="notes"></ul></section>
+<section><h2>Add-ons</h2><p>Describe what you want an add-on to teach, add examples, and prepare its training set in the <a href="/addons">Add-ons workshop</a>.</p></section>
 <section><h2>Training examples</h2><p class="dim">Kept from chats with <b>Good example</b> and <b>Correct it</b>, and from every build that passed. Stored encrypted with each agent's key.</p>
 <div class="wrap"><table><thead><tr><th>Agent</th><th>Good</th><th>Corrections</th><th>Passed builds</th><th>From guests</th><th></th></tr></thead><tbody id="agents"></tbody></table></div>
 <p class="dim">Exporting writes a plain, unencrypted file for training. Examples from study with a guest are left out, because many models' terms restrict training on their answers.</p><p id="exported" role="status"></p></section>

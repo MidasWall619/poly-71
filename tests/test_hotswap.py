@@ -294,6 +294,32 @@ class Hotswap(unittest.TestCase):
         self.assertEqual((row["messages"][1]["content"], row["rejected"]), ("STRONGREPLY", "WEAKREPLY"))
         self.assertNotIn(b"STRONGREPLY", (self.root / "agents" / a / "examples.log").read_bytes())
 
+    def test_addon_workshop(self):
+        a = self.call("/api/new-agent", {"name": "Tutor"})["id"]
+        p = self.state(a)["project"]["id"]
+        self.chat(a, p, "q1", "GOODREPLY")
+        self.call("/api/example", {"agent": a, "project": p, "index": 1, "kind": "good"})
+        SCRIPT["reply"] = ["GV", "ok"]
+        self.call("/api/chat", {"agent": a, "project": p, "text": "q2", "guest": "Teacher"})
+        self.call("/api/example", {"agent": a, "project": p, "index": 3, "kind": "good"})
+        do = lambda **b: self.call("/api/addon", b)
+        self.assertIn("error", do(do="save", name=" "))
+        aid = do(do="save", name="Audio style", about="ABOUTTEXT", agents=[a, "nobody"], kinds=["good"], strength="light")["id"]
+        self.assertIn("id", do(do="example", id=aid, user="OWNQ", reply="OWNREPLY"))
+        self.assertIn("error", do(do="example", id=aid, user="only a question"))
+        lines = '{"messages":[{"role":"user","content":"IQ"},{"role":"assistant","content":"IA"}]}\n{"user":"U2","reply":"R2"}\nnot json\n'
+        self.assertEqual(do(do="import", id=aid, data=base64.b64encode(lines.encode()).decode()), {"added": 2, "skipped": 1})
+        st = next(x for x in self.call("/api/addons")["addons"] if x["id"] == aid)
+        self.assertEqual((st["agents"], st["count"], st["left"]["guest"], st["by_kind"]["written"]), ([a], 4, 1, 3))
+        do(do="example", id=aid, remove=st["own"][1]["id"])
+        v = do(do="prepare", id=aid)
+        self.assertEqual((v["v"], v["examples"], v["rank"]), (1, 3, 8))
+        data = (self.root / "addons" / aid / "v1" / "data.jsonl").read_text()
+        self.assertTrue("GOODREPLY" in data and "OWNREPLY" in data and "IQ" not in data and "GV" not in data)
+        self.assertNotIn(b"OWNREPLY", (self.root / "addons" / aid / "examples.log").read_bytes())
+        self.assertEqual(do(do="prepare", id=aid)["v"], 2)
+        self.assertEqual(do(do="save", id=aid, name="Audio style 2", agents=[a], kinds=["good"])["id"], aid)
+
     def test_exam(self):
         if not self.state(self.orin)["isolation"]:
             self.skipTest("no isolation available")

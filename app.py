@@ -729,6 +729,148 @@ def growth_state():
             "exam": dict(_exam), "exam_folder": str(EXAM)}
 
 
+# ---------- add-ons: what you want a future LoRA to teach, and the data for it ----------
+ADDONS = DATA / "addons"
+STRENGTH = {"light": {"rank": 8, "epochs": 1, "about": "Small nudges to style and habits"},
+            "standard": {"rank": 16, "epochs": 2, "about": "A clear change in how it works"},
+            "strong": {"rank": 32, "epochs": 3, "about": "Deep practice in one area. Needs the most examples"}}
+
+
+def addon_log(aid):
+    return Log(safe(ADDONS, aid) / "examples.log", derived("addons"), f"addon|{aid}", limit=400_000)
+
+
+def addon(aid):
+    d = safe(ADDONS, aid)
+    if not (d / "addon.json").is_file():
+        raise ValueError("That add-on no longer exists.")
+    a = json.loads(read(d / "addon.json"))
+    a["id"], own = aid, []
+    for e in addon_log(aid).load()[0]:
+        try:
+            own.append({**json.loads(e["text"]), "id": e["id"], "time": e["time"], "amended_by": e["amended_by"]})
+        except ValueError:
+            pass
+    a["own"] = [e for e in own if not e["amended_by"] and not e.get("removed")]
+    a["versions"] = sorted((json.loads(read(v / "version.json")) for v in d.glob("v*") if (v / "version.json").is_file()),
+                           key=lambda v: v["v"], reverse=True)
+    return a
+
+
+def addon_sources(a):
+    """Every example this add-on would learn from, and why some are left out."""
+    rows, left = [], {"guest": 0, "kind": 0, "pack": 0}
+    for aid in a["agents"]:
+        try:
+            for e in examples(Agent(aid)):
+                if e.get("guest"):
+                    left["guest"] += 1
+                elif e["kind"] not in a["kinds"]:
+                    left["kind"] += 1
+                elif a["packs"] and e["pack"] not in a["packs"]:
+                    left["pack"] += 1
+                else:
+                    rows.append({**e, "from": aid})
+        except ValueError:
+            pass
+    rows += [{**e, "kind": "written", "from": "you"} for e in a["own"]]
+    return rows, left
+
+
+def save_addon(b):
+    name = clean(b.get("name", ""), "")
+    if not name:
+        raise ValueError("Give the add-on a name.")
+    known = {x["id"] for x in list_agents()}
+    agents = [x for x in b.get("agents", []) if x in known]
+    kinds = [k for k in b.get("kinds", ["good", "correction", "build"]) if k in ("good", "correction", "build")]
+    data = {"name": name, "about": str(b.get("about", "")).strip()[:4000], "agents": agents, "kinds": kinds,
+            "packs": [p for p in b.get("packs", []) if p in {x["id"] for x in list_packs()}],
+            "strength": b.get("strength") if b.get("strength") in STRENGTH else "standard"}
+    with _lock2:
+        aid = b.get("id") or slug(name, ADDONS, "addon")
+        d = safe(ADDONS, aid)
+        if b.get("id"):
+            addon(aid)
+        else:
+            d.mkdir(parents=True)
+            data["created"] = now()
+        old = json.loads(read(d / "addon.json") or "{}")
+        write(d / "addon.json", json.dumps({**old, **data}, indent=1, ensure_ascii=False))
+    return aid
+
+
+def addon_example(aid, b):
+    addon(aid)
+    if b.get("remove"):  # nothing is erased: a removal is an amendment that says so
+        return addon_log(aid).add(json.dumps({"removed": True}), "user", int(b["remove"]))
+    q, r = str(b.get("user", "")).strip(), str(b.get("reply", "")).strip()
+    if not q or not r:
+        raise ValueError("Write both the request and the ideal reply.")
+    return addon_log(aid).add(json.dumps({"user": q, "reply": r, "pack": b.get("pack", "")}, ensure_ascii=False), "user",
+                              int(b["amends"]) if b.get("amends") else None)
+
+
+def import_examples(aid, text):
+    """Reads JSONL in the messages format, or {"user": ..., "reply": ...} lines."""
+    addon(aid)
+    n, bad = 0, 0
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            x = json.loads(line)
+            if "messages" in x:
+                q = next(m["content"] for m in x["messages"] if m["role"] == "user")
+                r = next(m["content"] for m in reversed(x["messages"]) if m["role"] == "assistant")
+            else:
+                q, r = x["user"], x["reply"]
+            addon_log(aid).add(json.dumps({"user": str(q), "reply": str(r)}, ensure_ascii=False), "user")
+            n += 1
+        except (ValueError, KeyError, StopIteration, TypeError):
+            bad += 1
+    return {"added": n, "skipped": bad}
+
+
+def prepare_addon(aid):
+    """Freezes this add-on's examples into a numbered training set, ready for a trainer."""
+    a = addon(aid)
+    rows, left = addon_sources(a)
+    if not rows:
+        raise ValueError("There are no examples yet. Write some, or choose agents whose work it should learn from.")
+    d = safe(ADDONS, aid)
+    v = max([x["v"] for x in a["versions"]], default=0) + 1
+    out = d / f"v{v}"
+    data = "".join(json.dumps({"messages": [{"role": "user", "content": e["user"]}, {"role": "assistant", "content": e["reply"]}],
+                               **({"rejected": e["rejected"]} if e.get("rejected") else {})}, ensure_ascii=False) + "\n" for e in rows)
+    write(out / "data.jsonl", data)
+    write(out / "dataset_info.json", json.dumps({"addon": {"file_name": "data.jsonl", "formatting": "sharegpt",
+        "columns": {"messages": "messages"}, "tags": {"role_tag": "role", "content_tag": "content",
+                                                      "user_tag": "user", "assistant_tag": "assistant"}}}, indent=1))
+    info = {"v": v, "time": now(), "examples": len(rows), "left_out": left, "status": "ready to train",
+            "strength": a["strength"], **STRENGTH[a["strength"]], "model": (model_state(config()).get("locked") or ""),
+            "about": a["about"], "sha256": hashlib.sha256(data.encode()).hexdigest()}
+    write(out / "version.json", json.dumps(info, indent=1, ensure_ascii=False))
+    write(out / "README.txt", f"Add-on {a['name']}, version {v}\n\n{a['about']}\n\n{len(rows)} examples in data.jsonl "
+          f"(the messages format; dataset_info.json describes it for LLaMA-Factory).\nStrength: {a['strength']}, LoRA rank "
+          f"{info['rank']}, {info['epochs']} epochs.\nThis folder is not encrypted.\n")
+    return info
+
+
+def addons_state():
+    out = []
+    for d in sorted(ADDONS.iterdir()) if ADDONS.is_dir() else []:
+        if NAME.match(d.name) and (d / "addon.json").is_file():
+            a = addon(d.name)
+            rows, left = addon_sources(a)
+            out.append({**a, "count": len(rows), "left": left,
+                        "by_kind": {k: sum(r["kind"] == k for r in rows) for k in ("good", "correction", "build", "written")}})
+    m = machine()
+    return {"addons": out, "agents": list_agents(), "packs": [{"id": p["id"], "name": p["name"]} for p in list_packs()],
+            "strength": STRENGTH, "machine": {"ready": m["ready"], "path": m["path"], "notes": m["notes"]},
+            "trainer": bool(shutil.which("llamafactory-cli"))}
+
+
 # ---------- what an agent sees ----------
 TAGS = re.compile(r"(?:\A|\n)<(journal|remember)((?: \w+=(?:\"[^\"\n]*\"|[^\s>\"]+))*)>(.*?)(?:</\1>|\Z)", re.S)
 JOURNAL_HELP = """
@@ -1343,6 +1485,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
             if url.path == "/growth":
                 return self.send(200, (ROOT / "growth.html").read_bytes(), "text/html; charset=utf-8")
+            if url.path == "/addons":
+                return self.send(200, (ROOT / "addons.html").read_bytes(), "text/html; charset=utf-8")
+            if url.path == "/api/addons":
+                return self.send(200, addons_state())
             if url.path == "/api/growth":
                 return self.send(200, growth_state())
             if url.path == "/library":
@@ -1416,6 +1562,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"id": add_example(Agent(b["agent"]), b["project"], int(b["index"]), b["kind"], b.get("text", ""))})
             elif self.path == "/api/export-training":
                 return self.send(200, export_training(b["agent"], bool(b.get("guests"))))
+            elif self.path == "/api/addon":
+                if b["do"] == "save":
+                    return self.send(200, {"id": save_addon(b)})
+                if b["do"] == "example":
+                    return self.send(200, {"id": addon_example(b["id"], b)})
+                if b["do"] == "import":
+                    return self.send(200, import_examples(b["id"], base64.b64decode(b["data"]).decode("utf-8", "replace")))
+                if b["do"] == "prepare":
+                    return self.send(200, prepare_addon(b["id"]))
+                raise ValueError("Unknown request")
             elif self.path == "/api/exam":
                 start_exam(b.get("only"))
             elif self.path == "/api/lock-model":

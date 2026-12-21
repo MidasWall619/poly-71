@@ -153,6 +153,8 @@ Open **Growth** from the main page. It has three parts:
 - **Training examples:** under every reply in a chat, **Good example** keeps it as it was, and **Correct it** lets you rewrite it into what it should have said. Every build that passes is kept too. Examples are stored encrypted with the agent's key. **Export** writes them as a plain file in the "messages" format most trainers read, with the original kept as `rejected` for corrections. Anything from study with a guest is left out.
 - **The exam:** fixed tasks, sat by a hidden agent with no memory, so results show the model and its add-ons alone. See [exam/README.md](exam/README.md) to add your own.
 
+The **Add-ons workshop**, linked from Growth, is where you plan an add-on: describe what it should teach, choose which agents' work and which kinds of example it learns from, pick a strength, write or import your own examples, and press **Prepare training set**. Each version is kept with its examples and settings in `addons/NAME/vN/`, unencrypted, in the format LLaMA-Factory reads. Your own examples are stored encrypted.
+
 Training itself isn't built yet. It comes once the model runs on your desktop and can be tested there.
 
 ## Reading the data without Hotswap
