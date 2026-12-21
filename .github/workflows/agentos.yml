@@ -14,11 +14,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq debootstrap gdisk dosfstools mtools e2fsprogs xz-utils
       - name: Build
-        run: sudo WORK=/mnt/agentos bash os/build.sh "$PWD/agentos.img"
+        run: |
+          sudo WORK=/mnt/agentos bash os/build.sh "$PWD/agentos.img"
+          sudo chown "$USER:" agentos.img agentos.img.packages
       - name: Compress
         run: |
           xz -T0 -6 -k agentos.img
