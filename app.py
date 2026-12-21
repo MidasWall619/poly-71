@@ -10,6 +10,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
+import library
+
 try:
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -538,6 +540,39 @@ def search(places, query, k, extra=()):
     return [{"source": f"{label}: {c[0]}", "text": c[1]} for _, label, c in scored[:k]]
 
 
+_shelf = [None, None]
+
+
+def shelf():
+    """The library, following config.json."""
+    c = config().get("library", {})
+    want = (c.get("main", ""), c.get("portable", ""), int(c.get("portable_limit_gb", 0) * 10**9))
+    if _shelf[0] != want:
+        if _shelf[1] and _shelf[1].lock.locked():
+            return _shelf[1]
+        _shelf[:] = [want, library.Library(*want, extract=lambda f: [(c[0], c[1]) for c in fresh_chunks(f)])]
+    return _shelf[1]
+
+
+def fresh_chunks(f):  # library files can be large, so they aren't kept in memory
+    out = chunks(f)
+    with _lock:
+        _cache.pop(str(f), None)
+    return out
+
+
+def to_library(name, data, topic):
+    """Shared files given to the agents also go to the library's inbox, when it's connected."""
+    if shelf().ready():
+        write_bytes(shelf().main / "_inbox" / library.tidy(topic) / library.tidy(name, "file"), data)
+
+
+def ask_model(question):
+    cfg = {**config(), "max_tokens": 400}
+    return "".join(stream([{"role": "system", "content": "You are a careful librarian."},
+                           {"role": "user", "content": question}], {"sampling": {"temperature": 0.2}}, cfg))
+
+
 def places(p):
     return [("Pack", safe(PACKS, p["pack"]) / "library", 1), ("Core", CORE / "library", 1)]
 
@@ -765,7 +800,7 @@ def build(a, p, task, emit):
     protected = {rel for _, rel in project_files(proj) if guard.search(rel)}
     prompt, extra, _ = context(a, p, pack, cfg, False)
     prompt += FORMAT.format(check=pack["check"])
-    hits = search(places(p), task, cfg["library_results"], extra)
+    hits = search(places(p), task, cfg["library_results"], extra) + shelf().search(task)
     if hits:
         emit("sources", [h["source"] for h in hits])
     existing = snapshot(proj, int(cfg["context_tokens"] * 1.2))
@@ -840,6 +875,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if url.path == "/":
                 return self.send(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if url.path == "/library":
+                return self.send(200, (ROOT / "library.html").read_bytes(), "text/html; charset=utf-8")
+            if url.path == "/api/library":
+                return self.send(200, shelf().view(q.get("find", ""), q.get("kind", "")))
             if url.path == "/api/state":
                 return self.send(200, state(q.get("agent", ""), q.get("project", "")))
             if url.path == "/api/file":
@@ -903,6 +942,25 @@ class Handler(BaseHTTPRequestHandler):
                     if b["name"] not in names(d):
                         raise ValueError("That file is already gone.")
                     retire(d / b["name"])
+            elif self.path == "/api/library":
+                lib = shelf()
+                if b["do"] == "setup":
+                    if lib.lock.locked():
+                        raise ValueError("Wait for the current job to finish.")
+                    c = json.loads(read(ROOT / "config.json"))
+                    c.setdefault("library", {})[b["which"]] = str(b["path"]).strip().strip('"')
+                    test = library.Library(c["library"].get("main", ""), c["library"].get("portable", ""))
+                    test.setup("main" if b["which"] == "main" else "portable")
+                    write(ROOT / "config.json", json.dumps(c, indent=2) + "\n")
+                elif b["do"] == "edit":
+                    lib.change(b["id"], **{k: b[k] for k in ("topic", "importance", "pinned") if k in b})
+                elif b["do"] == "stop":
+                    lib.stop = True
+                else:
+                    jobs = {"sort": ("Sorting the inbox", lib.sort_inbox), "portable": ("Updating the portable library", lib.update_portable),
+                            "check": ("Checking every file", lib.check), "catalogue": ("Cataloguing", lambda: lib.catalogue(ask_model))}
+                    lib.need("portable" if b["do"] == "portable" else "main")
+                    lib.run(*jobs[b["do"]])
             elif self.path == "/api/new-pack":
                 src, d = load_pack(b["from"]), safe(PACKS, b["name"])
                 d.mkdir()
@@ -925,6 +983,7 @@ class Handler(BaseHTTPRequestHandler):
                     if f.exists():
                         retire(f)
                     write_bytes(f, data)
+                    to_library(name, data, "Shared" if b["scope"] == "core" else b["pack"])
             else:
                 return self.send(404, {"error": "Not found"})
             self.send(200, {"ok": True})
@@ -964,7 +1023,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 cfg, pack = config(), load_pack(p["pack"])
                 prompt, extra, diary = context(a, p, pack, cfg, True)
-                hits = search(places(p), text, cfg["library_results"], extra)
+                hits = search(places(p), text, cfg["library_results"], extra) + shelf().search(text)
                 if hits:
                     emit("sources", [h["source"] for h in hits])
                 newest = with_notes(text, hits)

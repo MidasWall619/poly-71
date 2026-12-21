@@ -73,6 +73,28 @@ Each folder in `packs/` is one pack, re-read on every message:
 
 Keep prompts short. Put facts in the library and behaviour in the prompt. Swapping packs mid-chat makes the model re-read the conversation, so the first reply after a swap is slower.
 
+## The library
+
+Open **Library** from the main page. It uses two drives or folders, and never formats either:
+
+- **Large library:** holds everything, sorted into `Kind/Topic/file`. Put new files in its `_inbox`, then press **Sort the inbox**. A folder inside the inbox becomes the topic.
+- **Portable library:** the same folders. It holds everything until it's 95% full, then keeps the most important items.
+
+**What stays when the portable drive is full:** first anything marked **Always keep**, then the highest importance, then what the agents use most, then smaller files. Items that don't fit still appear in `catalogue.csv` and `catalogue.db` on the drive, marked as not carried. Disc images made of several files (with a `.cue`, `.gdi` or `.m3u`) stay together.
+
+**Ask the model to catalogue** suggests a topic, a summary and an importance for new items. It judges PDFs, text, code and data by their opening text, and everything else by name only. Anything you set yourself wins.
+
+**Safety**
+
+- Every copy is read back and compared before it counts.
+- A file leaves the portable drive only after the large library's copy has been checked and found good. If that copy is missing or damaged, the portable one is kept.
+- Files are never erased from the large library. Exact duplicates move to `_duplicates`, damaged files to `_damaged`.
+- **Check and repair** reads every file on both drives and mends a bad copy from a good one. On large drives this takes many hours.
+
+Every agent can search the text of the library. Shared core and pack files you add are copied to the inbox. **A project's own files are not,** because they're private to one agent. The library is not encrypted, so encrypt the portable drive itself if it could be lost.
+
+`portable_limit_gb` in `config.json` caps how much of the portable drive is used. 0 means no cap.
+
 ## Build and test
 
 The model writes files into the project's `build` folder, the pack's check runs, and failures go back to the model for another attempt. Tests that existed before the build are locked so it can't edit them to pass.

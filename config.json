@@ -15,5 +15,10 @@
   "project_files_in_full": 30000,
   "build_network": false,
   "allow_unisolated_builds": false,
-  "docker_image": "python:3.12"
+  "docker_image": "python:3.12",
+  "library": {
+    "main": "",
+    "portable": "",
+    "portable_limit_gb": 0
+  }
 }
