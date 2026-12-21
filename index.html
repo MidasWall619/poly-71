@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hotswap</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f0,#151a1b);--pane:light-dark(#fff,#1e2526);--ink:light-dark(#182022,#e4eae8);--dim:light-dark(#566366,#9aa8a8);--line:light-dark(#cfd7d5,#344042);--hot:light-dark(#b23a12,#ff8a5c);--on:light-dark(#fff,#1b0d06);--ok:light-dark(#17693f,#6fd29b);--bad:light-dark(#a3202d,#ff8f98)}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;grid-template-columns:220px 1fr 340px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+button,textarea,input,select{font:inherit;color:inherit}button{background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}.go{background:var(--hot);color:var(--on);border-color:transparent;font-weight:600}
+aside{padding:16px;overflow:auto;min-width:0}h1{font-size:18px;margin:0}h2{font-size:14px;margin:18px 0 6px}#status{color:var(--dim);font-size:13px;margin:2px 0 16px}#status.up{color:var(--ok)}
+#packs{display:grid;gap:6px}#packs button{text-align:left;border-left:5px solid var(--line)}#packs button[aria-pressed=true]{border-left-color:var(--hot);font-weight:600}#packs small{display:block;font-weight:400;color:var(--dim);line-height:1.35}#new{margin-top:10px;width:100%}
+main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--pane);border-inline:1px solid var(--line)}#log{flex:1;overflow:auto;padding:20px}#log>*{max-width:820px;margin:0 auto 16px}
+.me{background:var(--bg);padding:10px 14px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.tag{color:var(--dim);font-size:13px}.swap{color:var(--hot);font-size:13px;border-top:1px solid var(--hot);padding-top:4px}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}pre{background:var(--bg);padding:12px;border-radius:6px;overflow:auto;font:13px/1.5 ui-monospace,Consolas,monospace;margin:8px 0}.ok{color:var(--ok)}.bad{color:var(--bad)}
+form{padding:12px 20px 16px;border-top:1px solid var(--line)}form>*{max-width:820px;margin-inline:auto}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.row .sp{flex:1}
+textarea,input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;display:block}textarea{resize:vertical}#task{height:84px}#project{width:170px;padding:7px 10px}#prompt{height:46vh;font:13px/1.5 ui-monospace,Consolas,monospace}
+#lib{padding-left:18px;margin:6px 0;font-size:13px;overflow-wrap:anywhere}#note{font-size:13px;min-height:20px}[hidden]{display:none!important}
+@media(max-width:1000px){body{display:block;height:auto}main{height:80dvh;border-block:1px solid var(--line)}#packs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+</style></head><body>
+<aside><h1>Hotswap</h1><div id="status" role="status">Checking model</div><div id="packs"></div><button id="new">Copy pack as new</button></aside>
+<main><div id="log" aria-live="off"></div><form id="f"><textarea id="task" aria-label="Your request" placeholder="Describe what you want" required></textarea><div class="row">
+<select id="mode" aria-label="Mode"><option value="chat">Chat</option><option value="build">Build and test</option></select><input id="project" type="text" value="my-project" aria-label="Project folder" hidden><span class="tag" id="hint"></span><span class="sp"></span><button type="button" id="clear">Clear chat</button><button type="button" id="stop" hidden>Stop</button><button class="go" id="send">Send</button></div></form></main>
+<aside><h2 style="margin-top:0" id="ptitle">Tuning prompt</h2><textarea id="prompt" aria-labelledby="ptitle" spellcheck="false"></textarea><div class="row"><button id="save">Save prompt</button><span id="note" role="status"></span></div>
+<h2>Library</h2><ul id="lib"></ul><button id="add">Add files</button><input id="file" type="file" multiple hidden></aside>
+<script>
+const $=i=>document.getElementById(i),store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let packs=[],cur=store.get("pack","general"),chat=store.get("chat",[]),ctl=null,dirty=false,last=null;
+const el=(c,t,p=$("log"))=>{const e=document.createElement("div");e.className=c;e.textContent=t;p.append(e);return e},pack=()=>packs.find(p=>p.id===cur);
+async function api(p,b){const r=await fetch(p,b&&{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
+const note=(t,bad)=>{$("note").textContent=t;$("note").className=bad?"bad":"ok"};
+function rich(e,t){e.textContent="";t.split(/^```[^\n]*\n?/m).forEach((s,i)=>{if(!s)return;const n=document.createElement(i%2?"pre":"span");n.textContent=s;e.append(n)})}
+async function load(){packs=await api("/api/packs");if(!pack())cur=packs[0].id;draw()}
+function draw(){$("packs").replaceChildren(...packs.map(p=>{const b=document.createElement("button");b.textContent=p.name;b.setAttribute("aria-pressed",p.id===cur);const s=document.createElement("small");s.textContent=p.about;b.append(s);b.onclick=()=>pick(p.id);return b}));
+const p=pack();$("ptitle").textContent=p.name+" tuning prompt";if(!dirty)$("prompt").value=p.prompt;$("lib").replaceChildren(...(p.library.filter(x=>x!==".keep").map(x=>{const l=document.createElement("li");l.textContent=x;return l})));if(!$("lib").children.length)$("lib").textContent="Nothing yet. Add manuals, datasheets or good code.";mode()}
+async function pick(id){if(id===cur)return;if(dirty&&!confirm("Discard your unsaved prompt changes?"))return;dirty=false;note("");cur=id;store.set("pack",id);await load()}
+function mode(){const b=$("mode").value==="build";$("project").hidden=!b;$("hint").textContent=b?"Runs: "+pack().check:"";$("send").textContent=b?"Build":"Send"}
+$("mode").onchange=mode;$("prompt").oninput=()=>{dirty=true;note("Not saved yet",1)};
+$("save").onclick=async()=>{try{await api("/api/prompt",{pack:cur,prompt:$("prompt").value});dirty=false;await load();note("Saved. Used from your next message.")}catch(e){note(e.message,1)}};
+$("new").onclick=async()=>{const name=prompt("Name for the new pack");if(!name)return;try{await api("/api/new-pack",{from:cur,name});await load();await pick(name)}catch(e){note(e.message,1)}};
+$("add").onclick=()=>$("file").click();$("file").onchange=async()=>{let n=0,errs=[];for(const f of $("file").files){try{note("Adding "+f.name);const u=await new Promise((r,j)=>{const x=new FileReader;x.onload=()=>r(x.result);x.onerror=j;x.readAsDataURL(f)});await api("/api/library",{pack:cur,name:f.name,data:u.split(",")[1]||""});n++}catch(e){errs.push(e.message)}}$("file").value="";await load();errs.length?note(errs.join(" "),1):note(n+" added")};
+$("clear").onclick=()=>{if(ctl)return;chat=[];last=null;store.set("chat",chat);$("log").replaceChildren()};$("stop").onclick=()=>ctl?.abort();
+$("task").onkeydown=e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))$("f").requestSubmit()};
+$("f").onsubmit=async ev=>{ev.preventDefault();const text=$("task").value.trim();if(!text||ctl)return;if(dirty){note("Save or undo your prompt changes first.",1);return}
+const isBuild=$("mode").value==="build",log=$("log");if(last!==cur){el("swap",pack().name+" pack");last=cur}el("me",text);$("task").value="";ctl=new AbortController;$("send").disabled=true;$("stop").hidden=false;$("clear").disabled=true;
+let out=null,buf="",wait=el("tag","Working");const down=()=>log.scrollHeight-log.scrollTop-log.clientHeight<120,say=(c,t)=>{const s=down();const e=el(c,t);if(s)log.scrollTop=log.scrollHeight;return e};log.scrollTop=log.scrollHeight;
+const body=isBuild?{pack:cur,project:$("project").value.trim(),task:text}:{pack:cur,messages:[...chat,{role:"user",content:text}]};
+const on=(k,d)=>{wait.remove();if(k==="text"){if(!out)out=say("txt","");buf+=d;const s=down();out.textContent=buf;if(s)log.scrollTop=log.scrollHeight}
+else{if(out){rich(out,buf);if(isBuild){out=null;buf=""}}
+if(k==="sources")say("tag","Looked up: "+d.join("; "));if(k==="round")say("swap","Attempt "+d);if(k==="files"){say("tag",d.wrote.length?"Saved "+d.wrote.join(", "):"No files saved");if(d.refused.length)say("bad","Not saved: "+d.refused.join("; "))}
+if(k==="checking")say("tag","Running "+d);if(k==="check"){say(d.ok?"ok":"bad",d.ok?"Checks passed":"Checks failed");const p=document.createElement("pre");p.textContent=d.output;log.append(p)}
+if(k==="result")say(d.ok?"ok":"bad",(d.ok?"Done in "+d.rounds+(d.rounds>1?" attempts. ":" attempt. "):"Still failing after "+d.rounds+" attempts. ")+"Files are in "+d.folder);if(k==="error")say("bad",d)}};
+try{const r=await fetch(isBuild?"/api/build":"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal}),rd=r.body.pipeThrough(new TextDecoderStream).getReader();let q="";for(;;){const{done,value}=await rd.read();if(done)break;q+=value;const ps=q.split("\n\n");q=ps.pop();for(const p of ps)on(...JSON.parse(p.slice(6)))}}
+catch(e){wait.remove();if(out)rich(out,buf);say("bad",e.name==="AbortError"?"Stopped":"Lost connection to Hotswap. Is app.py still running?")}
+if(!isBuild&&buf){chat.push({role:"user",content:text},{role:"assistant",content:buf});store.set("chat",chat)}ctl=null;$("send").disabled=false;$("stop").hidden=true;$("clear").disabled=false};
+async function ping(){let up=false;try{up=(await api("/api/status")).up}catch{}$("status").textContent=up?"Model ready":"Model not running";$("status").className=up?"up":""}
+for(const m of chat){const e=el(m.role==="user"?"me":"txt",m.content);if(m.role!=="user")rich(e,m.content)}load();ping();setInterval(ping,10000);
+</script></body></html>

@@ -1,0 +1,5 @@
+{
+  "name": "Firmware",
+  "about": "Microcontrollers, keyboards, radios, USB",
+  "check": "make test"
+}

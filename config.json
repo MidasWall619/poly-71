@@ -1,0 +1,11 @@
+{
+  "port": 7777,
+  "server": "http://127.0.0.1:8080",
+  "context_tokens": 65536,
+  "max_tokens": 12000,
+  "library_results": 5,
+  "build_rounds": 4,
+  "check_timeout_seconds": 300,
+  "timeout_seconds": 3600,
+  "sampling": { "temperature": 1.0, "top_p": 0.95, "top_k": 40 }
+}

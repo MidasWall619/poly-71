@@ -1,58 +1,43 @@
-# Goom
+# Hotswap
 
-A circuit-level emulation of the 1975 Moog Polymoog (model 203A) as a VST3 / AU / standalone
-instrument, built with JUCE.
+A local coding workbench with swappable tuning packs, for models run by llama.cpp.
 
-## What is modelled
-- **Divide-down tone generation**: two ranks (sawtooth, rectangular) clocked from PLL-locked 2 MHz
-  oscillators through top-octave-synth divisors and binary dividers, so every octave of a note is
-  phase-locked like the original.
-- **71 per-key articulators**: band-limited ramp and pulse, pulse width 5-50 % with PWM per zone,
-  per-key loudness contour with keyboard dynamics, sustain pedal / Final Decay behaviour.
-- **Eight Mode filter boards**: exact transfer functions solved from the service-manual schematics
-  (`tools/mode_filters_mna.py` -> `src/dsp/ModeFilterCoefs.h`).
-- **Resonators**: three state-variable filters (60-300 Hz, 300-1500 Hz, 1.5-7.5 kHz), LP/BP/HP.
-- **VCF**: nonlinear transistor-ladder model with contour, LFO, sample & hold, keyboard bus and glide,
-  single or multiple triggering.
-- Separate Direct / Mode / Resonator / VCF gains, octave balance, Lower (bottom 2 octaves) and Upper
-  (top 4 octaves) zones, Voices 1-9 with per-section VAR/PRE switching.
+## Start
 
-## Playing it
-- Voices 1-8 are the factory Modes. A section's sliders only act when its **VAR** button is lit
-  (or on Voice 9, where everything is variable) - as on the original.
-- MIDI: velocity = keyboard dynamics, pitch bend = ribbon, CC64 = sustain pedal,
-  CC1 = MOD AMT pedal (adds FM depth), CC11 = swell pedal.
-- Keyboard range E1-D7 (MIDI 28-98); notes outside are folded into range by octaves.
+1. Install [llama.cpp](https://github.com/ggml-org/llama.cpp) (`winget install llama.cpp`, or `brew install llama.cpp`) and Python 3.9 or later.
+2. Start the model. Windows: drag the `.gguf` onto `start-model.bat`. Mac or Linux: `./start-model.sh model.gguf`.
+3. Run `python app.py` and open http://127.0.0.1:7777
 
-## Polymoog Keyboard (280a) presets
-Voice choices K1-K14 are the 14 presets of the 1978 Polymoog Keyboard: Vox Humana, String 1,
-String 2, Electric Piano, Piano, Honky Tonk, Clav, Harpsi, Brass, Chorus Brass, Pipe Organ,
-Rock Organ, Vibes, Funk. The names are documented; the voicings are reconstructed from the 203A
-Mode boards plus rank detune and contour settings, since no 280a service data is published.
+For PDFs in a library, run `pip install pypdf` once.
 
-## Patch & Mods page
-An ARP 2600-style patch bay. Every input is *normalled* to the connection the Polymoog hard-wires,
-so with no cables Goom sounds exactly like page 1. Drag from an output to an input to patch it;
-drag a plugged cable away or double-click an input to unplug. Outputs feed any number of inputs.
-Cables are saved with the session. Extras: a ring modulator (also on the RING gain slider), a sample
-& hold with clock input, an envelope follower, and attenuverters on every CV input.
+If the model is in `.safetensors` files, convert and shrink it first. From a llama.cpp source checkout:
 
-Hardware mods, each modelled on things people did to 1970s gear:
-- **SELF OSC**: emphasis trimmer removed so the ladder self-oscillates.
-- **DRIVE**: VCF input gain hot-wired into ladder saturation.
-- **FEEDBK**: output looped back to the VCF input, the Minimoog headphone-jack trick.
-- **DIV ROT**: failing divider chips: dropped divisions, octave errors, crackle.
-- **CLOCK**: loosened master-clock PLL: drift and flutter.
-- **SAG**: starved supply: pitch droop, compression, 120 Hz hum.
-- **RAIL**: Mode-board op-amps driven into their rails.
-- **BLEED**: leaky key VCAs, so every key whispers all the time.
+    pip install -r requirements.txt
+    python convert_hf_to_gguf.py /path/to/model --outtype bf16 --outfile model-bf16.gguf
+    llama-quantize model-bf16.gguf model-Q4_K_M.gguf Q4_K_M
 
-## Building
-```
-cmake -B build -DCMAKE_BUILD_TYPE=Release      # fetches JUCE 8.0.10
-cmake --build build --config Release --target PolyEmu_VST3
-```
-`render_test` renders every Mode and output section to WAV without JUCE.
-See INSTALL.md for putting the plugin into Ableton Live.
+The first file is about as large as the original, so check disk space.
 
-"Moog" and "Polymoog" are trademarks of their owners; this is an unofficial fan project, not affiliated with or endorsed by them.
+## Packs
+
+Each folder in `packs/` is one pack, re-read on every message:
+
+- `prompt.md`: the tuning prompt
+- `library/`: PDFs, text and code it can look things up in
+- `pack.json`: name, description and `check`, the command that proves a build works. Optional: `sampling` overrides, and `lora`, such as `[{"id": 0, "scale": 1.0}]`, for an adapter loaded with llama-server's `--lora`
+
+Keep prompts short. Put facts in the library and behaviour in the prompt. Swapping packs mid-chat makes the model re-read the conversation, so the first reply after a swap is slower.
+
+## Build and test
+
+The model writes files into `workspace/<project>`, the pack's check runs, and failures go back to the model for another attempt. Tests that existed before the build are locked so it can't edit them to pass.
+
+**This runs code the model wrote, with your user account's permissions. It is not a sandbox.** Use a virtual machine or a separate account for anything you don't trust.
+
+## Settings
+
+`config.json` holds the context size, sampling and number of attempts. If you change `context_tokens`, change `-c` in the start-model script to match. Sampling values are a starting point: check your model's page for its recommended ones.
+
+## Earlier projects
+
+This repository used to hold Goom and Nipping Tool. Both are kept in full on the `archive/goom` and `archive/nipping-tool` branches.

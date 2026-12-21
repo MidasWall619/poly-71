@@ -1,0 +1,5 @@
+{
+  "name": "Audio plugins",
+  "about": "VST3/AU plugins, DSP, samplers, synths",
+  "check": "cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure"
+}

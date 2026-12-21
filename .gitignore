@@ -1,2 +1,6 @@
-build/
-*.wav
+workspace/
+__pycache__/
+# Manuals stay on your computer, not on GitHub
+packs/*/library/*
+!packs/*/library/.keep
+*.gguf

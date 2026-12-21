@@ -1,0 +1,5 @@
+{
+  "name": "General",
+  "about": "Everyday coding in any language",
+  "check": "{python} -m unittest discover -v"
+}
