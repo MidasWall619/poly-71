@@ -51,7 +51,7 @@ say "Our own files"
 cp -r --no-preserve=ownership "$HERE/files/." "$R/"
 chmod 755 "$R"/usr/lib/agentos/* "$R"/usr/local/bin/agentos
 mkdir -p "$R/opt/hotswap" "$R/srv" "$R/media"
-(cd "$HERE/.." && cp -r --no-preserve=ownership app.py library.py index.html library.html config.json packs README.md FORMAT.md "$R/opt/hotswap/")
+(cd "$HERE/.." && cp -r --no-preserve=ownership app.py library.py index.html library.html growth.html exam config.json packs README.md FORMAT.md "$R/opt/hotswap/")
 printf 'AgentOS built %s from %s\n' "$(date -u +%F)" "$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo unknown)" >"$R/etc/agentos-release"
 in_root groupadd -r agents
 in_root useradd -r -g agents -G video,render -d /srv/agents-home -s /usr/sbin/nologin agents

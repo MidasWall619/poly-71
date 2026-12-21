@@ -3,7 +3,7 @@
 Needs Python 3.9+ and the cryptography package. Run:  python app.py
 Packs, agents and the shared core are re-read from disk on every message, so edits are live.
 """
-import base64, hashlib, io, json, math, os, re, secrets, shutil, signal, subprocess, sys
+import base64, hashlib, io, json, math, os, platform, re, secrets, shutil, signal, subprocess, sys
 import threading, time, urllib.error, urllib.request, uuid, webbrowser
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -198,8 +198,8 @@ class Log:
     """An encrypted file that this program only ever adds lines to. There is no edit or delete.
     Each line is bound to the line before it, so outside changes are noticed."""
 
-    def __init__(self, path, key, label):
-        self.path, self.key, self.label = path, key, label
+    def __init__(self, path, key, label, limit=4000):
+        self.path, self.key, self.label, self.limit = path, key, label, limit
 
     def lines(self):
         return [x for x in read(self.path).split("\n") if x.strip()]
@@ -229,8 +229,8 @@ class Log:
         text = str(text).strip()
         if not text:
             raise ValueError("Write something first.")
-        if len(text) > 4000:
-            raise ValueError("Keep each entry under 4000 characters. Longer material works better as a file.")
+        if len(text) > self.limit:
+            raise ValueError(f"Keep each entry under {self.limit} characters. Longer material works better as a file.")
         with _lock2:
             if amends is not None:
                 old = next((e for e in self.load()[0] if e["id"] == amends), None)
@@ -353,6 +353,8 @@ class Agent:
             self.key = unseal(derived("agent-keys"), (self.dir / "key.enc").read_bytes(), f"agent-key|{self.uid}")
         self.memory = Log(self.dir / "memory.log", self.key, f"{self.uid}|memory")
         self.journal = Log(self.dir / "journal.log", self.key, f"{self.uid}|journal")
+        # Work worth learning from: replies you marked good, your corrections, and builds that passed
+        self.examples = Log(self.dir / "examples.log", self.key, f"{self.uid}|examples", limit=400_000)
         self.projects = self.dir / "projects"
 
     @staticmethod
@@ -504,8 +506,227 @@ def list_agents():
     out = [{"id": "core", "name": "Core"}]
     for d in sorted(AGENTS.iterdir()) if AGENTS.is_dir() else []:
         if NAME.match(d.name) and (d / "agent.json").is_file():
-            out.append({"id": d.name, "name": json.loads(read(d / "agent.json"))["name"]})
+            info = json.loads(read(d / "agent.json"))
+            if not info.get("hidden"):
+                out.append({"id": d.name, "name": info["name"]})
     return out
+
+
+# ---------- growth: the machine check, training examples and the exam ----------
+EXAM = DATA / "exam"
+_exam = {"busy": False, "note": "", "results": []}
+KT_LISTED = {"deepseek2": "DeepSeek V2/V3", "qwen3vlmoe": "Qwen3-VL MoE"}  # named in KTransformers' fine-tuning notes
+
+
+def gguf_arch(path):
+    """Reads general.architecture from a .gguf file's header."""
+    import struct
+    try:
+        with open(path, "rb") as f:
+            if f.read(4) != b"GGUF":
+                return ""
+            f.read(4 + 8)
+            n = struct.unpack("<Q", f.read(8))[0]
+            for _ in range(min(n, 64)):
+                k = f.read(struct.unpack("<Q", f.read(8))[0]).decode("utf-8", "replace")
+                t = struct.unpack("<I", f.read(4))[0]
+                if t != 8:  # only strings are needed before the architecture
+                    return ""
+                v = f.read(struct.unpack("<Q", f.read(8))[0]).decode("utf-8", "replace")
+                if k == "general.architecture":
+                    return v
+    except (OSError, struct.error):
+        pass
+    return ""
+
+
+def machine():
+    """What this computer can do for training, and which path it would take."""
+    out = {"cpu": platform.processor() or platform.machine(), "flags": [], "ram": 0, "ram_free": 0, "gpu": "", "vram": 0,
+           "disk_free": shutil.disk_usage(DATA).free, "model": "", "model_size": 0, "arch": ""}
+    try:
+        info = Path("/proc/cpuinfo").read_text()
+        out["cpu"] = re.search(r"model name\s*:\s*(.*)", info)[1].strip()
+        flags = set(re.search(r"flags\s*:\s*(.*)", info)[1].split())
+        out["flags"] = [f for f in ("avx2", "avx512f", "avx512bw", "amx_tile") if f in flags]
+        mem = dict(re.findall(r"(\w+):\s+(\d+) kB", Path("/proc/meminfo").read_text()))
+        out["ram"], out["ram_free"] = int(mem["MemTotal"]) * 1024, int(mem["MemAvailable"]) * 1024
+    except (OSError, TypeError, KeyError):
+        pass
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
+                           capture_output=True, text=True, timeout=10)
+        name, mib = r.stdout.strip().splitlines()[0].rsplit(",", 1)
+        out["gpu"], out["vram"] = name.strip(), int(mib) * 2**20
+    except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
+        pass
+    try:
+        with urllib.request.urlopen(config()["server"] + "/props", timeout=5) as r:
+            path = json.loads(r.read()).get("model_path") or ""
+        files = model_files(path)
+        out["model"], out["model_size"], out["arch"] = files[0].name, sum(f.stat().st_size for f in files), gguf_arch(files[0])
+    except (OSError, ValueError):
+        pass
+    need = out["model_size"] * 1.2 + 8e9 if out["model_size"] else 0
+    notes, fast = [], "avx512f" in out["flags"]
+    if not out["model"]:
+        notes.append("Start the model to see whether it fits.")
+    elif out["ram"] < need:
+        notes.append(f"Training needs about {need / 1e9:.0f} GB of memory for this model, and this computer has "
+                     f"{out['ram'] / 1e9:.0f} GB. More memory is the upgrade that matters.")
+    if not out["gpu"]:
+        notes.append("No NVIDIA graphics card was found. Both paths need one.")
+    elif out["vram"] < 8e9:
+        notes.append("The graphics card has under 8 GB, which is tight even for the fast path.")
+    if fast:
+        listed = KT_LISTED.get(out["arch"])
+        notes.append("Fast path (KTransformers): the processor has AVX-512. " + (
+            f"{listed} models are named in its fine-tuning notes." if listed else
+            f"Whether it supports this model's design ({out['arch'] or 'unknown'}) isn't confirmed yet."))
+    else:
+        notes.append("Slow path: the processor lacks AVX-512, so the graphics card borrows each part of the model in turn. "
+                     "It works, several times more slowly.")
+    if out["disk_free"] < 100e9:
+        notes.append(f"Only {out['disk_free'] / 1e9:.0f} GB of disk is free. Training wants 100 GB or more for its working files.")
+    out["ready"] = bool(out["model"] and out["gpu"] and out["ram"] >= need)
+    out["path"] = "fast" if fast else "slow"
+    out["notes"] = notes
+    return out
+
+
+def add_example(a, pid, index, kind, better=""):
+    """Keeps a reply as a training example: as it was ("good"), or as you corrected it."""
+    msgs = a.project(pid)["messages"]
+    if not (0 < index < len(msgs)) or msgs[index]["role"] != "assistant" or msgs[index - 1]["role"] != "user":
+        raise ValueError("That reply can't be found.")
+    q, r = msgs[index - 1], msgs[index]
+    e = {"kind": kind, "pack": a.project(pid)["pack"], "user": q["content"], "reply": r["content"]}
+    if kind == "correction":
+        if not better.strip() or better.strip() == r["content"].strip():
+            raise ValueError("Change the reply into what it should have said first.")
+        e.update(reply=better, rejected=r["content"])
+    if q.get("guest"):
+        e["guest"] = q["guest"]
+    return a.examples.add(json.dumps(e, ensure_ascii=False), "user")
+
+
+def examples(a):
+    out = []
+    for x in a.examples.load()[0]:
+        try:
+            out.append({**json.loads(x["text"]), "time": x["time"], "id": x["id"]})
+        except ValueError:
+            pass
+    return out
+
+
+def export_training(aid, guests_too=False):
+    """Writes an agent's examples as JSONL, the "messages" format most trainers read. Not encrypted."""
+    a = Agent(aid)
+    rows, left_out = [], 0
+    for e in examples(a):
+        if e.get("guest") and not guests_too:
+            left_out += 1
+            continue
+        row = {"messages": [{"role": "user", "content": e["user"]}, {"role": "assistant", "content": e["reply"]}],
+               "kind": e["kind"], "pack": e["pack"], "time": e["time"]}
+        if e.get("rejected"):
+            row["rejected"] = e["rejected"]
+        rows.append(row)
+    f = DATA / "training" / f"{aid}-{time.strftime('%Y%m%d-%H%M')}.jsonl"
+    write(f, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    return {"file": str(f), "count": len(rows), "left_out": left_out}
+
+
+def exam_tasks():
+    out = []
+    for d in sorted(EXAM.iterdir()) if EXAM.is_dir() else []:
+        if NAME.match(d.name) and (d / "task.md").is_file():
+            meta = json.loads(read(d / "exam.json") or "{}")
+            out.append({"id": d.name, "pack": meta.get("pack", "general"), "about": re.split(r"(?<=\.)\s", read(d / "task.md").strip())[0][:200]})
+    return out
+
+
+def examiner():
+    """A hidden agent with no memory, so the exam measures the model and its add-ons, not anyone's notes."""
+    d = AGENTS / "examiner"
+    if (d / "agent.json").is_file():
+        return Agent("examiner")
+    Agent.create("Examiner")
+    info = json.loads(read(d / "agent.json"))
+    write(d / "agent.json", json.dumps({**info, "hidden": True}))
+    return Agent("examiner")
+
+
+def run_exam(only=None):
+    cfg = config()
+    same_mind(cfg)
+    m = model_state(cfg)
+    a, run_id, results = examiner(), time.strftime("%Y-%m-%d %H:%M"), []
+    tasks = [t for t in exam_tasks() if not only or t["id"] in only]
+    for n, t in enumerate(tasks, 1):
+        _exam["note"] = f"Task {n} of {len(tasks)}: {t['id']}"
+        pid = next((x["id"] for x in a.list_projects() if x["title"] == t["id"]), None) or a.new_project(t["id"], t["pack"])
+        build_dir = a.folder(pid) / "build"
+        if build_dir.exists():
+            shutil.rmtree(build_dir)  # exam scratch space: each sitting starts clean
+        shutil.copytree(EXAM / t["id"] / "start", build_dir) if (EXAM / t["id"] / "start").is_dir() else build_dir.mkdir()
+        rounds, began, ok = [0], time.time(), False
+        try:
+            def emit(kind, data):
+                if kind == "round":
+                    rounds[0] = data
+            result = build(a, a.project(pid), read(EXAM / t["id"] / "task.md"), emit, keep=False)
+            ok = result.startswith("Built and tested")
+        except Exception as e:
+            result = str(e)
+        r = {"run": run_id, "model": m["running"] or m["locked"] or "", "addons": cfg.get("addons", ""), "task": t["id"],
+             "pack": t["pack"], "passed": ok, "attempts": rounds[0], "seconds": round(time.time() - began), "note": result[:300]}
+        results.append(r)
+        with open(DATA / "exam-results.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(r) + "\n")
+    return results
+
+
+def exam_history():
+    rows = [json.loads(x) for x in read(DATA / "exam-results.jsonl").splitlines() if x.strip()]
+    runs = {}
+    for r in rows:
+        g = runs.setdefault(r["run"], {"run": r["run"], "model": r["model"], "addons": r.get("addons", ""), "passed": 0, "total": 0, "first_try": 0, "failed": []})
+        g["total"] += 1
+        g["passed"] += r["passed"]
+        g["first_try"] += r["passed"] and r["attempts"] == 1
+        if not r["passed"]:
+            g["failed"].append(r["task"])
+    return sorted(runs.values(), key=lambda g: g["run"], reverse=True)
+
+
+def start_exam(only=None):
+    if _exam["busy"]:
+        raise ValueError("The exam is already running.")
+    same_mind(config())
+    _exam.update(busy=True, note="Starting")
+
+    def go():
+        try:
+            res = run_exam(only)
+            _exam["note"] = f"Passed {sum(r['passed'] for r in res)} of {len(res)}."
+        except Exception as e:
+            _exam["note"] = f"Stopped: {e}"
+        finally:
+            _exam["busy"] = False
+    threading.Thread(target=go, daemon=True).start()
+
+
+def growth_state():
+    per_agent = []
+    for x in list_agents():
+        ex = examples(Agent(x["id"]))
+        per_agent.append({"id": x["id"], "name": x["name"], "good": sum(e["kind"] == "good" for e in ex),
+                          "corrections": sum(e["kind"] == "correction" for e in ex), "builds": sum(e["kind"] == "build" for e in ex),
+                          "guest": sum(bool(e.get("guest")) for e in ex)})
+    return {"machine": machine(), "agents": per_agent, "tasks": exam_tasks(), "history": exam_history()[:20],
+            "exam": dict(_exam), "exam_folder": str(EXAM)}
 
 
 # ---------- what an agent sees ----------
@@ -1027,7 +1248,7 @@ def run_check(check, proj, cfg, pack, box):
     return code == 0, text
 
 
-def build(a, p, task, emit):
+def build(a, p, task, emit, keep=True):
     cfg, pack = config(), load_pack(p["pack"])
     box = isolation()
     if not box and not cfg.get("allow_unisolated_builds", False):
@@ -1064,6 +1285,11 @@ def build(a, p, task, emit):
             emit("check", {"ok": ok, "output": out})
             if ok:
                 emit("result", {"ok": True, "rounds": n, "folder": str(proj)})
+                if keep:
+                    done = snapshot(proj, 350_000)
+                    if len(done) < 350_000:
+                        a.examples.add(json.dumps({"kind": "build", "pack": p["pack"], "user": msgs[1]["content"],
+                                                   "reply": done}, ensure_ascii=False), "app")
                 return f"Built and tested. Checks passed on attempt {n}. Files: " + ", ".join(saved)
             note = f"The check failed:\n\n{out}\n\nFind the root cause, then send the corrected files in full."
         else:
@@ -1115,6 +1341,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if url.path == "/":
                 return self.send(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if url.path == "/growth":
+                return self.send(200, (ROOT / "growth.html").read_bytes(), "text/html; charset=utf-8")
+            if url.path == "/api/growth":
+                return self.send(200, growth_state())
             if url.path == "/library":
                 return self.send(200, (ROOT / "library.html").read_bytes(), "text/html; charset=utf-8")
             if url.path == "/api/library":
@@ -1182,6 +1412,12 @@ class Handler(BaseHTTPRequestHandler):
                     if b["name"] not in names(d):
                         raise ValueError("That file is already gone.")
                     retire(d / b["name"])
+            elif self.path == "/api/example":
+                return self.send(200, {"id": add_example(Agent(b["agent"]), b["project"], int(b["index"]), b["kind"], b.get("text", ""))})
+            elif self.path == "/api/export-training":
+                return self.send(200, export_training(b["agent"], bool(b.get("guests"))))
+            elif self.path == "/api/exam":
+                start_exam(b.get("only"))
             elif self.path == "/api/lock-model":
                 lock_model()
             elif self.path == "/api/library":
@@ -1295,7 +1531,7 @@ class Handler(BaseHTTPRequestHandler):
                 newest = f"[It is {time.strftime('%A')}, {now()}.{last}]\n\n{newest}"
                 if diary:  # kept out of the system prompt so new entries don't force a full re-read
                     newest = f"Your recent journal entries (private to you):\n\n{diary}\n\n---\n\n{newest}"
-                msgs = [{"role": "system", "content": prompt}] + p["messages"] + [
+                msgs = [{"role": "system", "content": prompt}] + [{"role": m["role"], "content": m["content"]} for m in p["messages"]] + [
                     {"role": "user", "content": newest}]
                 raw, notes = "", []
 
@@ -1337,7 +1573,7 @@ class Handler(BaseHTTPRequestHandler):
                 pass
         finally:
             if reply:
-                a.change(p["id"], add=[{"role": "user", "content": said},
+                a.change(p["id"], add=[{"role": "user", "content": said, **({"guest": guest["name"]} if guest else {})},
                                             {"role": "assistant", "content": reply}])
 
 
@@ -1462,10 +1698,12 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if args[:1] == ["--open-journal"] and len(args) in (2, 3):
         sys.exit(open_journal(*args[1:]))
+    if args[:1] == ["--export-training"] and len(args) == 2:
+        sys.exit(print(export_training(args[1])))
     if args[:1] == ["--export"] and len(args) == 3:
         sys.exit(export(args[1], args[2]))
     if args and args != ["--no-browser"]:
-        sys.exit("Usage: app.py [--no-browser] | --open-journal AGENT [FOLDER] | --export AGENT FOLDER")
+        sys.exit("Usage: app.py [--no-browser] | --open-journal AGENT [FOLDER] | --export AGENT FOLDER | --export-training AGENT")
     if DATA != ROOT:  # first run with separate data: start it off with the packs and settings
         DATA.mkdir(parents=True, exist_ok=True)
         if not PACKS.exists():
@@ -1473,6 +1711,8 @@ if __name__ == "__main__":
             os.replace(DATA / ".packs-new", PACKS)
         if not (DATA / "config.json").exists():
             write(DATA / "config.json", read(ROOT / "config.json"))
+    if not EXAM.exists() and (ROOT / "exam").is_dir():
+        shutil.copytree(ROOT / "exam", EXAM)
     import_v1()
     port = config().get("port", 7777)
     link = f"http://127.0.0.1:{port}/?key={TOKEN}"

@@ -1,0 +1,1 @@
+Write wavinfo.py with read_info(path) for PCM .wav files. Return a dict with channels, sample_rate, bits, frames and seconds (a float). Find the fmt and data chunks wherever they are, skipping any other chunks, and remember that chunks of odd size are followed by one padding byte. Raise ValueError for anything that isn't a valid PCM wav file. Don't use the wave module.

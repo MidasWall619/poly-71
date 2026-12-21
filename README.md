@@ -145,6 +145,16 @@ If it finds none, Build and test stays off. `allow_unisolated_builds` in `config
 
 On Linux, isolated code sees only system programs and its own build folder: no home folders, no other drives, no backups. On a Mac it can't read Hotswap's data or external drives, but it can still read other files your account can. There is no limit yet on the memory or total disk space a check can use.
 
+## Growth
+
+Open **Growth** from the main page. It has three parts:
+
+- **This computer, for training:** the processor, memory, graphics card and model, and which training path this machine would take. The fast path (KTransformers) needs a processor with AVX-512. The slow path works on any processor.
+- **Training examples:** under every reply in a chat, **Good example** keeps it as it was, and **Correct it** lets you rewrite it into what it should have said. Every build that passes is kept too. Examples are stored encrypted with the agent's key. **Export** writes them as a plain file in the "messages" format most trainers read, with the original kept as `rejected` for corrections. Anything from study with a guest is left out.
+- **The exam:** fixed tasks, sat by a hidden agent with no memory, so results show the model and its add-ons alone. See [exam/README.md](exam/README.md) to add your own.
+
+Training itself isn't built yet. It comes once the model runs on your desktop and can be tested there.
+
 ## Reading the data without Hotswap
 
 [FORMAT.md](FORMAT.md) explains every file in plain language, so the data can outlive the app.

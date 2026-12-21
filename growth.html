@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Growth</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f0,#151a1b);--pane:light-dark(#fff,#1e2526);--ink:light-dark(#182022,#e4eae8);--dim:light-dark(#566366,#9aa8a8);--line:light-dark(#cfd7d5,#344042);--hot:light-dark(#b23a12,#ff8a5c);--on:light-dark(#fff,#1b0d06);--ok:light-dark(#17693f,#6fd29b);--bad:light-dark(#a3202d,#ff8f98)}
+*{box-sizing:border-box}body{margin:0;height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+button,textarea,input,select{font:inherit;color:inherit}button{background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}.go{background:var(--hot);color:var(--on);border-color:transparent;font-weight:600}
+
+body{height:auto;max-width:1160px;margin:0 auto;padding:20px}h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 4px}a{color:inherit}header{display:flex;gap:16px;align-items:baseline;margin-bottom:16px}
+input,select{background:var(--pane);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-width:0}.drives{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-bottom:1px solid var(--line);padding-bottom:18px}.drives form{display:flex;gap:8px;margin-top:8px}.drives input{flex:1}.drives p{margin:2px 0;color:var(--dim);overflow-wrap:anywhere}
+progress{width:100%;height:8px;accent-color:var(--hot)}.row{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;align-items:center}#find{flex:1;min-width:180px}#job{min-height:24px}.bad{color:var(--bad)}.ok{color:var(--ok)}.dim{color:var(--dim)}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-weight:600;color:var(--dim);font-size:13px}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{min-width:220px;overflow-wrap:anywhere}td small{display:block;color:var(--dim)}td input[list]{width:170px;padding:4px 8px}td input[type=checkbox]{width:auto;margin:0 6px 0 0}td select{padding:4px}td label{white-space:nowrap}
+@media(max-width:700px){.drives{grid-template-columns:1fr}}
+
+section{border-bottom:1px solid var(--line);padding:18px 0}section:last-child{border:0}ul{margin:6px 0;padding-left:20px}.facts{display:grid;grid-template-columns:max-content 1fr;gap:2px 16px;margin:8px 0}.facts span:nth-child(odd){color:var(--dim)}
+</style></head><body><header><h1>Growth</h1><a href="/">Back to Hotswap</a></header>
+<section><h2>This computer, for training</h2><div class="facts" id="facts"></div><ul id="notes"></ul></section>
+<section><h2>Training examples</h2><p class="dim">Kept from chats with <b>Good example</b> and <b>Correct it</b>, and from every build that passed. Stored encrypted with each agent's key.</p>
+<div class="wrap"><table><thead><tr><th>Agent</th><th>Good</th><th>Corrections</th><th>Passed builds</th><th>From guests</th><th></th></tr></thead><tbody id="agents"></tbody></table></div>
+<p class="dim">Exporting writes a plain, unencrypted file for training. Examples from study with a guest are left out, because many models' terms restrict training on their answers.</p><p id="exported" role="status"></p></section>
+<section><h2>The exam</h2><p class="dim">The same tasks every time, so you can see whether a change helped. Tasks live in <span id="folder"></span>.</p>
+<ul id="tasks"></ul><div class="row"><button class="go" id="run">Sit the exam</button><span id="exam" role="status"></span></div>
+<div class="wrap"><table><thead><tr><th>When</th><th>Model</th><th>Add-ons</th><th>Passed</th><th>First try</th><th>Failed</th></tr></thead><tbody id="history"></tbody></table></div></section>
+<script>
+const $=i=>document.getElementById(i),mk=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},gb=n=>n?(n/1e9).toFixed(0)+" GB":"unknown";let busy=false;
+async function api(p,b){const r=await fetch(p,b&&{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function load(){const d=await api("/api/growth"),m=d.machine;
+$("facts").replaceChildren(...[["Processor",m.cpu+(m.flags.length?" ("+m.flags.join(", ")+")":"")],["Memory",gb(m.ram)+(m.ram?", "+gb(m.ram_free)+" free":"")],["Graphics",m.gpu?m.gpu+", "+gb(m.vram):"none found"],["Disk free",gb(m.disk_free)],["Model",m.model?m.model+", "+gb(m.model_size)+(m.arch?", "+m.arch:""):"not running"]].flatMap(([k,v])=>[mk("span",k),mk("span",v)]));
+$("notes").replaceChildren(...m.notes.map(n=>mk("li",n)));
+$("agents").replaceChildren(...d.agents.map(a=>{const tr=mk("tr"),b=mk("button","Export"),c=mk("td");b.disabled=!(a.good+a.corrections+a.builds-a.guest);b.onclick=async()=>{try{const r=await api("/api/export-training",{agent:a.id});$("exported").textContent="Wrote "+r.count+" examples to "+r.file+(r.left_out?" ("+r.left_out+" from guests left out)":"");$("exported").className="ok"}catch(e){$("exported").textContent=e.message;$("exported").className="bad"}};c.append(b);
+ tr.append(mk("td",a.name),mk("td",a.good),mk("td",a.corrections),mk("td",a.builds),mk("td",a.guest),c);return tr}));
+$("folder").textContent=d.exam_folder;$("tasks").replaceChildren(...d.tasks.map(t=>mk("li",t.id+" ("+t.pack+"): "+t.about)));
+busy=d.exam.busy;$("run").disabled=busy||!d.tasks.length;$("exam").textContent=d.exam.note;
+$("history").replaceChildren(...d.history.map(h=>{const tr=mk("tr");tr.append(mk("td",h.run),mk("td",h.model),mk("td",h.addons||"none"),mk("td",h.passed+" of "+h.total,h.passed===h.total?"ok":""),mk("td",h.first_try),mk("td",h.failed.join(", ")||"none"));return tr}));
+if(!d.history.length)$("history").append(Object.assign(mk("tr"),{innerHTML:"<td colspan=6 class=dim>Not sat yet</td>"}));if(busy)setTimeout(load,3000)}
+$("run").onclick=async()=>{try{await api("/api/exam",{});load()}catch(e){$("exam").textContent=e.message;$("exam").className="bad"}};load();
+</script></body></html>

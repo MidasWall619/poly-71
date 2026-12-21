@@ -1,0 +1,1 @@
+Write lru.py with a class LRU(capacity) offering get(key, default=None), put(key, value), len() and 'in'. When full, put removes the least recently used item; get and put both count as use. A capacity below 1 raises ValueError.

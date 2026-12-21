@@ -274,6 +274,47 @@ class Hotswap(unittest.TestCase):
             app.wait()
             app.stdout.close()
 
+    def test_training_examples(self):
+        a = self.call("/api/new-agent", {"name": "Learner"})["id"]
+        p = self.state(a)["project"]["id"]
+        self.chat(a, p, "first", "WEAKREPLY")
+        SCRIPT["reply"] = ["GUESTVIEW", "ok"]
+        self.call("/api/chat", {"agent": a, "project": p, "text": "second", "guest": "Teacher"})
+        ex = lambda i, kind, text="": self.call("/api/example", {"agent": a, "project": p, "index": i, "kind": kind, "text": text})
+        self.assertIn("error", ex(0, "good"))
+        self.assertIn("error", ex(1, "correction", "WEAKREPLY"))
+        self.assertIn("id", ex(1, "correction", "STRONGREPLY"))
+        self.assertIn("id", ex(3, "good"))
+        self.assertNotIn("guest", SEEN[-1][-2])
+        g = next(x for x in self.call("/api/growth")["agents"] if x["id"] == a)
+        self.assertEqual((g["good"], g["corrections"], g["guest"]), (1, 1, 1))
+        r = self.call("/api/export-training", {"agent": a})
+        self.assertEqual((r["count"], r["left_out"]), (1, 1))
+        row = json.loads(Path(r["file"]).read_text())
+        self.assertEqual((row["messages"][1]["content"], row["rejected"]), ("STRONGREPLY", "WEAKREPLY"))
+        self.assertNotIn(b"STRONGREPLY", (self.root / "agents" / a / "examples.log").read_bytes())
+
+    def test_exam(self):
+        if not self.state(self.orin)["isolation"]:
+            self.skipTest("no isolation available")
+        good = file("intervals.py", "def merge(s):\n    out = []\n    for a, b in sorted(s):\n        if a > b: raise ValueError\n"
+                    "        if out and a <= out[-1][1]: out[-1] = (out[-1][0], max(out[-1][1], b))\n        else: out.append((a, b))\n    return out")
+        lru = file("lru.py", "from collections import OrderedDict\nclass LRU:\n    def __init__(s, c):\n        if c < 1: raise ValueError\n"
+                   "        s.c, s.d = c, OrderedDict()\n    def get(s, k, default=None):\n        if k not in s.d: return default\n"
+                   "        s.d.move_to_end(k); return s.d[k]\n    def put(s, k, v):\n        s.d[k] = v; s.d.move_to_end(k)\n"
+                   "        if len(s.d) > s.c: s.d.popitem(last=False)\n    def __len__(s): return len(s.d)\n    def __contains__(s, k): return k in s.d")
+        SCRIPT["reply"] = [file("intervals.py", "def merge(s): return s"), good, lru]
+        self.assertEqual(self.call("/api/exam", {"only": ["intervals", "lru"]}), {"ok": True})
+        for _ in range(300):
+            g = self.call("/api/growth")
+            if not g["exam"]["busy"]:
+                break
+            time.sleep(.2)
+        h = g["history"][0]
+        self.assertEqual((h["passed"], h["total"], h["first_try"], h["failed"]), (2, 2, 1, []), g["exam"]["note"])
+        self.assertNotIn("Examiner", [x["name"] for x in self.call("/api/growth")["agents"]])
+        self.assertTrue(g["machine"]["notes"])
+
     def test_format_guide_works(self):
         guide = (SRC / "FORMAT.md").read_text()
         code = "\n".join(x[4:] for x in guide.split("## Example in Python")[1].splitlines()).replace("NAME", self.nova)
@@ -304,6 +345,7 @@ class Hotswap(unittest.TestCase):
         p = self.call("/api/new-project", {"agent": self.orin, "title": "Retry", "pack": "general"})["id"]
         r = self.chat(self.orin, p, "go", [file("a.py", "def f(): return 1") + t, file("a.py", "def f(): return 2")], "/api/build")
         self.assertEqual([x[1]["ok"] for x in r if x[0] == "check"], [False, True])
+        self.assertGreaterEqual(next(x for x in self.call("/api/growth")["agents"] if x["id"] == self.orin)["builds"], 1)
         r = self.chat(self.orin, p, "go", file("test_a.py", "") + file("../../../../x.py", "") + file("a.py", "def f(): return 2"), "/api/build")
         self.assertEqual(len(next(x[1]["refused"] for x in r if x[0] == "files")), 2)
 

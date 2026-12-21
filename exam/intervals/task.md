@@ -1,0 +1,1 @@
+Write intervals.py with merge(spans): take a list of (start, end) pairs, which may be unsorted, touching or nested, and return them merged and sorted. Touching spans such as (1, 2) and (2, 3) merge. Raise ValueError if any start is after its end. Don't change the list you were given.
