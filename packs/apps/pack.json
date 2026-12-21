@@ -1,5 +1,6 @@
 {
   "name": "Apps",
   "about": "Desktop, mobile and web apps",
-  "check": "npm test"
+  "check": "npm test",
+  "docker_image": "node:22"
 }

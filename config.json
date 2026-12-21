@@ -12,5 +12,8 @@
     "top_p": 0.95,
     "top_k": 40
   },
-  "thread_files_in_full": 30000
+  "project_files_in_full": 30000,
+  "build_network": false,
+  "allow_unisolated_builds": false,
+  "docker_image": "python:3.12"
 }

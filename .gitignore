@@ -1,4 +1,5 @@
-# Your threads, memory and files stay on your computer, not on GitHub
+# Your agents, memory and files stay on your computer, not on GitHub
+agents/
 threads/
 core/
 __pycache__/

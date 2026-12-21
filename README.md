@@ -6,9 +6,9 @@ A local coding workbench with swappable tuning packs, for models run by llama.cp
 
 1. Install [llama.cpp](https://github.com/ggml-org/llama.cpp) (`winget install llama.cpp`, or `brew install llama.cpp`) and Python 3.9 or later.
 2. Start the model. Windows: drag the `.gguf` onto `start-model.bat`. Mac or Linux: `./start-model.sh model.gguf`.
-3. Run `python app.py` and open http://127.0.0.1:7777
+3. Run `python app.py`. It opens your browser with a private link that changes on every start.
 
-Run `pip install cryptography pypdf` once. The first turns on the core's journal, the second lets libraries read PDFs.
+Run `pip install cryptography pypdf` once, before step 3. The first is required, the second lets it read PDFs.
 
 If the model is in `.safetensors` files, convert and shrink it first. From a llama.cpp source checkout:
 
@@ -18,35 +18,50 @@ If the model is in `.safetensors` files, convert and shrink it first. From a lla
 
 The first file is about as large as the original, so check disk space.
 
-## Threads and the core
+## Agents, projects and the core
 
-Every thread has its own folder, `threads/<name>/`:
+    core/                    shared by every agent, and holder of the one key
+      core.key
+      memory.log             shared memory
+      journal.log            the core's own journal
+      library/               shared files (not encrypted, so you can drop files in)
+    agents/<name>/
+      key.enc                this agent's key, sealed by the core
+      memory.log             its memory, carried across its projects
+      journal.log            its journal
+      projects/<project>/
+        project.enc          chat and brief
+        files/               this project's data
+        build/               code it wrote (not encrypted, so you can open and run it)
 
-- `brief.md`: what this thread is about, included in every message
-- `files/`: data for this thread only. Small sets are given to the model in full, larger ones are searched
-- `project/`: whatever Build and test makes here
-- `thread.json`: the conversation
+An agent keeps its memory and journal from one project to the next. Files, briefs and chats stay in their own project. The core is an agent too, with its own projects and journal.
 
-`core/` is shared by every thread: its memory is included in every message, and `library/` is searched when relevant. This thread's data ranks above pack and core data, and its brief wins over shared memory where they differ. Threads can't see each other's files, so put anything they should share in the core.
+**Who can write what**
 
-You write the brief and memory yourself; the model doesn't change them. Removed threads and files move to a `_removed` folder, so you can get them back. Threads and the core are ignored by Git.
+| | Shared memory | An agent's memory | Its journal |
+|---|---|---|---|
+| You | add, amend | add, amend | no |
+| That agent | no | add, amend its own entries | add |
+| Another agent | no | no | no |
+| The core agent | no | no | no |
 
-### Amend-only memory
+Memories and journals only grow. An amendment is a new entry pointing at an old one, and the old one stays. No part of the app can edit or delete an entry. Removing a file, project or agent moves it to a `_removed` folder.
 
-Core memory lives in `core/memory.jsonl` and can only grow. Each entry is numbered and dated. To correct one, amend it: that adds a new entry pointing at the old one, and the old one stays in the history. The model gets the current entries in every message and can still look up earlier versions. If current entries pass about 12,000 characters, the newest are always included and older ones are searched.
+**What the protection covers**
 
-Each entry carries a fingerprint of the one before it, so Hotswap warns you if the file was changed outside the app. It can't stop someone with access to the file from changing it, and it can't detect entries cut from the very end, so keep a backup. Don't put passwords or other secrets in it, because the app has no way to remove them.
+- Each agent has its own random key, and everything sealed is bound to its owner. Copying one agent's memory into another's folder doesn't work: it won't open.
+- Each entry is bound to the one before it, so Hotswap warns you about outside changes. It can't detect entries cut from the very end.
+- The app opens only the selected agent's data when that agent is working.
+- Names of agents, projects and files, and the dates of entries, are not encrypted.
+- `core/core.key` unlocks everything, and it has to be on this computer. You, or a program running under your account, could use it, change files or delete them. Encryption is not a substitute for a backup.
+- **Back up `core/core.key` somewhere separate.** Without it, nothing can be recovered.
 
-### The core's journal
+**Getting your data out**
 
-In Chat, the model can write its own journal entries. The app takes them out of the reply, encrypts them (AES-256-GCM) into `core/journal.enc`, and gives them back to the model in later messages, in every thread. You see how many entries there are, not what they say. Like memory, the journal only grows.
+    python app.py --export AGENT FOLDER      readable copy of projects and memory
+    python app.py --open-journal AGENT       shows a journal, and notes in it that you did
 
-What "it holds the key" means here: the app makes a random key in `core/journal.key` and uses it only for the model. A model can't keep a secret by itself, because it has nowhere to store one, so the key has to be on this computer. That means:
-
-- Anyone who controls this computer, including you, can open the journal. `python app.py --open-journal` does it, and adds a note to the journal saying it was opened.
-- Encryption protects the journal if `journal.enc` is copied without the key. It doesn't protect it from other programs running under your account, including code run by Build and test.
-- The model might mention its journal in a reply.
-- If the key is lost, the journal can't be recovered. Back up the key, ideally apart from the journal.
+AGENT is the folder name, or `core`.
 
 ## Packs
 
@@ -60,13 +75,21 @@ Keep prompts short. Put facts in the library and behaviour in the prompt. Swappi
 
 ## Build and test
 
-The model writes files into the thread's `project` folder, the pack's check runs, and failures go back to the model for another attempt. Tests that existed before the build are locked so it can't edit them to pass.
+The model writes files into the project's `build` folder, the pack's check runs, and failures go back to the model for another attempt. Tests that existed before the build are locked so it can't edit them to pass.
 
-**This runs code the model wrote, with your user account's permissions. It is not a sandbox.** Use a virtual machine or a separate account for anything you don't trust.
+Checks run isolated, so code one agent wrote can't reach another agent, the core or the network. Hotswap uses the first of these it finds:
+
+- **Linux:** bubblewrap (`apt install bubblewrap`)
+- **Mac:** the built-in sandbox
+- **Windows, or anything else:** Docker, which must be running. The check runs inside `docker_image` from `config.json`, or a pack's own `docker_image`, so that image needs the tools the check uses. The default has Python and common C/C++ tools but not CMake or Node.
+
+If it finds none, Build and test stays off. `allow_unisolated_builds` in `config.json` turns it on anyway, which means that code could read or damage any agent's data. `build_network` lets checks use the network, for example to download packages.
+
+On Linux and Mac, isolated code can still read other files your account can read, but not Hotswap's.
 
 ## Settings
 
-`config.json` holds how much of a thread's files to include in full (`thread_files_in_full`, in characters), the context size, sampling and number of attempts. If you change `context_tokens`, change `-c` in the start-model script to match. Sampling values are a starting point: check your model's page for its recommended ones.
+`config.json` holds how much of a project's files to include in full (`project_files_in_full`, in characters), the context size, sampling and number of attempts. If you change `context_tokens`, change `-c` in the start-model script to match. Sampling values are a starting point: check your model's page for its recommended ones.
 
 ## Earlier projects
 
