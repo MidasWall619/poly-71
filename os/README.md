@@ -4,7 +4,9 @@ A small, air-gapped operating system for Hotswap and its agents, built on Ubuntu
 
 ## Getting it onto a drive
 
-1. On GitHub, open **Actions → Build AgentOS**, choose the newest run that has a green tick, and download the file at the bottom. Inside is `agentos.img.xz`.
+The easiest way is the [wizard](../wizard/README.md), which downloads the newest AgentOS, writes it and checks it. Or by hand:
+
+1. Download `agentos.img.xz` from the newest AgentOS release on the repository's **Releases** page.
 2. Write it to the M.2 drive (in a USB enclosure) or a USB stick with **balenaEtcher** or **Rufus**, which both read `.xz` files directly. **Everything on that drive is replaced.** Choose the drive carefully.
 3. Plug it into the computer, turn it on, and choose the drive from the start-up menu, often F12, F11 or F8.
 

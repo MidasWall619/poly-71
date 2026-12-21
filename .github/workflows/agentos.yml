@@ -7,7 +7,7 @@ on:
     paths: ["os/**", "app.py", "library.py", "index.html", "library.html", "packs/**", ".github/workflows/agentos.yml"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   image:
@@ -35,3 +35,11 @@ jobs:
             agentos.img.packages
           retention-days: 30
           compression-level: 0
+      - name: Publish for the wizard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="agentos-$(date -u +%Y%m%d-%H%M)-${GITHUB_SHA::7}"
+          gh release create "$TAG" agentos.img.xz agentos.img.xz.sha256 agentos.img.packages \
+            --title "AgentOS $(date -u +%Y-%m-%d)" --target "$GITHUB_SHA" \
+            --notes "Write agentos.img.xz to a drive with the AgentOS wizard, balenaEtcher or Rufus. See os/README.md."

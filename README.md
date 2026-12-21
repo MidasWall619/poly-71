@@ -3,6 +3,7 @@
 A local coding workbench with swappable tuning packs, for models run by llama.cpp.
 
 Hotswap also comes as its own air-gapped operating system, **AgentOS**: see [os/README.md](os/README.md).
+To shrink a model to 4-bit, or write AgentOS to a drive, use the [wizard](wizard/README.md).
 
 ## Start
 
