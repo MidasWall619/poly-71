@@ -20,5 +20,6 @@
     "main": "",
     "portable": "",
     "portable_limit_gb": 0
-  }
+  },
+  "guests": []
 }

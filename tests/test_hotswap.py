@@ -11,6 +11,11 @@ class Model(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps({"model_path": SCRIPT.get("model", "")}).encode())
+
     def do_POST(self):
         SEEN.append(json.loads(self.rfile.read(int(self.headers["Content-Length"])))["messages"])
         r = SCRIPT["reply"]
@@ -41,7 +46,8 @@ class Hotswap(unittest.TestCase):
         threading.Thread(target=cls.model.serve_forever, daemon=True).start()
         cls.port = free_port()
         c = json.loads((cls.root / "config.json").read_text())
-        c.update(port=cls.port, server=f"http://127.0.0.1:{cls.model.server_port}")
+        url = f"http://127.0.0.1:{cls.model.server_port}"
+        c.update(port=cls.port, server=url, guests=[{"name": "Teacher", "server": url}])
         (cls.root / "config.json").write_text(json.dumps(c))
         cls.app = subprocess.Popen([sys.executable, str(cls.root / "app.py"), "--no-browser"], stdout=subprocess.PIPE, text=True)
         cls.app.stdout.readline()
@@ -125,6 +131,71 @@ class Hotswap(unittest.TestCase):
         self.assertTrue(log.read_bytes().startswith(before))
         r = self.chat("core", self.state("core")["project"]["id"], "x", "ok\n<remember>\nCOREWROTE\n</remember>")
         self.assertNotIn("remembered", [x[0] for x in r])
+
+    def test_founding_memories_never_slip_away(self):
+        a = self.call("/api/new-agent", {"name": "Elder", "purpose": "FIRSTPURPOSE"})["id"]
+        p = self.state(a)["project"]["id"]
+        for n in range(12):
+            self.call("/api/remember", {"agent": a, "text": f"MEM{n:02d} " + "x " * 900})
+        self.chat(a, p, "hi")
+        s = SEEN[-1][0]["content"]
+        self.assertIn("FIRSTPURPOSE", s)
+        self.assertIn("MEM11", s)
+        self.assertNotIn("MEM00", s)
+        self.assertIn("error", self.call("/api/remember", {"agent": a, "text": "y" * 3900, "founding": True, "amends": 99}))
+        self.assertIn("id", self.call("/api/remember", {"agent": a, "text": "SECONDROOT" + "y" * 3000, "founding": True}))
+        self.assertIn("error", self.call("/api/remember", {"agent": a, "text": "y" * 3900, "founding": True}))
+
+    def test_studying_with_a_guest(self):
+        a = self.call("/api/new-agent", {"name": "Pupil", "purpose": "PUPILSECRET"})["id"]
+        p, n = self.state(a)["project"]["id"], len(SEEN)
+        SCRIPT["reply"] = ["GUESTSAYS", "I think so too.\n<remember>\nUse a queue.\n</remember>"]
+        r = self.call("/api/chat", {"agent": a, "project": p, "text": "how?", "guest": "Teacher"})
+        self.assertEqual(SEEN[n], [{"role": "user", "content": "how?"}])
+        self.assertIn("GUESTSAYS", SEEN[n + 1][-1]["content"])
+        self.assertIn("PUPILSECRET", SEEN[n + 1][0]["content"])
+        self.assertEqual("".join(x[1] for x in r if x[0] == "text"), "I think so too.")
+        self.assertEqual(self.state(a)["memory"]["entries"][-1]["source"], "Teacher")
+        self.assertEqual(self.state(a)["project"]["messages"][0]["content"], "how?\n\nTeacher answered:\n\nGUESTSAYS")
+        self.assertIn("error", self.call("/api/chat", {"agent": a, "project": p, "text": "x", "guest": "Stranger"}))
+
+    def test_one_model_for_life(self):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d)
+        self.addCleanup(SCRIPT.pop, "model", None)
+        self.addCleanup(lambda: (self.root / "core/model.json").unlink(missing_ok=True))
+        for n in (1, 2):
+            (d / f"m-0000{n}-of-00002.gguf").write_bytes(b"mind%d" % n)
+        shutil.copytree(d, d / "copy")
+        (d / "other.gguf").write_bytes(b"other")
+
+        def run(path):
+            SCRIPT["model"] = str(path)
+            for _ in range(50):
+                m = self.state(self.nova)["model"]
+                if not m.get("checking"):
+                    return m
+                time.sleep(.05)
+        says = lambda: [x[0] for x in self.chat(self.orin, self.op, "hi")]
+        run(d / "m-00001-of-00002.gguf")
+        self.assertEqual(self.call("/api/lock-model", {}), {"ok": True})
+        self.assertIn("text", says())
+        self.assertIn("error", self.call("/api/lock-model", {}))
+        self.assertFalse(run(d / "other.gguf")["same"])
+        n = len(SEEN)
+        self.assertEqual(says(), ["error"])
+        self.assertEqual(len(SEEN), n)
+        self.assertTrue(run(d / "copy/m-00001-of-00002.gguf")["same"])
+        (d / "copy/m-00002-of-00002.gguf").write_bytes(b"changed")
+        self.assertFalse(run(d / "copy/m-00001-of-00002.gguf")["same"])
+        SCRIPT["model"] = ""
+        self.assertEqual(says(), ["error"])
+
+    def test_format_guide_works(self):
+        guide = (SRC / "FORMAT.md").read_text()
+        code = "\n".join(x[4:] for x in guide.split("## Example in Python")[1].splitlines()).replace("NAME", self.nova)
+        r = subprocess.run([sys.executable, "-c", code], cwd=self.root, capture_output=True, text=True)
+        self.assertIn("NOVAPURPOSE", r.stdout, r.stderr)
 
     def test_tampering_is_noticed(self):
         a, b = (self.root / "agents" / x / "memory.log" for x in (self.nova, self.orin))

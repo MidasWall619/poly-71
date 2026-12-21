@@ -47,6 +47,8 @@ An agent keeps its memory and journal from one project to the next. Files, brief
 
 Memories and journals only grow. An amendment is a new entry pointing at an old one, and the old one stays. No part of the app can edit or delete an entry. Removing a file, project or agent moves it to a `_removed` folder.
 
+**Founding memories** are always in view, however old they get. An agent's purpose is its first. Only you can add or amend them, and together they're limited to about 6,000 characters. Other memories are in view newest first, up to about 12,000 characters, and older ones are searched.
+
 **What the protection covers**
 
 - Each agent has its own random key, and everything sealed is bound to its owner. Copying one agent's memory into another's folder doesn't work: it won't open.
@@ -72,6 +74,24 @@ Each folder in `packs/` is one pack, re-read on every message:
 - `pack.json`: name, description and `check`, the command that proves a build works. Optional: `sampling` overrides, and `lora`, such as `[{"id": 0, "scale": 1.0}]`, for an adapter loaded with llama-server's `--lora`
 
 Keep prompts short. Put facts in the library and behaviour in the prompt. Swapping packs mid-chat makes the model re-read the conversation, so the first reply after a swap is slower.
+
+## One model for life
+
+Agents keep the same model. They grow through memory, lessons and skills, and learn from newer models without becoming them.
+
+**Lock this model for life** saves a fingerprint of the running model file in `core/model.json`. From then on the agents work only when that exact file is running, and anything else gets a clear refusal. Choose carefully first: a different quantization (say Q4 and Q5) counts as a different model. Hotswap has no unlock. Keep copies of the model file, and of the llama.cpp version that runs it, in your backups.
+
+**Guests** are other models your agents can study with. Add them to `config.json`:
+
+    "guests": [{"name": "Teacher", "server": "http://127.0.0.1:8081", "model": "local"}]
+
+Any OpenAI-compatible server works. For one that needs a key, add `"key_env": "NAME"` and put the key in that environment variable, not in the file. Then choose **Study with Teacher**:
+
+1. The guest is sent only the message you typed. It never gets the agent's memory, journal, files or chat. If it runs online, that message leaves your computer.
+2. Your agent reads the answer as one outside opinion, then gives its own.
+3. Anything it decides to remember is marked as learned with that guest.
+
+That mark matters if you ever train on your agents' work: many models' terms restrict using their answers to train another model, so check before including those entries.
 
 ## The library
 
@@ -108,6 +128,10 @@ Checks run isolated, so code one agent wrote can't reach another agent, the core
 If it finds none, Build and test stays off. `allow_unisolated_builds` in `config.json` turns it on anyway, which means that code could read or damage any agent's data. `build_network` lets checks use the network, for example to download packages.
 
 On Linux, isolated code sees only system programs and its own build folder: no home folders, no other drives, no backups. On a Mac it can't read Hotswap's data or external drives, but it can still read other files your account can. There is no limit yet on the memory or total disk space a check can use.
+
+## Reading the data without Hotswap
+
+[FORMAT.md](FORMAT.md) explains every file in plain language, so the data can outlive the app.
 
 ## Tests
 
