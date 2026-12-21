@@ -1,0 +1,21 @@
+#!/bin/sh
+# off: nothing gets in or out, every network link is down. This is how every start begins.
+# on [HOURS]: for setup only. This computer can reach the internet by cable, for a few hours at most.
+#   Nothing can connect in, and the agents, the model and the screen still can't reach out.
+mkdir -p /run/agentos
+off() {
+  nft -f /etc/nftables.conf
+  systemctl stop systemd-networkd.socket systemd-networkd systemd-resolved systemd-timesyncd agentos-network-off.timer 2>/dev/null
+  for l in /sys/class/net/*; do [ "${l##*/}" = lo ] || ip link set "${l##*/}" down 2>/dev/null; done
+  echo off >/run/agentos/network
+}
+case $1 in
+  on)
+    h=${2:-4}
+    nft -f /usr/lib/agentos/online.nft || { off; exit 1; }
+    systemctl start --no-block systemd-networkd systemd-resolved systemd-timesyncd
+    systemctl stop agentos-network-off.timer 2>/dev/null
+    systemd-run --quiet --unit=agentos-network-off --on-active="${h}h" /usr/lib/agentos/network off
+    echo "on until $(date -d "+$h hours" '+%H:%M')" >/run/agentos/network ;;
+  *) off ;;
+esac

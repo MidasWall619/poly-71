@@ -1,0 +1,88 @@
+#!/bin/bash
+# Looking after AgentOS. Press Ctrl+Alt+F2, log in as "owner", and type: agentos
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+export LC_ALL=C.UTF-8
+T="AgentOS"
+msg() { whiptail --title "$T" --msgbox "$1" 18 74; }
+choose() { whiptail --title "$T" --menu "$1" 20 74 10 "${@:2}" 3>&1 1>&2 2>&3; }
+
+drives() {  # drives other than our own that have something on them
+  local own n f s l; own=/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE /)")
+  while read -r n f s l; do
+    case $n in "$own"*) continue;; esac
+    case ${f:-none} in none|-|crypto_LUKS|swap|squashfs) continue;; esac
+    printf '%s\n%s\n' "$n" "$(printf %b "${l:-no name}") ($s, $f)"
+  done < <(lsblk -Ppno NAME,FSTYPE,SIZE,LABEL | sed -E 's/NAME="([^"]*)" FSTYPE="([^"]*)" SIZE="([^"]*)" LABEL="([^"]*)"/\1 \2 \3 \4/' | awk 'NF>=3')
+}
+pick_drive() {
+  local list; mapfile -t list < <(drives)
+  [ ${#list[@]} -gt 0 ] || { msg "No other drive was found. Plug it in, wait a few seconds and try again."; return 1; }
+  choose "$1" "${list[@]}"
+}
+
+add_model() {
+  local d f m p need free ok=1 i=0 parts=() list=()
+  d=$(pick_drive "Which drive is the model on?") || return
+  m=$(mktemp -d); mount -o ro "$d" "$m" 2>/dev/null || { msg "That drive couldn't be opened."; rmdir "$m"; return; }
+  while IFS= read -r f; do list+=("${f#"$m"/}" "$(du -h "$f" | cut -f1)"); done < <(
+    find "$m" -iname '*.gguf' -size +1M 2>/dev/null | grep -vE -- '-(0000[2-9]|000[1-9][0-9])-of-[0-9]+\.gguf$' | head -60)
+  if [ ${#list[@]} = 0 ]; then msg "No .gguf model was found on that drive."
+  elif f=$(choose "Which model?" "${list[@]}"); then
+    case $f in *-00001-of-*.gguf) parts=("$m/${f%-00001-of-*}"-*-of-*.gguf) ;; *) parts=("$m/$f") ;; esac
+    need=$(du -cb "${parts[@]}" | tail -1 | cut -f1); free=$(df -B1 --output=avail /srv | tail -1)
+    if [ "$need" -gt $((free - 5000000000)) ]; then msg "There isn't enough room: it needs $((need / 1000000000)) GB and $((free / 1000000000)) GB is free. 5 GB is always kept for your agents."
+    else
+      clear
+      for p in "${parts[@]}"; do
+        i=$((i + 1)); f=/srv/models/$(basename "$p"); echo "Copying part $i of ${#parts[@]}: $(basename "$p")"
+        if dd if="$p" of="$f.part" bs=8M conv=fsync status=progress && echo "Checking the copy" && cmp "$p" "$f.part"; then mv "$f.part" "$f"; else rm -f "$f.part"; ok=0; break; fi
+      done
+      if [ $ok = 1 ]; then
+        chown agents:agents /srv/models/*.gguf; chmod 444 /srv/models/*.gguf
+        echo "/srv/models/$(basename "${parts[0]}")" >/srv/models/current.new; mv /srv/models/current.new /srv/models/current; sync
+        systemctl restart llama; msg "Copied and checked. The model is starting, which can take a few minutes for a large one."
+      else msg "The copy failed or didn't match the original. The model in use hasn't changed."; fi
+    fi
+  fi
+  umount "$m"; rmdir "$m"
+}
+
+add_library() {
+  local d id name p
+  d=$(pick_drive "Which drive holds a library? Nothing on it is erased.") || return
+  id=$(blkid -o value -s UUID "$d")
+  name=$(whiptail --title "$T" --inputbox "A short name for it, using letters and numbers:" 10 60 library 3>&1 1>&2 2>&3) || return
+  name=$(echo "$name" | tr -cd 'A-Za-z0-9-'); [ -n "$name" ] || return
+  mountpoint -q "/media/$name" && { msg "That name is already in use."; return; }
+  mkdir -p "/media/$name"; p=/media/$name
+  if mount -o "$(/usr/lib/agentos/mount-options "$id")" "$d" "$p"; then
+    case $(findmnt -no FSTYPE "$p") in ext4|btrfs|xfs) p=$p/hotswap; install -d -o agents -g agents "$p";; esac
+    grep -qs "^$id " /srv/agentos/libraries || echo "$id $name" >>/srv/agentos/libraries
+    systemctl restart hotswap   # so that it can see the new drive
+    msg "Connected, and it will be again after every restart.\n\nIn Hotswap, open Library and set it up with this path:\n\n   $p"
+  else msg "That drive couldn't be opened."; fi
+}
+
+network() {
+  local h
+  if grep -q '^on' /run/agentos/network 2>/dev/null; then
+    whiptail --title "$T" --yesno "The network is $(cat /run/agentos/network).\n\nTurn it off now?" 10 60 && { /usr/lib/agentos/network off; msg "The network is off. Nothing gets in or out."; }
+  else
+    h=$(whiptail --title "$T" --menu "The network is OFF, and starts off every time.\n\nTurning it on is for setup. By cable only, nothing from outside can connect in, and your agents, their code and the model still can't reach out. It turns itself off again.\n\nFor how long?" 20 74 4 \
+      1 "One hour" 4 "Four hours" 8 "Eight hours" 3>&1 1>&2 2>&3) && /usr/lib/agentos/network on "$h" && msg "The network is $(cat /run/agentos/network)."
+  fi
+}
+
+status() {
+  local model gpu net
+  model=$(basename "$(cat /srv/models/current 2>/dev/null || echo 'none added yet')")
+  gpu=$(nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader 2>/dev/null) || gpu="no NVIDIA card in use"
+  net=$(cat /run/agentos/network 2>/dev/null || echo off)
+  msg "$(cat /etc/agentos-release)\n\nAgents' space: $(df -h --output=avail,size /srv | tail -1 | awk '{print $1" free of "$2}')\nMemory: $(free -h | awk '/Mem/{print $7" free of "$2}')\nGraphics: $gpu\nHotswap: $(systemctl is-active hotswap)\nModel: $(systemctl is-active llama), $model\nNetwork: $net"
+}
+
+while c=$(choose "What would you like to do?" 1 "See how everything is" 2 "Add a model from a drive" 3 "Connect a library drive" 4 "Turn the network on or off" \
+    5 "Open a command line" 6 "Restart" 7 "Turn off"); do
+  case $c in 1) status;; 2) add_model;; 3) add_library;; 4) network;; 5) clear; echo "Type exit to come back."; bash -l;; 6) systemctl reboot; exit;; 7) systemctl poweroff; exit;; esac
+done
+clear; echo "Press Ctrl+Alt+F1 for the main screen."

@@ -1,0 +1,5 @@
+#!/bin/sh
+L=$(cat /etc/agentos-xkb 2>/dev/null || echo us)
+case $L in *"("*) V=${L#*(}; export XKB_DEFAULT_VARIANT="${V%)}"; L=${L%%(*} ;; esac
+export XKB_DEFAULT_LAYOUT="$L"
+exec cage -s -- /usr/lib/agentos/window

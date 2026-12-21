@@ -1,0 +1,21 @@
+[Unit]
+Description=Unlock the agents' space
+After=systemd-user-sessions.service systemd-udev-settle.service nftables.service
+Wants=systemd-udev-settle.service
+Conflicts=getty@tty1.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/agentos/unlock
+ExecStop=-/bin/sh -c 'umount /srv && cryptsetup close agents'
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target

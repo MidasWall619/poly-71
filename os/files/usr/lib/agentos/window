@@ -1,0 +1,52 @@
+#!/usr/bin/python3
+"""One full-screen window showing Hotswap, and nothing else."""
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("WebKit", "6.0")
+from gi.repository import GLib, Gtk, WebKit
+
+HOME = "http://127.0.0.1:7777/"
+
+
+def link():
+    try:
+        with open("/run/hotswap/link") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def start(app):
+    view, shown = WebKit.WebView(), [""]
+
+    def decide(_, decision, kind):  # this window never leaves Hotswap
+        if kind in (WebKit.PolicyDecisionType.NAVIGATION_ACTION, WebKit.PolicyDecisionType.NEW_WINDOW_ACTION):
+            uri = decision.get_navigation_action().get_request().get_uri()
+            if not uri.startswith((HOME, "about:")):
+                decision.ignore()
+                return True
+        return False
+
+    def check():  # Hotswap makes a new private link each time it starts
+        now = link()
+        if now and now != shown[0]:
+            shown[0] = now
+            view.load_uri(now)
+        return True
+
+    def failed(*_):
+        shown[0] = ""
+        return True
+    view.connect("decide-policy", decide)
+    view.connect("load-failed", failed)
+    view.connect("web-process-terminated", failed)
+    win = Gtk.ApplicationWindow(application=app, child=view, title="AgentOS")
+    win.set_decorated(False)  # the screen program already fills the screen
+    win.present()
+    check()
+    GLib.timeout_add_seconds(1, check)
+
+
+app = Gtk.Application(application_id="local.agentos.window")
+app.connect("activate", start)
+app.run()

@@ -1,0 +1,35 @@
+name: Build AgentOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["os/**", "app.py", "library.py", "index.html", "library.html", "packs/**", ".github/workflows/agentos.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq debootstrap gdisk dosfstools mtools e2fsprogs xz-utils
+      - name: Build
+        run: sudo WORK=/mnt/agentos bash os/build.sh "$PWD/agentos.img"
+      - name: Compress
+        run: |
+          xz -T0 -6 -k agentos.img
+          sha256sum agentos.img.xz > agentos.img.xz.sha256
+          ls -lh agentos.img agentos.img.xz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agentos-${{ github.sha }}
+          path: |
+            agentos.img.xz
+            agentos.img.xz.sha256
+            agentos.img.packages
+          retention-days: 30
+          compression-level: 0

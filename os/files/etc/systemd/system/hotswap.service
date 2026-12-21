@@ -1,0 +1,25 @@
+[Unit]
+Description=Hotswap
+Requires=agentos-unlock.service
+After=agentos-unlock.service
+
+[Service]
+User=agents
+Group=agents
+Environment=HOTSWAP_DATA=/srv/hotswap HOTSWAP_LINK=/run/hotswap/link HOME=/srv/agents-home PYTHONDONTWRITEBYTECODE=1
+Environment="HOTSWAP_START_MODEL=Add one: press Ctrl+Alt+F2, log in as owner, type agentos, and choose Add a model."
+RuntimeDirectory=hotswap
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/python3 /opt/hotswap/app.py --no-browser
+Restart=on-failure
+RestartSec=3
+# a runaway build is stopped before it can take the whole computer down
+TasksMax=2000
+MemoryHigh=6G
+MemoryMax=8G
+OOMPolicy=continue
+ProtectSystem=strict
+ReadWritePaths=/srv/hotswap /srv/agents-home /run/hotswap -/media
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,25 @@
+flush ruleset
+table inet agentos {
+  chain incoming {
+    type filter hook input priority 0; policy drop;
+    iif "lo" accept
+    ct state invalid drop
+    ct state established,related accept
+    udp sport 67 udp dport 68 accept
+    icmpv6 type { nd-neighbor-advert, nd-neighbor-solicit, nd-router-advert } ip6 hoplimit 255 accept
+    limit rate 6/minute log prefix "agentos refused in: " level info
+  }
+  chain outgoing {
+    type filter hook output priority 0; policy drop;
+    oif "lo" accept
+    # The agents, their code, the model and the screen never reach the network, even while it's on.
+    meta skuid { "agents", "screen" } counter drop
+    ct state invalid drop
+    ct state established,related accept
+    udp dport { 53, 67, 123 } accept
+    tcp dport { 53, 80, 443 } accept
+    icmpv6 type { nd-neighbor-advert, nd-neighbor-solicit, nd-router-solicit, echo-request } accept
+    limit rate 6/minute log prefix "agentos refused out: " level info
+  }
+  chain forwarding { type filter hook forward priority 0; policy drop; }
+}

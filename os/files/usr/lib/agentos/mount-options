@@ -1,0 +1,6 @@
+#!/bin/sh
+# Drives from Windows and cameras don't record owners, so the agents are named when mounting.
+case $(blkid -o value -s TYPE "/dev/disk/by-uuid/$1") in
+  exfat|vfat|ntfs3|ntfs) echo "nosuid,nodev,noexec,uid=$(id -u agents),gid=$(id -g agents),umask=027" ;;
+  *) echo nosuid,nodev,noexec ;;
+esac

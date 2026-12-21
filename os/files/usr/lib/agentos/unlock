@@ -1,0 +1,134 @@
+#!/bin/bash
+# Runs before anything else on the main screen. The first time, it sets up the encrypted space
+# on the drive AgentOS started from. Every later time, it asks for the passphrase.
+# It only ever looks at that one drive.
+set -uo pipefail
+export LC_ALL=C.UTF-8 TERM=linux NEWT_COLORS='root=,black window=,black border=white,black textbox=white,black button=black,white title=white,black entry=black,white label=white,black compactbutton=white,black listbox=white,black actlistbox=black,white actsellistbox=black,white'
+T="AgentOS"
+msg() { whiptail --title "$T" --msgbox "$1" 20 74; }
+die() {
+  msg "$1\n\nNothing else was changed."
+  if whiptail --title "$T" --yesno "What now?" --yes-button "Restart" --no-button "Turn off" 8 50; then systemctl reboot; else systemctl poweroff; fi
+  sleep infinity
+}
+ask() { whiptail --title "$T" "$1" "$2" 13 74 "${3:-}" 3>&1 1>&2 2>&3; }
+
+SYS=$(findmnt -no SOURCE /)
+DISK=/dev/$(lsblk -no PKNAME "$SYS" | head -1)
+[ -b "$DISK" ] || die "Couldn't tell which drive AgentOS started from."
+part() { case $DISK in *[0-9]) echo "${DISK}p$1";; *) echo "$DISK$1";; esac; }
+BOX=$(part 3)
+[ -f /etc/agentos-keyboard ] && loadkeys -q "$(cat /etc/agentos-keyboard)" 2>/dev/null
+
+keyboard() {
+  local k x
+  k=$(whiptail --title "$T" --menu "Keyboard layout\n\nThis matters: your passphrase is typed with it." 18 74 7 \
+    us "English (US)" uk "English (UK)" de "German" fr "French" es "Spanish" dvorak "Dvorak" other "Something else" 3>&1 1>&2 2>&3) || k=us
+  [ "$k" = other ] && k=$(ask --inputbox "Layout code, such as it, se, no, pl or colemak:" us)
+  loadkeys -q "$k" 2>/dev/null || { msg "That layout wasn't found, so it stays as English (US)."; k=us; loadkeys -q us; }
+  echo "$k" >/etc/agentos-keyboard
+  x=$k; case $k in uk) x=gb;; dvorak) x="us(dvorak)";; colemak) x="us(colemak)";; esac
+  echo "$x" >/etc/agentos-xkb
+}
+
+timezone() {  # region, then city
+  local r z list
+  while :; do
+    r=$(whiptail --title "$T" --menu "Where are you? Your agents rely on knowing the time." 18 74 10 \
+      America "North, Central and South America" Europe "" Asia "" Africa "" Australia "" Pacific "" Atlantic "" Indian "" UTC "No time zone" 3>&1 1>&2 2>&3) || continue
+    [ "$r" = UTC ] && { z=UTC; break; }
+    mapfile -t list < <(awk -F'\t' -v r="$r/" '!/^#/ && index($3, r) == 1 {print substr($3, length(r) + 1); print ($4 == "" ? "-" : substr($4, 1, 38))}' /usr/share/zoneinfo/zone1970.tab | paste - - | sort | tr '\t' '\n')
+    z=$(whiptail --title "$T" --menu "Nearest city with the same time as you. Type a letter to jump." 22 74 14 "${list[@]}" 3>&1 1>&2 2>&3) || continue
+    z=$r/$z; break
+  done
+  ln -sf "/usr/share/zoneinfo/$z" /etc/localtime; echo "$z" >/etc/timezone
+}
+
+passphrase() {
+  local a b
+  while :; do
+    a=$(ask --passwordbox "Choose a passphrase of at least 12 characters.\n\nIt unlocks everything your agents are, every time this drive starts. A few random words work well.") || continue
+    [ ${#a} -ge 12 ] || { msg "That's shorter than 12 characters."; continue; }
+    b=$(ask --passwordbox "Type it again.") || continue
+    [ "$a" = "$b" ] && { PASS=$a; return; }
+    msg "Those didn't match."
+  done
+}
+
+setup() {
+  local size model z sysgb start old new esp
+  size=$(lsblk -bdno SIZE "$DISK"); model=$(lsblk -dno MODEL "$DISK" | xargs)
+  msg "Welcome.\n\nAgentOS is running from this drive:\n\n   ${model:-Unnamed drive}, $((size / 1000000000)) GB ($DISK)\n\nSetup will use the empty space on this drive for your agents, and encrypt it. No other drive is touched."
+  [ "$size" -ge 24000000000 ] || die "This drive is too small. AgentOS needs at least 24 GB, and 1 TB to hold a model and your agents comfortably."
+  keyboard
+  timezone
+  if ! whiptail --title "$T" --yesno "Is this right?\n\n   $(date '+%A %e %B %Y, %H:%M')" 11 60; then
+    z=$(ask --inputbox "Type the date and time like this: 2026-12-31 18:30" "$(date '+%F %H:%M')") && date -s "$z" >/dev/null 2>&1 && hwclock -wu >/dev/null 2>&1
+  fi
+  passphrase
+  whiptail --title "$T" --infobox "Preparing the drive. This takes a minute or two." 8 60
+  sgdisk -e "$DISK" >/dev/null 2>&1   # the image is smaller than the drive: tell the drive's index about the rest
+  if [ ! -b "$BOX" ]; then
+    sysgb=60; [ "$size" -lt 200000000000 ] && sysgb=12
+    start=$(sgdisk -i 2 "$DISK" | awk '/First sector/{print $3}')
+    sgdisk -d 2 -n "2:$start:+${sysgb}G" -t 2:8304 -c 2:agentos-system -n 3:0:0 -t 3:8309 -c 3:agentos-agents -G "$DISK" >/dev/null 2>&1 || die "Couldn't divide up the drive."
+    partx -u "$DISK" >/dev/null 2>&1; partx -a --nr 3 "$DISK" >/dev/null 2>&1; udevadm settle --timeout=20
+    [ -b "$BOX" ] || die "The new space didn't appear yet. Restart to continue setup."
+  fi
+  resize2fs "$SYS" >/dev/null 2>&1
+  # Every copy of this image starts out with the same ID. Make this one unique, so two AgentOS drives
+  # in one computer never get mixed up.
+  if [ ! -f /etc/agentos-unique ]; then
+    old=$(findmnt -no UUID /); new=$(cat /proc/sys/kernel/random/uuid); esp=$(mktemp -d)
+    mount "$(part 1)" "$esp" || die "Couldn't open the start-up files."
+    sed "s/$old/$new/g" "$esp/EFI/ubuntu/grub.cfg" >"$esp/EFI/ubuntu/grub.new"; grep -q "$new" "$esp/EFI/ubuntu/grub.new" || die "Couldn't update the start-up files."
+    sed -i "s/$old/$new/g" /etc/fstab; touch /etc/agentos-unique; sync
+    if tune2fs -U "$new" "$SYS" </dev/null >/dev/null 2>&1; then mv "$esp/EFI/ubuntu/grub.new" "$esp/EFI/ubuntu/grub.cfg"
+    else sed -i "s/$new/$old/g" /etc/fstab; rm -f "$esp/EFI/ubuntu/grub.new" /etc/agentos-unique; fi
+    sync; umount "$esp"
+  fi
+  printf %s "$PASS" | cryptsetup luksFormat --batch-mode --type luks2 --label agentos-agents "$BOX" - || die "Couldn't encrypt the space."
+  printf %s "$PASS" | cryptsetup open --key-file - "$BOX" agents || die "Couldn't open the new space."
+}
+
+finish_setup() {  # also picks up where it left off if power was lost during setup
+  local last
+  whiptail --title "$T" --infobox "Making your recovery key" 7 60
+  RECOVERY=$(head -c 4000 /dev/urandom | tr -dc 'A-HJ-NP-Z2-9' | cut -c1-40 | sed 's/...../&-/g; s/-$//')
+  (umask 077; printf %s "$RECOVERY" >/run/agentos-recovery)
+  printf %s "$PASS" | cryptsetup luksKillSlot --batch-mode --key-file - "$BOX" 1 >/dev/null 2>&1
+  printf %s "$PASS" | cryptsetup luksAddKey --batch-mode --key-file - --new-key-slot 1 "$BOX" /run/agentos-recovery >/dev/null || die "Couldn't add the recovery key."
+  rm -f /run/agentos-recovery
+  (umask 077; printf %s "$PASS" | openssl passwd -6 -stdin >/srv/agentos/owner)
+  whiptail --title "Your recovery key" --msgbox "Write this down on paper now. It opens this drive if the passphrase is ever forgotten, and it won't be shown again.\n\n   ${RECOVERY:0:23}\n   ${RECOVERY:24}\n\nIt never contains the letters I or O, or the numbers 0 or 1.\n\nKeep it away from this computer. Anyone with this key and the drive can read everything." 19 74
+  until last=$(ask --inputbox "To make sure it's written down, type the LAST five characters of the recovery key.") && [ "${last^^}" = "${RECOVERY: -5}" ]; do
+    whiptail --title "Your recovery key" --msgbox "That doesn't match. Here it is again:\n\n   ${RECOVERY:0:23}\n   ${RECOVERY:24}" 13 74
+  done
+  touch /srv/agentos/ready; sync
+}
+
+if [ ! -b "$BOX" ] || ! cryptsetup isLuks "$BOX"; then
+  setup
+else
+  while [ ! -e /dev/mapper/agents ]; do
+    P=$(whiptail --title "$T" --passwordbox "Passphrase, or your recovery key" --ok-button Unlock --cancel-button "Turn off" 9 60 3>&1 1>&2 2>&3) && PASS=$P || { systemctl poweroff; sleep infinity; }
+    whiptail --title "$T" --infobox "Unlocking" 7 40
+    printf %s "$P" | cryptsetup open --key-file - "$BOX" agents >/dev/null 2>&1 ||
+      printf %s "${P^^}" | cryptsetup open --key-file - "$BOX" agents >/dev/null 2>&1 || msg "That didn't unlock it. Check the keyboard layout and Caps Lock."
+  done
+fi
+blkid /dev/mapper/agents >/dev/null || mkfs.ext4 -q -L agentos-agents /dev/mapper/agents || die "Couldn't prepare the new space."
+fsck.ext4 -p /dev/mapper/agents >/dev/null 2>&1; [ $? -lt 4 ] || die "Your agents' space needs repair. Don't use this drive until it has been copied."
+mount -o noatime /dev/mapper/agents /srv || die "Couldn't open your agents' space."
+install -d -m 700 -o agents -g agents /srv/hotswap /srv/agents-home; install -d -m 755 -o agents -g agents /srv/models; install -d -m 755 /srv/agentos
+[ -f /srv/agentos/ready ] || finish_setup
+# The owner's login is kept in the encrypted space, and only lent to the system while it runs.
+install -m 640 -g shadow /etc/shadow /run/agentos-shadow
+sed -i "s|^owner:[^:]*:|owner:$(cat /srv/agentos/owner):|" /run/agentos-shadow && mount --bind /run/agentos-shadow /etc/shadow
+unset P PASS RECOVERY
+/usr/lib/agentos/network off   # every start is offline
+[ -f /srv/agentos/libraries ] && while read -r id name; do
+  [ -b "/dev/disk/by-uuid/$id" ] && mkdir -p "/media/$name" && mount -o "$(/usr/lib/agentos/mount-options "$id")" "/dev/disk/by-uuid/$id" "/media/$name"
+done </srv/agentos/libraries
+clear
+exit 0

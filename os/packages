@@ -1,0 +1,23 @@
+# start-up and hardware
+systemd-sysv login udev dbus dbus-user-session libpam-systemd kmod initramfs-tools zstd
+shim-signed grub-efi-amd64-signed
+intel-microcode amd64-microcode
+linux-firmware-amd-graphics linux-firmware-intel-graphics linux-firmware-nvidia-graphics
+linux-firmware-amd-misc linux-firmware-intel-misc linux-firmware-realtek
+# drives and encryption
+cryptsetup-bin dmsetup openssl gdisk fdisk e2fsprogs dosfstools exfatprogs smartmontools
+# safety
+nftables apparmor sudo bubblewrap
+# network, off until you turn it on
+systemd-resolved systemd-timesyncd iproute2 ca-certificates rfkill
+# setup and maintenance screens
+whiptail kbd console-setup keyboard-configuration tzdata less nano pciutils usbutils procps
+# the screen
+cage python3-gi gir1.2-gtk-4.0 gir1.2-webkit-6.0 libgl1-mesa-dri libegl-mesa0 mesa-vulkan-drivers fonts-dejavu-core fonts-noto-core fonts-noto-color-emoji xkb-data
+# the model
+llama.cpp-tools libggml0-backend-vulkan vulkan-tools
+# Hotswap, and what agents need to build and test code
+python3 python3-cryptography python3-pypdf python3-pil make gcc g++ cmake git
+# kept on board so nothing needs downloading once offline
+build-essential ninja-build pkg-config gdb valgrind python3-venv python3-pytest python3-numpy python3-scipy nodejs npm
+sqlite3 jq file zip unzip xz-utils p7zip-full ripgrep tree

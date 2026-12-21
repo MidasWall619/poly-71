@@ -20,9 +20,10 @@ except ImportError:
     sys.exit("Hotswap needs one package. Run:  pip install cryptography")
 
 ROOT = Path(__file__).resolve().parent
-PACKS = ROOT / "packs"
-AGENTS = ROOT / "agents"
-CORE = ROOT / "core"
+DATA = Path(os.environ.get("HOTSWAP_DATA") or ROOT).resolve()  # on our own system, code and data live apart
+PACKS = DATA / "packs"
+AGENTS = DATA / "agents"
+CORE = DATA / "core"
 MEMORY_LIMIT = 12000
 FOUNDING_LIMIT = 6000
 TEXT = {".md", ".txt", ".rst", ".c", ".h", ".cpp", ".hpp", ".cc", ".mm", ".m", ".py", ".js", ".ts",
@@ -34,7 +35,7 @@ NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,60}$")
 
 
 def config():
-    c = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+    c = json.loads((DATA / "config.json").read_text(encoding="utf-8"))
     c["server"] = c["server"].rstrip("/")
     return c
 
@@ -754,7 +755,7 @@ def read_stream(req, cfg, who="The model"):
         raise RuntimeError(f"{who} said {e.code}: {e.read().decode('utf-8', 'replace')[:400]}")
     except urllib.error.URLError as e:
         raise RuntimeError(f"Can't reach {who} at {req.full_url.split('/v1/')[0]}. " +
-                           ("Start it with start-model first. " if who == "The model" else "") + f"({e.reason})")
+                           (os.environ.get("HOTSWAP_START_MODEL", "Start it with start-model first.") + " " if who == "The model" else "") + f"({e.reason})")
 
 
 # ---------- one model for life ----------
@@ -779,7 +780,7 @@ def running_model(cfg):
     except (OSError, ValueError, AttributeError):
         key = None
     if not key:
-        raise ValueError("Can't tell which model is running. Start it with start-model, on this computer.")
+        raise ValueError("Can't tell which model is running. " + os.environ.get("HOTSWAP_START_MODEL", "Start it with start-model, on this computer."))
 
     def work():
         try:
@@ -970,8 +971,9 @@ def isolated(cmd, proj, cfg, pack, box):
         args += ["--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]
         if not sys.prefix.startswith(("/usr", "/opt", "/nix")):
             args += ["--ro-bind", sys.prefix, sys.prefix]
-        if any(str(ROOT).startswith(d + "/") for d in ("/usr", "/etc", "/opt")):
-            args += ["--tmpfs", str(ROOT)]
+        for d in {str(ROOT), str(DATA)}:
+            if d.startswith(("/usr/", "/etc/", "/opt/")):
+                args += ["--tmpfs", d]
         if net:
             args += ["--share-net", "--ro-bind-try", "/run/systemd/resolve", "/run/systemd/resolve"]
         for k, v in {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/tmp",
@@ -981,7 +983,7 @@ def isolated(cmd, proj, cfg, pack, box):
     if box == "the macOS sandbox":
         q = json.dumps
         rules = ("(version 1)(allow default)(deny file-write*)"
-                 f"(deny file-read-data (subpath {q(str(ROOT))}) (subpath \"/Volumes\"))"
+                 f"(deny file-read-data (subpath {q(str(ROOT))}) (subpath {q(str(DATA))}) (subpath \"/Volumes\"))"
                  f"(allow file-read* file-write* (subpath {q(here)}))"
                  '(allow file-write* (subpath "/private/tmp") (subpath "/private/var/folders") (subpath "/dev"))'
                  + ("" if net else "(deny network*)"))
@@ -1187,11 +1189,11 @@ class Handler(BaseHTTPRequestHandler):
                 if b["do"] == "setup":
                     if lib.lock.locked():
                         raise ValueError("Wait for the current job to finish.")
-                    c = json.loads(read(ROOT / "config.json"))
+                    c = json.loads(read(DATA / "config.json"))
                     c.setdefault("library", {})[b["which"]] = str(b["path"]).strip().strip('"')
                     test = library.Library(c["library"].get("main", ""), c["library"].get("portable", ""))
                     test.setup("main" if b["which"] == "main" else "portable")
-                    write(ROOT / "config.json", json.dumps(c, indent=2) + "\n")
+                    write(DATA / "config.json", json.dumps(c, indent=2) + "\n")
                 elif b["do"] == "edit":
                     lib.change(b["id"], **{k: b[k] for k in ("topic", "importance", "pinned") if k in b})
                 elif b["do"] == "stop":
@@ -1365,7 +1367,7 @@ def state(aid, pid):
             "project": p, "memory": show(a.memory), "shared": show(a.memory if a.core else Agent("core").memory),
             "journal": {"count": len(a.journal.lines()), "last": diary[-1]["time"] if diary else "", "intact": intact},
             "core_files": names(CORE / "library"), "isolation": isolation(),
-            "model": model_state(config()), "guests": [g["name"] for g in guests(config())]}
+            "model": model_state(config()), "guests": [g["name"] for g in guests(config())], "network": read(Path("/run/agentos/network")).strip()}
 
 
 def import_v1():
@@ -1375,7 +1377,7 @@ def import_v1():
     def done(f):
         keep.mkdir(parents=True, exist_ok=True)
         os.replace(f, keep / f.name)
-    old_key, old_journal, old_threads = CORE / "journal.key", CORE / "journal.enc", ROOT / "threads"
+    old_key, old_journal, old_threads = CORE / "journal.key", CORE / "journal.enc", DATA / "threads"
     key = base64.b64decode(old_key.read_text().strip()) if old_key.exists() else None
     if key and not (CORE / "core.key").exists():
         core_key()
@@ -1464,10 +1466,21 @@ if __name__ == "__main__":
         sys.exit(export(args[1], args[2]))
     if args and args != ["--no-browser"]:
         sys.exit("Usage: app.py [--no-browser] | --open-journal AGENT [FOLDER] | --export AGENT FOLDER")
+    if DATA != ROOT:  # first run with separate data: start it off with the packs and settings
+        DATA.mkdir(parents=True, exist_ok=True)
+        if not PACKS.exists():
+            shutil.copytree(ROOT / "packs", DATA / ".packs-new", dirs_exist_ok=True)
+            os.replace(DATA / ".packs-new", PACKS)
+        if not (DATA / "config.json").exists():
+            write(DATA / "config.json", read(ROOT / "config.json"))
     import_v1()
     port = config().get("port", 7777)
     link = f"http://127.0.0.1:{port}/?key={TOKEN}"
     print(f"Hotswap is running. Open this link:\n{link}\n(Ctrl+C to stop)", flush=True)
+    if os.environ.get("HOTSWAP_LINK"):  # for the screen program on our own system
+        f = Path(os.environ["HOTSWAP_LINK"])
+        f.write_text(link)
+        f.chmod(0o640)
     if not args:
         threading.Timer(.8, webbrowser.open, [link]).start()
     try:

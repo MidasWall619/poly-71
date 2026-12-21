@@ -253,6 +253,27 @@ class Hotswap(unittest.TestCase):
         self.chat(a, p, "hi")
         self.assertIn("BLUESQUARE", SEEN[-1][-1]["content"])
 
+    def test_data_can_live_elsewhere(self):
+        d = self.root.parent / "elsewhere"
+        port = free_port()
+        env = {**os.environ, "HOTSWAP_DATA": str(d), "HOTSWAP_LINK": str(self.root.parent / "link")}
+        (d / "packs").parent.mkdir()
+        c = json.loads((self.root / "config.json").read_text())
+        (d / "config.json").write_text(json.dumps({**c, "port": port}))
+        before = sorted(str(p) for p in self.root.iterdir())
+        app = subprocess.Popen([sys.executable, str(self.root / "app.py"), "--no-browser"], stdout=subprocess.PIPE, text=True, env=env)
+        try:
+            app.stdout.readline()
+            link = app.stdout.readline().strip()
+            time.sleep(.5)
+            self.assertEqual((self.root.parent / "link").read_text(), link)
+            self.assertTrue((d / "packs/general/prompt.md").is_file())
+            self.assertEqual(before, sorted(str(p) for p in self.root.iterdir()))
+        finally:
+            app.kill()
+            app.wait()
+            app.stdout.close()
+
     def test_format_guide_works(self):
         guide = (SRC / "FORMAT.md").read_text()
         code = "\n".join(x[4:] for x in guide.split("## Example in Python")[1].splitlines()).replace("NAME", self.nova)

@@ -1,0 +1,18 @@
+[Unit]
+Description=The model
+Requires=agentos-unlock.service
+After=agentos-unlock.service
+ConditionPathExists=/srv/models/current
+
+[Service]
+User=agents
+Group=agents
+Environment=HOME=/srv/agents-home
+ExecStart=/usr/lib/agentos/model
+Restart=on-failure
+RestartSec=10
+ProtectSystem=strict
+ReadWritePaths=/srv/agents-home
+
+[Install]
+WantedBy=multi-user.target

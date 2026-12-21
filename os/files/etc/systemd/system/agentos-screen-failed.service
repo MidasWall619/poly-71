@@ -1,0 +1,8 @@
+[Unit]
+Description=Explain that the screen couldn't start
+
+[Service]
+Type=oneshot
+StandardOutput=tty
+TTYPath=/dev/tty1
+ExecStart=/bin/sh -c 'chvt 1; clear; printf "\\n  The screen couldn'"'"'t start. Your agents are safe.\\n\\n  Press Ctrl+Alt+F2, log in as owner, and type: agentos\\n  Or restart and choose \\"AgentOS, basic graphics\\".\\n"'

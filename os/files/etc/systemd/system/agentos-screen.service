@@ -1,0 +1,32 @@
+[Unit]
+Description=The screen
+Requires=agentos-unlock.service
+Wants=hotswap.service
+After=agentos-unlock.service hotswap.service systemd-logind.service
+Conflicts=getty@tty1.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+OnFailure=agentos-screen-failed.service
+
+[Service]
+User=screen
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=XDG_SESSION_TYPE=wayland WLR_RENDERER_ALLOW_SOFTWARE=1 LANG=C.UTF-8 GTK_A11Y=none
+# Plain drawing works the same on every graphics card. The window only ever shows Hotswap,
+# from this computer, so WebKit's own sandbox (which clashes with Ubuntu's rules) isn't needed.
+Environment=GSK_RENDERER=cairo WEBKIT_DISABLE_COMPOSITING_MODE=1 WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
+ExecStart=/usr/lib/agentos/screen
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=graphical.target

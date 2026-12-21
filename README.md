@@ -2,6 +2,8 @@
 
 A local coding workbench with swappable tuning packs, for models run by llama.cpp.
 
+Hotswap also comes as its own air-gapped operating system, **AgentOS**: see [os/README.md](os/README.md).
+
 ## Start
 
 1. Install [llama.cpp](https://github.com/ggml-org/llama.cpp) (`winget install llama.cpp`, or `brew install llama.cpp`) and Python 3.9 or later.
