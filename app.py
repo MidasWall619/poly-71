@@ -1,9 +1,9 @@
 """Hotswap: a small local coding workbench for models served by llama.cpp.
 
-Needs only Python 3.9+. Run:  python app.py   then open http://127.0.0.1:7777
+Needs Python 3.9+ (and the cryptography package for the journal). Run:  python app.py   then open http://127.0.0.1:7777
 Packs, threads and the shared core are re-read from disk on every message, so edits are live.
 """
-import base64, json, math, os, re, signal, subprocess, sys, threading, time, urllib.error, urllib.request
+import base64, hashlib, json, math, os, re, signal, subprocess, sys, threading, time, urllib.error, urllib.request
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -65,6 +65,228 @@ def retire(path):  # nothing is erased: removed items move to a _removed folder 
 
 def list_packs():
     return [load_pack(d.name) for d in sorted(PACKS.iterdir()) if (d / "pack.json").is_file()]
+
+
+# ---------- core memory: amend-only ----------
+# One JSON entry per line in core/memory.jsonl. This program only ever adds lines.
+# A correction is a new entry pointing at the one it amends. Each entry also carries
+# a hash of the line before it, so edits made outside the app are noticed.
+_mlock = threading.RLock()
+
+
+def digest(line):
+    return hashlib.sha256(line.encode("utf-8")).hexdigest()
+
+
+def load_memory():
+    """Returns (entries oldest first, intact?, last line)."""
+    with _mlock:
+        f, old = CORE / "memory.jsonl", CORE / "memory.md"
+        if not f.exists() and read(old).strip():  # bring over memory from the first version
+            _append(read(old).strip(), None, [], "")
+        entries, intact, last = [], True, ""
+        for line in read(f).split("\n"):
+            if not line.strip():
+                continue
+            try:
+                e = json.loads(line)
+                e = {k: e[k] for k in ("id", "time", "text", "amends", "prev")}
+                intact = intact and e["prev"] == digest(last) and e["id"] == len(entries) + 1
+                entries.append(e)
+            except (ValueError, KeyError, TypeError):
+                intact = False
+            last = line
+        later = {e["amends"]: e["id"] for e in entries if e["amends"]}
+        for e in entries:
+            e["amended_by"] = later.get(e["id"])
+        return entries, intact, last
+
+
+def _append(text, amends, entries, last):
+    e = {"id": max([x["id"] for x in entries], default=0) + 1, "time": time.strftime("%Y-%m-%d %H:%M"),
+         "text": text, "amends": amends, "prev": digest(last)}
+    f = CORE / "memory.jsonl"
+    CORE.mkdir(exist_ok=True)
+    torn = f.exists() and not f.read_bytes().endswith(b"\n") and f.stat().st_size > 0
+    with open(f, "a", encoding="utf-8", newline="\n") as out:
+        out.write(("\n" if torn else "") + json.dumps(e, ensure_ascii=False) + "\n")
+        out.flush()
+        os.fsync(out.fileno())
+    return e["id"]
+
+
+def remember(text, amends=None):
+    text = str(text).strip()
+    if not text:
+        raise ValueError("Write something to remember first.")
+    if len(text) > 4000:
+        raise ValueError("Keep each memory under 4000 characters. Longer material works better as a core file.")
+    with _mlock:
+        entries, _, last = load_memory()
+        if amends is not None:
+            old = next((e for e in entries if e["id"] == amends), None)
+            if not old:
+                raise ValueError("There is no memory with that number.")
+            if old["amended_by"]:
+                raise ValueError(f"#{amends} was already amended by #{old['amended_by']}. Amend that one instead.")
+        return _append(text, amends, entries, last)
+
+
+def memory_line(e):
+    return f"#{e['id']} ({e['time']}{', amends #' + str(e['amends']) if e['amends'] else ''}): {e['text']}"
+
+
+def memory_view():
+    """(text for every message, chunks to search). Older versions and overflow stay searchable."""
+    entries, _, _ = load_memory()
+    shown, left = set(), MEMORY_LIMIT
+    for e in reversed(entries):
+        if not e["amended_by"]:
+            left -= len(memory_line(e)) + 1
+            if left < 0:
+                break
+            shown.add(e["id"])
+    rest = []
+    for e in entries:
+        if e["id"] not in shown:
+            note = f"memory #{e['id']}" + (f", old version, amended by #{e['amended_by']}" if e["amended_by"] else "")
+            rest.append(("Core", 1, (note, memory_line(e), Counter(words(e["text"])))))
+    return "\n".join(memory_line(e) for e in entries if e["id"] in shown), rest
+
+
+# ---------- core journal: written by the model, encrypted, amend-only ----------
+# The key is made on first use and kept in core/journal.key. The app uses it to give
+# the model its own entries back. Whoever controls this computer can reach that key.
+try:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+except ImportError:
+    AESGCM = None
+
+JOURNAL = re.compile(r"(?:\A|\n)<journal>(.*?)(?:</journal>|\Z)", re.S)
+JOURNAL_NOTE = """
+
+## Your journal
+You have a journal that carries across every thread. To write in it, end a reply with:
+
+<journal>
+your entry
+</journal>
+
+Write only when something is worth keeping: what you learned, what you would do differently, open questions. Most replies need no entry. The app encrypts entries and does not show them to the user, but the owner of this computer is able to open the journal. Never use it in place of telling the user about a mistake, a risk or a doubt: those belong in your reply. Never put passwords or keys in it."""
+
+
+def journal_key(create=False):
+    f = CORE / "journal.key"
+    if f.exists():
+        return base64.b64decode(f.read_text().strip())
+    if (CORE / "journal.enc").exists():
+        raise ValueError("The journal's key (core/journal.key) is missing. Restore it from a backup.")
+    if not create:
+        return None
+    CORE.mkdir(exist_ok=True)
+    key = AESGCM.generate_key(bit_length=256)
+    fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as out:
+        out.write(base64.b64encode(key).decode())
+        out.flush()
+        os.fsync(out.fileno())
+    return key
+
+
+def journal_lines():
+    return [x for x in read(CORE / "journal.enc").split("\n") if x.strip()]
+
+
+def seal_data(e, prev):
+    return f"{e['id']}|{e['time']}|{prev}".encode()
+
+
+def load_journal():
+    """Returns (entries, intact?)."""
+    if not AESGCM:
+        return [], True
+    with _mlock:
+        key, out, intact, last = journal_key(), [], True, ""
+        for n, line in enumerate(journal_lines(), 1):
+            try:
+                e = json.loads(line)
+                raw = base64.b64decode(e["box"])
+                text = AESGCM(key).decrypt(raw[:12], raw[12:], seal_data(e, digest(last))).decode()
+                intact = intact and e["id"] == n
+                out.append({"id": e["id"], "time": e["time"], "text": text})
+            except Exception:
+                intact = False
+            last = line
+        return out, intact
+
+
+def write_journal(text):
+    text = text.strip()[:4000]
+    if not text or not AESGCM:
+        return False
+    with _mlock:
+        key, lines, f = journal_key(create=True), journal_lines(), CORE / "journal.enc"
+        e, nonce = {"id": len(lines) + 1, "time": time.strftime("%Y-%m-%d %H:%M")}, os.urandom(12)
+        sealed = AESGCM(key).encrypt(nonce, text.encode(), seal_data(e, digest(lines[-1] if lines else "")))
+        e["box"] = base64.b64encode(nonce + sealed).decode()
+        torn = f.exists() and f.stat().st_size > 0 and not f.read_bytes().endswith(b"\n")
+        with open(f, "a", encoding="utf-8", newline="\n") as out:
+            out.write(("\n" if torn else "") + json.dumps(e) + "\n")
+            out.flush()
+            os.fsync(out.fileno())
+    return True
+
+
+def journal_view():
+    """(recent entries as text, older entries to search)"""
+    entries, _ = load_journal()
+    recent, left = [], 4000
+    while entries and left > 0:
+        line = "({time}) {text}".format(**entries[-1])
+        left -= len(line)
+        if left < 0 and recent:
+            break
+        recent.insert(0, line)
+        entries.pop()
+    return "\n\n".join(recent), [("Core", 1, (f"journal entry {e['id']}", f"({e['time']}) {e['text']}",
+                                              Counter(words(e["text"])))) for e in entries]
+
+
+def journal_status():
+    if not AESGCM:
+        return {"on": False}
+    try:
+        entries, intact = load_journal()
+        lines = journal_lines()
+        return {"on": True, "count": len(lines), "last": entries[-1]["time"] if entries else "",
+                "problem": "" if intact else "Some entries can't be opened, or were changed outside Hotswap."}
+    except ValueError as e:
+        return {"on": True, "count": 0, "last": "", "problem": str(e)}
+
+
+def split_journal(raw, final):
+    """Separates what the user sees from journal text, even while a reply is still arriving."""
+    public, tag = JOURNAL.sub("", raw), "\n<journal>"
+    if not final and not (JOURNAL.search(raw) and public == ""):
+        for n in range(len(tag) - 1, 0, -1):
+            if public.endswith(tag[:n]) or public == tag[1:n + 1]:
+                return public[:-n] if public.endswith(tag[:n]) else "", []
+    return public, [j for j in JOURNAL.findall(raw) if j.strip()]
+
+
+def open_journal():
+    if not AESGCM:
+        return print("Run 'pip install cryptography' first.")
+    entries, intact = load_journal()
+    if not entries:
+        return print("The journal is empty." if intact else "The journal could not be opened with this key.")
+    if input("Open the core's journal? This will be noted in the journal. Type yes: ").strip().lower() != "yes":
+        return
+    write_journal("[Note from the app] Someone with access to this computer opened and read the journal.")
+    for e in entries:
+        print("\n#{id}  {time}\n{text}".format(**e))
+    if not intact:
+        print("\nSome entries can't be opened, or were changed outside Hotswap.")
 
 
 # ---------- threads ----------
@@ -136,9 +358,10 @@ def thread_files_text(tid, cfg):
 
 def system_prompt(t, pack, cfg, extra=""):
     parts = [pack["prompt"] + extra]
-    memory = read(CORE / "memory.md").strip()
+    memory = memory_view()[0]
     if memory:
-        parts.append("## Shared memory (true in every thread)\n" + memory[:MEMORY_LIMIT])
+        parts.append("## Shared memory (applies in every thread)\nDated entries, oldest first. 'Amends' "
+                     "means a newer entry corrected an older one.\n" + memory)
     if t["brief"].strip():
         parts.append("## What this thread is about\nStay focused on this. Where it differs from shared "
                      "memory, this wins.\n" + t["brief"].strip())
@@ -210,9 +433,9 @@ def walk(d):
             yield f
 
 
-def search(places, query, k):
+def search(places, query, k, extra=()):
     """places: (label, folder, weight). This thread's own data outranks general data."""
-    docs = [(label, weight, c) for label, d, weight in places for f in walk(d) for c in chunks(f)]
+    docs = [(label, weight, c) for label, d, weight in places for f in walk(d) for c in chunks(f)] + list(extra)
     q = set(words(query))
     if not docs or not q:
         return []
@@ -387,7 +610,7 @@ def build(t, task, emit):
     guard = re.compile(pack.get("locked_tests", r"(^|/)tests?/|(^|/)test_|[._]test\."), re.I)
     protected = {rel for _, rel in project_files(proj) if guard.search(rel)}
     prompt, too_big = system_prompt(t, pack, cfg, FORMAT.format(check=pack["check"]))
-    hits = search(places(t, too_big, False), task, cfg["library_results"])
+    hits = search(places(t, too_big, False), task, cfg["library_results"], memory_view()[1])
     if hits:
         emit("sources", [h["source"] for h in hits])
     existing = snapshot(proj, int(cfg["context_tokens"] * 1.2))
@@ -455,7 +678,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/threads":
                 return self.send(200, list_threads())
             if self.path == "/api/core":
-                return self.send(200, {"memory": read(CORE / "memory.md"), "files": names(CORE / "library")})
+                entries, intact, _ = load_memory()
+                return self.send(200, {"memory": entries, "intact": intact, "journal": journal_status(), "files": names(CORE / "library")})
             if self.path.startswith("/api/thread/"):
                 return self.send(200, load_thread(self.path[len("/api/thread/"):]))
             if self.path == "/api/status":
@@ -483,14 +707,10 @@ class Handler(BaseHTTPRequestHandler):
                 elif what == "brief":
                     load_thread(b["thread"])
                     write(safe(THREADS, b["thread"]) / "brief.md", text)
-                elif what == "memory":
-                    if len(text) > MEMORY_LIMIT:
-                        raise ValueError(f"Shared memory is read on every message, so it is limited to "
-                                         f"{MEMORY_LIMIT} characters (this is {len(text)}). "
-                                         "Move the detail into a core file.")
-                    write(CORE / "memory.md", text)
                 else:
                     raise ValueError("Nothing to save")
+            elif self.path == "/api/remember":
+                return self.send(200, {"id": remember(b["text"], b.get("amends"))})
             elif self.path == "/api/new-thread":
                 return self.send(200, {"id": new_thread(b["title"], b["pack"])})
             elif self.path == "/api/thread":
@@ -570,15 +790,32 @@ class Handler(BaseHTTPRequestHandler):
                 reply = build(t, text, emit)
             else:
                 cfg, pack = config(), load_pack(t["pack"])
-                prompt, too_big = system_prompt(t, pack, cfg)
-                hits = search(places(t, too_big), text, cfg["library_results"])
+                private = bool(AESGCM)
+                diary, older = journal_view() if private else ("", [])
+                prompt, too_big = system_prompt(t, pack, cfg, JOURNAL_NOTE if private else "")
+                hits = search(places(t, too_big), text, cfg["library_results"], memory_view()[1] + older)
                 if hits:
                     emit("sources", [h["source"] for h in hits])
+                newest = with_notes(text, hits)
+                if diary:  # kept out of the system prompt so new entries don't force a full re-read
+                    newest = f"Your recent journal entries (private to you):\n\n{diary}\n\n---\n\n{newest}"
                 msgs = [{"role": "system", "content": prompt}] + t["messages"] + [
-                    {"role": "user", "content": with_notes(text, hits)}]
+                    {"role": "user", "content": newest}]
+                raw = ""
                 for piece in stream(msgs, pack, cfg):
-                    reply += piece
-                    emit("text", piece)
+                    raw += piece
+                    shown = split_journal(raw, False)[0] if private else raw
+                    if len(shown) > len(reply):
+                        new, reply = shown[len(reply):], shown
+                        emit("text", new)
+                if private:
+                    shown, notes = split_journal(raw, True)
+                    if len(shown) > len(reply):
+                        new, reply = shown[len(reply):], shown
+                        emit("text", new)
+                    if notes and write_journal("\n\n".join(notes)):
+                        reply = reply or "(Wrote only in its journal.)"
+                        emit("journal", None)
             emit("done", None)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass  # Stop was pressed
@@ -594,6 +831,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if "--open-journal" in sys.argv:
+        sys.exit(open_journal())
     port = config().get("port", 7777)
     print(f"Hotswap is running at http://127.0.0.1:{port}  (Ctrl+C to stop)")
     try:

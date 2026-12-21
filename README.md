@@ -8,7 +8,7 @@ A local coding workbench with swappable tuning packs, for models run by llama.cp
 2. Start the model. Windows: drag the `.gguf` onto `start-model.bat`. Mac or Linux: `./start-model.sh model.gguf`.
 3. Run `python app.py` and open http://127.0.0.1:7777
 
-For PDFs in a library, run `pip install pypdf` once.
+Run `pip install cryptography pypdf` once. The first turns on the core's journal, the second lets libraries read PDFs.
 
 If the model is in `.safetensors` files, convert and shrink it first. From a llama.cpp source checkout:
 
@@ -27,9 +27,26 @@ Every thread has its own folder, `threads/<name>/`:
 - `project/`: whatever Build and test makes here
 - `thread.json`: the conversation
 
-`core/` is shared by every thread: `memory.md` is included in every message, and `library/` is searched when relevant. This thread's data ranks above pack and core data, and its brief wins over shared memory where they differ. Threads can't see each other's files, so put anything they should share in the core.
+`core/` is shared by every thread: its memory is included in every message, and `library/` is searched when relevant. This thread's data ranks above pack and core data, and its brief wins over shared memory where they differ. Threads can't see each other's files, so put anything they should share in the core.
 
-You edit the brief and memory yourself; the model doesn't change them. Removed threads and files move to a `_removed` folder, so you can get them back. Threads and the core are ignored by Git.
+You write the brief and memory yourself; the model doesn't change them. Removed threads and files move to a `_removed` folder, so you can get them back. Threads and the core are ignored by Git.
+
+### Amend-only memory
+
+Core memory lives in `core/memory.jsonl` and can only grow. Each entry is numbered and dated. To correct one, amend it: that adds a new entry pointing at the old one, and the old one stays in the history. The model gets the current entries in every message and can still look up earlier versions. If current entries pass about 12,000 characters, the newest are always included and older ones are searched.
+
+Each entry carries a fingerprint of the one before it, so Hotswap warns you if the file was changed outside the app. It can't stop someone with access to the file from changing it, and it can't detect entries cut from the very end, so keep a backup. Don't put passwords or other secrets in it, because the app has no way to remove them.
+
+### The core's journal
+
+In Chat, the model can write its own journal entries. The app takes them out of the reply, encrypts them (AES-256-GCM) into `core/journal.enc`, and gives them back to the model in later messages, in every thread. You see how many entries there are, not what they say. Like memory, the journal only grows.
+
+What "it holds the key" means here: the app makes a random key in `core/journal.key` and uses it only for the model. A model can't keep a secret by itself, because it has nowhere to store one, so the key has to be on this computer. That means:
+
+- Anyone who controls this computer, including you, can open the journal. `python app.py --open-journal` does it, and adds a note to the journal saying it was opened.
+- Encryption protects the journal if `journal.enc` is copied without the key. It doesn't protect it from other programs running under your account, including code run by Build and test.
+- The model might mention its journal in a reply.
+- If the key is lost, the journal can't be recovered. Back up the key, ideally apart from the journal.
 
 ## Packs
 
