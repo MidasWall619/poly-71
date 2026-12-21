@@ -1,5 +1,5 @@
 """End-to-end tests: a temporary copy of Hotswap talking to a stand-in model."""
-import base64, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+import base64, io, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -190,6 +190,68 @@ class Hotswap(unittest.TestCase):
         self.assertFalse(run(d / "copy/m-00001-of-00002.gguf")["same"])
         SCRIPT["model"] = ""
         self.assertEqual(says(), ["error"])
+
+    def test_journal_images(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("needs pillow")
+        a = self.call("/api/new-agent", {"name": "Painter"})["id"]
+        p, home = self.state(a)["project"]["id"], self.root / "agents" / a
+        im = Image.effect_noise((3000, 2000), 90).convert("RGB")
+        exif = Image.Exif()
+        exif[0x010E] = "HIDDENPLACE"
+        out = io.BytesIO()
+        im.save(out, "JPEG", exif=exif, quality=95)
+
+        def add(name, data, scope="project"):
+            return self.call("/api/add-file", {"scope": scope, "agent": a, "project": p, "pack": "general", "name": name,
+                                               "data": base64.b64encode(data).decode()})
+        self.assertEqual(add("panel.jpg", out.getvalue()), {"ok": True})
+        self.assertIn("error", add("bad.png", b"not an image"))
+        self.assertIn("error", add("panel.jpg", out.getvalue(), "core"))
+        Image.new("RGB", (40, 30), "red").save(home / "projects" / p / "build" / "plot.png")
+        os.symlink(self.root / "app.py", home / "projects" / p / "build" / "sly.png")
+        r = self.chat(a, p, "hi", 'Kept.\n<journal image="panel.jpg, plot.png, sly.png, ../../project.enc">\nThe panel we built.\n</journal>')
+        kinds = [x[0] for x in r]
+        self.assertEqual("".join(x[1] for x in r if x[0] == "text"), "Kept.")
+        self.assertEqual((kinds.count("notice"), [x[1] for x in r if x[0] == "journal"]), (2, [2]))
+        self.assertIn("nobody has described it", SEEN[-1][0]["content"])
+        kept = list((home / "journal-images").iterdir())
+        self.assertEqual(len(kept), 2)
+        self.assertLess(max(k.stat().st_size for k in kept), len(out.getvalue()) // 2)
+        self.call("/api/remove-project", {"agent": a, "project": p})
+        q = self.state(a)["project"]["id"]
+        self.chat(a, q, "remember the panel?")
+        self.assertIn("Kept image: panel.jpg, 1600x1067", SEEN[-1][-1]["content"])
+        dest = self.root.parent / "pictures"
+        r = subprocess.run([sys.executable, str(self.root / "app.py"), "--open-journal", a, str(dest)], input="yes\n", capture_output=True, text=True)
+        files = sorted(dest.iterdir())
+        self.assertEqual(len(files), 2, r.stderr)
+        self.assertNotIn(b"HIDDENPLACE", files[0].read_bytes())
+        with Image.open(files[1]) as x:
+            self.assertEqual((x.size, x.convert("RGB").getpixel((5, 5))), ((40, 30), (255, 0, 0)))
+
+    def test_images_can_be_described(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("needs pillow")
+        cfg = self.root / "config.json"
+        old = cfg.read_text()
+        self.addCleanup(cfg.write_text, old)
+        cfg.write_text(json.dumps({**json.loads(old), "eyes": "Teacher"}))
+        out = io.BytesIO()
+        Image.new("RGB", (64, 64), "blue").save(out, "PNG")
+        a = self.call("/api/new-agent", {"name": "Seer"})["id"]
+        p = self.state(a)["project"]["id"]
+        SCRIPT["reply"] = "A plain BLUESQUARE."
+        self.call("/api/add-file", {"scope": "project", "agent": a, "project": p, "name": "b.png", "data": base64.b64encode(out.getvalue()).decode()})
+        self.assertTrue(SEEN[-1][0]["content"][1]["image_url"]["url"].startswith("data:image/webp;base64,"))
+        self.chat(a, p, "hi", 'ok\n<journal image="b.png">\nBlue.\n</journal>')
+        self.assertIn("Teacher describes it: A plain BLUESQUARE.", SEEN[-1][0]["content"])
+        self.chat(a, p, "hi")
+        self.assertIn("BLUESQUARE", SEEN[-1][-1]["content"])
 
     def test_format_guide_works(self):
         guide = (SRC / "FORMAT.md").read_text()

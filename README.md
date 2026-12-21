@@ -8,7 +8,7 @@ A local coding workbench with swappable tuning packs, for models run by llama.cp
 2. Start the model. Windows: drag the `.gguf` onto `start-model.bat`. Mac or Linux: `./start-model.sh model.gguf`.
 3. Run `python app.py`. It opens your browser with a private link that changes on every start.
 
-Run `pip install cryptography pypdf` once, before step 3. The first is required, the second lets it read PDFs.
+Run `pip install cryptography pypdf pillow` once, before step 3. The first is required, the second lets it read PDFs, and the third lets it keep images.
 
 If the model is in `.safetensors` files, convert and shrink it first. From a llama.cpp source checkout:
 
@@ -49,6 +49,10 @@ Memories and journals only grow. An amendment is a new entry pointing at an old 
 
 **Founding memories** are always in view, however old they get. An agent's purpose is its first. Only you can add or amend them, and together they're limited to about 6,000 characters. Other memories are in view newest first, up to about 12,000 characters, and older ones are searched.
 
+**Images.** Add PNG, JPEG, WebP, GIF, BMP or TIFF files to a project, and its agent can keep them with a journal entry. It can also keep images its own code made in the `build` folder. The journal's copy is separate from the project's: at most 1600 pixels a side, compressed, with location and other hidden data removed, and sealed with the agent's key. It stays even if the project is removed.
+
+A coding model reads only text, so it can't see the picture. It works from what you tell it, or from a description. To have images described when you add them, list a guest that can see images and name it in `config.json`: `"eyes": "Teacher"`. That guest is then sent every image you add to any project, so choose one running on your own computer if they're private.
+
 **What the protection covers**
 
 - Each agent has its own random key, and everything sealed is bound to its owner. Copying one agent's memory into another's folder doesn't work: it won't open.
@@ -61,7 +65,8 @@ Memories and journals only grow. An amendment is a new entry pointing at an old 
 **Getting your data out**
 
     python app.py --export AGENT FOLDER      readable copy of projects and memory
-    python app.py --open-journal AGENT       shows a journal, and notes in it that you did
+    python app.py --open-journal AGENT [FOLDER]   shows a journal, and notes in it that you did.
+                                                  With a new folder name, also saves its images there
 
 AGENT is the folder name, or `core`.
 
@@ -80,6 +85,14 @@ Keep prompts short. Put facts in the library and behaviour in the prompt. Swappi
 Agents keep the same model. They grow through memory, lessons and skills, and learn from newer models without becoming them.
 
 **Lock this model for life** saves a fingerprint of the running model file in `core/model.json`. From then on the agents work only when that exact file is running, and anything else gets a clear refusal. Choose carefully first: a different quantization (say Q4 and Q5) counts as a different model. Hotswap has no unlock. Keep copies of the model file, and of the llama.cpp version that runs it, in your backups.
+
+**Growing without becoming someone else.** The locked model file is never altered. Training may add a small separate add-on (a LoRA) that sits on top of it, made from the agents' own work and your corrections. Rules for add-ons:
+
+- Every version is kept, and none replaces the file underneath. Taking an add-on away gives back the original.
+- Memories marked as learned with a guest stay out of the training data unless that model's terms allow it.
+- An add-on is used only if it does better on your own test tasks than going without it.
+
+The lock checks the model file. It doesn't yet check or record which add-ons are loaded, and Hotswap doesn't train them yet.
 
 **Guests** are other models your agents can study with. Add them to `config.json`:
 

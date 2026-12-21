@@ -28,6 +28,7 @@ FOUNDING_LIMIT = 6000
 TEXT = {".md", ".txt", ".rst", ".c", ".h", ".cpp", ".hpp", ".cc", ".mm", ".m", ".py", ".js", ".ts",
         ".tsx", ".jsx", ".swift", ".rs", ".go", ".java", ".kt", ".cs", ".s", ".asm", ".html", ".css",
         ".json", ".toml", ".yaml", ".yml", ".ini", ".cmake", ".sh", ".dts", ".overlay", ".keymap"}
+IMAGES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff"}
 SKIP = {"build", "node_modules", "__pycache__", ".git", "target", "dist"}
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,60}$")
 
@@ -109,6 +110,43 @@ def list_packs():
     return [load_pack(d.name) for d in sorted(PACKS.iterdir()) if (d / "pack.json").is_file()]
 
 
+# ---------- images ----------
+def shrink(data):
+    """A smaller copy for keeping: at most 1600 pixels a side, WebP, no hidden data such as location.
+    Returns (bytes, width, height). Screens and drawings stay pixel-perfect when that costs little."""
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        raise ValueError("Images need one more package. Run: pip install pillow")
+    try:
+        with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP", "GIF", "BMP", "TIFF"]) as im:
+            if im.width * im.height > 100_000_000:
+                raise ValueError("it is over 100 megapixels")
+            im = ImageOps.exif_transpose(im)
+            im = im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
+        im.thumbnail((1600, 1600), Image.LANCZOS)
+        small, exact = io.BytesIO(), io.BytesIO()
+        im.save(small, "WEBP", quality=80, method=4)
+        im.save(exact, "WEBP", lossless=True, method=4)
+    except Exception as e:
+        raise ValueError(f"That image couldn't be read ({e}).")
+    best = exact if exact.tell() <= max(small.tell() * 1.5, 50_000) else small
+    return best.getvalue(), im.width, im.height
+
+
+def describe_image(name, data):
+    """Words for an image, from the guest named as "eyes" in config.json. Empty if there isn't one."""
+    cfg = config()
+    g = next((g for g in guests(cfg) if g["name"] == cfg.get("eyes")), None)
+    if not g:
+        return ""
+    url = "data:image/webp;base64," + base64.b64encode(data).decode()
+    ask = [{"type": "text", "text": "Describe this image for someone who can't see it: what it shows, any text in it, "
+                                    "and details that matter. Say what is unclear. Under 150 words."},
+           {"type": "image_url", "image_url": {"url": url}}]
+    return f"{g['name']} describes it: " + " ".join("".join(ask_guest(g, ask, cfg)).split())[:1500]
+
+
 # ---------- keys ----------
 # core/core.key is the one secret. Each agent has its own random key, stored in its folder
 # sealed by the core. Every sealed item is also bound to its owner, so one agent's data
@@ -186,7 +224,7 @@ class Log:
             e["amended_by"] = later.get(e["id"])
         return out, intact
 
-    def add(self, text, by, amends=None, when=None, founding=False, source=""):
+    def add(self, text, by, amends=None, when=None, founding=False, source="", images=()):
         text = str(text).strip()
         if not text:
             raise ValueError("Write something first.")
@@ -213,6 +251,8 @@ class Log:
             body = {"text": text, "by": by, "amends": amends, "founding": bool(founding)}
             if source:
                 body["source"] = source
+            if images:
+                body["images"] = list(images)
             body = json.dumps(body, ensure_ascii=False).encode()
             e["box"] = base64.b64encode(seal(self.key, body, self.tag(e, lines[-1] if lines else ""))).decode()
             self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -225,8 +265,14 @@ class Log:
             return e["id"]
 
 
+def entry_text(e):
+    return f"({e['time']}) {e['text']}" + "".join(
+        f"\n[Kept image: {i['name']}, {i['w']}x{i['h']}.{' ' + i['about'] if i.get('about') else ''}]" for i in e.get("images", []))
+
+
 def chunk(source, e):
-    return ("Memory", 1.5, (source, f"({e['time']}) {e['text']}", Counter(words(e["text"]))))
+    text = entry_text(e)
+    return ("Memory", 1.5, (source, text, Counter(words(text))))
 
 
 def is_founding(e):
@@ -264,7 +310,7 @@ def journal_view(log):
     entries, _ = log.load()
     recent, left = [], 4000
     while entries:
-        line = "({time}) {text}".format(**entries[-1])
+        line = entry_text(entries[-1])
         left -= len(line)
         if left < 0 and recent:
             break
@@ -369,12 +415,55 @@ class Agent:
         return sorted(out, key=lambda p: -p["updated"])
 
     def put_file(self, pid, name, data):
+        if Path(name).suffix.lower() in IMAGES:
+            return self.put_image(pid, name, data)
         f = self.folder(pid) / "files" / (name + ".enc")
         if not chunks(Path(name), data):
             raise ValueError(NO_TEXT.format(name))
         if f.exists():
             retire(f)  # keep the older version
         write_bytes(f, seal(self.key, data, f"{self.uid}|file"))
+
+    def put_image(self, pid, name, data):
+        small, w, hgt = shrink(data)
+        about, note = "", ""
+        try:
+            about = describe_image(name, small)
+        except (RuntimeError, ValueError) as e:
+            note = f"{name} was added, but couldn't be described: {e}"
+        d = self.folder(pid) / "files"
+        for f in (d / (name + ".enc"), d / (name + ".about")):
+            if f.exists():
+                retire(f)
+        write_bytes(d / (name + ".about"), seal(self.key, json.dumps({"w": w, "h": hgt, "about": about}).encode(), f"{self.uid}|about"))
+        write_bytes(d / (name + ".enc"), seal(self.key, data, f"{self.uid}|file"))
+        return note
+
+    def image_about(self, pid, name):
+        f = self.folder(pid) / "files" / (name + ".about")
+        return json.loads(unseal(self.key, f.read_bytes(), f"{self.uid}|about")) if f.exists() else {}
+
+    def keep_image(self, pid, name):
+        """Copies a picture from this project's files or build folder into the journal's own store."""
+        about, build = "", (self.folder(pid) / "build").resolve()
+        if name in self.project(pid)["files"]:
+            data, about = self.get_file(pid, name), self.image_about(pid, name).get("about", "")
+        else:
+            f = build / name
+            if Path(name).suffix.lower() not in IMAGES or f.is_symlink() or build not in f.resolve().parents or not f.is_file():
+                raise ValueError(f"there is no image called {name[:80]} in this project")
+            if f.stat().st_size > 50_000_000:
+                raise ValueError(f"{name} is over 50 MB")
+            data = f.read_bytes()
+        small, w, hgt = shrink(data)
+        iid = hashlib.sha256(small).hexdigest()
+        f = self.dir / "journal-images" / (iid + ".enc")
+        if not f.exists():
+            write_bytes(f, seal(self.key, small, f"{self.uid}|journal-image|{iid}"))
+        return {"id": iid, "name": name, "w": w, "h": hgt, "about": about}
+
+    def kept_image(self, iid):
+        return unseal(self.key, (self.dir / "journal-images" / (iid + ".enc")).read_bytes(), f"{self.uid}|journal-image|{iid}")
 
     def get_file(self, pid, name):
         if name not in self.project(pid)["files"]:
@@ -389,7 +478,13 @@ class Agent:
             with _lock:
                 hit = _cache.get(key)
             if not hit or hit[0] != stamp:
-                hit = (stamp, chunks(Path(name), self.get_file(pid, name)))
+                if Path(name).suffix.lower() in IMAGES:
+                    i = self.image_about(pid, name)
+                    text = f"Image, {i.get('w', '?')}x{i.get('h', '?')}. " + (i.get("about") or "You can't see it, and nobody has described it.")
+                    found = [(name, text, Counter(words(name + " " + text)))]
+                else:
+                    found = chunks(Path(name), self.get_file(pid, name))
+                hit = (stamp, found)
                 with _lock:
                     _cache[key] = hit
             out += hit[1]
@@ -413,7 +508,7 @@ def list_agents():
 
 
 # ---------- what an agent sees ----------
-TAGS = re.compile(r"(?:\A|\n)<(journal|remember)(?: amends=\"?#?(\d+)\"?)?>(.*?)(?:</\1>|\Z)", re.S)
+TAGS = re.compile(r"(?:\A|\n)<(journal|remember)((?: \w+=(?:\"[^\"\n]*\"|[^\s>\"]+))*)>(.*?)(?:</\1>|\Z)", re.S)
 JOURNAL_HELP = """
 
 ## Your journal
@@ -422,6 +517,8 @@ Your journal carries across all your projects. To write in it, end a reply with:
 <journal>
 your entry
 </journal>
+
+To keep a picture with the entry, name one from this project's files or build folder: <journal image="panel.png">. For several, separate the names with commas. The app stores a compressed copy. Your future self may not be able to see it, so write down what it shows and why it matters, and don't guess at what you haven't been told.
 
 Write only when something is worth keeping: what you learned, what you would do differently, open questions. Most replies need no entry. Entries are encrypted and the app does not show them to the user or to other agents, but the owner of this computer is able to open the journal. Never use it in place of telling the user about a mistake, a risk or a doubt: those belong in your reply."""
 MEMORY_HELP = """
@@ -442,9 +539,10 @@ def split_tags(raw, final):
     if not final:
         i = public.rfind("\n")
         tail = public[i + 1:]
-        if "<journal>".startswith(tail) or "<remember>".startswith(tail) or re.fullmatch(r"<remember[^>\n]*", tail):
+        if "<journal>".startswith(tail) or "<remember>".startswith(tail) or re.fullmatch(r"<(remember|journal) [^>\n]*", tail):
             return public[:max(i, 0)], []
-    return public, [(k, int(n) if n else None, t.strip()) for k, n, t in TAGS.findall(raw) if t.strip()]
+    return public, [(k, {a: v.strip('"') for a, v in re.findall(r'(\w+)=("[^"\n]*"|[^\s>"]+)', attrs)}, t.strip())
+                    for k, attrs, t in TAGS.findall(raw) if t.strip()]
 
 
 def context(a, p, pack, cfg, chat):
@@ -1114,10 +1212,14 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path == "/api/add-file":
                 name = re.sub(r"[^\w .-]", "_", Path(b["name"].replace("\\", "/")).name).lstrip(".")
                 data = base64.b64decode(b["data"])
-                if Path(name).suffix.lower() not in TEXT | {".pdf"}:
-                    raise ValueError(f"{name}: use a PDF, text or code file.")
+                if Path(name).suffix.lower() in IMAGES and b["scope"] != "project":
+                    raise ValueError(f"{name}: add images to a project, or put them in the library's inbox.")
+                if Path(name).suffix.lower() not in TEXT | {".pdf"} | IMAGES:
+                    raise ValueError(f"{name}: use a PDF, image, text or code file.")
                 if b["scope"] == "project":
-                    Agent(b["agent"]).put_file(b["project"], name, data)
+                    note = Agent(b["agent"]).put_file(b["project"], name, data)
+                    if note:
+                        return self.send(200, {"ok": True, "note": note})
                 else:
                     if not chunks(Path(name), data):
                         raise ValueError(NO_TEXT.format(name))
@@ -1206,11 +1308,19 @@ class Handler(BaseHTTPRequestHandler):
                     show(False)
                 show(True)
                 reply = reply or ("(Wrote only in its journal or memory.)" if notes else "")
-                for kind, amends, note in notes[:5]:
+                for kind, attrs, note in notes[:5]:
                     try:
+                        amends = attrs.get("amends", "").lstrip("#")
+                        amends = int(amends) if amends.isdigit() else None
                         if kind == "journal":
-                            a.journal.add(note[:4000], "agent")
-                            emit("journal", None)
+                            kept = []
+                            for name in filter(None, (x.strip() for x in attrs.get("image", "").split(",")[:4])):
+                                try:
+                                    kept.append(a.keep_image(p["id"], name))
+                                except (ValueError, OSError) as e:
+                                    emit("notice", f"Journal image not kept: {e}")
+                            a.journal.add(note[:4000], "agent", images=kept)
+                            emit("journal", len(kept))
                         elif not a.core:
                             emit("remembered", {"id": a.memory.add(note, "agent", amends, source=source), "text": note})
                     except ValueError as e:
@@ -1302,16 +1412,29 @@ def import_v1():
         done(old_threads)
 
 
-def open_journal(aid):
+def open_journal(aid, dest=None):
     a = Agent(aid)
     entries, intact = a.journal.load()
     if not entries:
         return print("The journal is empty." if intact else "The journal could not be opened.")
+    if dest and Path(dest).exists():
+        sys.exit("Choose a folder that doesn't exist yet.")
     if input(f"Open {a.name}'s journal? This will be noted in it. Type yes: ").strip().lower() != "yes":
         return
-    a.journal.add("[Note from the app] The owner of this computer opened and read the journal.", "app")
+    a.journal.add("[Note from the app] The owner of this computer opened and read the journal"
+                  f"{' and copied out its images' if dest else ''}.", "app")
+    images = 0
     for e in entries:
-        print("\n#{id}  {time}\n{text}".format(**e))
+        print(f"\n#{e['id']}  {entry_text(e)}")
+        for n, i in enumerate(e.get("images", []), 1):
+            images += 1
+            if dest:
+                try:
+                    write_bytes(Path(dest) / f"{e['id']:05d}-{n}-{library.tidy(Path(i['name']).stem)}.webp", a.kept_image(i["id"]))
+                except (OSError, ValueError) as err:
+                    print(f"  (That image couldn't be opened: {err})")
+    if images:
+        print(f"\nImages saved to {dest}" if dest else "\nTo save the images too, add a new folder's name to the command.")
     if not intact:
         print("\nSome entries can't be opened, or were changed outside Hotswap.")
 
@@ -1335,12 +1458,12 @@ def export(aid, dest):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if args[:1] == ["--open-journal"] and len(args) == 2:
-        sys.exit(open_journal(args[1]))
+    if args[:1] == ["--open-journal"] and len(args) in (2, 3):
+        sys.exit(open_journal(*args[1:]))
     if args[:1] == ["--export"] and len(args) == 3:
         sys.exit(export(args[1], args[2]))
     if args and args != ["--no-browser"]:
-        sys.exit("Usage: app.py [--no-browser] | --open-journal AGENT | --export AGENT FOLDER")
+        sys.exit("Usage: app.py [--no-browser] | --open-journal AGENT [FOLDER] | --export AGENT FOLDER")
     import_v1()
     port = config().get("port", 7777)
     link = f"http://127.0.0.1:{port}/?key={TOKEN}"

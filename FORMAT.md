@@ -26,6 +26,10 @@ Below, OWNER is the agent's `uid`, or `core` for the core.
 
 **Project files:** `projects/ID/files/NAME.enc` is a sealed box, label `OWNER|file`. Inside is the original file.
 
+**Image descriptions:** `projects/ID/files/NAME.about` is a sealed box, label `OWNER|about`. Inside is JSON with the image's size and a description.
+
+**Journal images:** `journal-images/IMAGEID.enc` is a sealed box, label `OWNER|journal-image|IMAGEID`. Inside is a WebP image. IMAGEID is its SHA-256.
+
 **Memories and journals:** `memory.log` and `journal.log` have one JSON entry per line, with `id`, `time` and `box`, a sealed box in base64. The label is:
 
     OWNER|memory|ID|TIME|HASH        (or OWNER|journal|...)
@@ -36,6 +40,7 @@ HASH is the SHA-256, in lowercase hex, of the previous line without its line bre
 - `by`: `user`, `agent` or `app`
 - `amends`: the entry it corrects, if any. The newest amendment is the current version
 - `founding`: always in view (memory only)
+- `images`: pictures kept with a journal entry, each with its `id` (the IMAGEID above), original `name`, size and description
 - `source`: the guest it was learned with, if any
 
 Lines are only ever added. If a line won't open, it was damaged or changed, but the lines around it can still be read.
