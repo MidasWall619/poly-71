@@ -59,11 +59,41 @@ def read(f):
     return f.read_text(encoding="utf-8") if f.is_file() else ""
 
 
-def write(f, text):  # write then rename, so a crash can't leave half a file
+def sync_dir(d):  # makes a new or renamed file survive a power cut
+    if os.name != "nt":
+        fd = os.open(d, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+def write_bytes(f, data):
+    """Write a copy, force it to disk, then swap it in: a crash or power cut leaves the old or the new, never half."""
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_name(f.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8")
+    with open(tmp, "wb") as out:
+        out.write(data)
+        out.flush()
+        os.fsync(out.fileno())
     os.replace(tmp, f)
+    sync_dir(f.parent)
+
+
+def write(f, text):
+    write_bytes(f, text.encode("utf-8"))
+
+
+def now():
+    return time.strftime("%Y-%m-%d %H:%M %z")
+
+
+def ago(seconds):
+    for size, unit in ((86400, "day"), (3600, "hour"), (60, "minute")):
+        if seconds >= size:
+            n = int(seconds // size)
+            return f"{n} {unit}{'s' if n > 1 else ''} ago"
+    return "moments ago"
 
 
 def retire(path):  # nothing is erased: removed items move to a _removed folder beside them
@@ -99,13 +129,6 @@ def unseal(key, box, label):
         raise ValueError("Something could not be opened: the key is wrong or the data was changed.")
 
 
-def write_bytes(f, data):
-    f.parent.mkdir(parents=True, exist_ok=True)
-    tmp = f.with_name(f.name + ".tmp")
-    tmp.write_bytes(data)
-    os.replace(tmp, f)
-
-
 def core_key():
     with _lock2:
         f = CORE / "core.key"
@@ -120,6 +143,7 @@ def core_key():
             out.write(base64.b64encode(key).decode())
             out.flush()
             os.fsync(out.fileno())
+        sync_dir(CORE)
         return key
 
 
@@ -175,7 +199,7 @@ class Log:
                 if by == "agent" and old["by"] != "agent":
                     raise ValueError(f"Memory #{amends} was written by the user, so only the user can amend it.")
             lines = self.lines()
-            e = {"id": len(lines) + 1, "time": when or time.strftime("%Y-%m-%d %H:%M")}
+            e = {"id": len(lines) + 1, "time": when or now()}
             body = json.dumps({"text": text, "by": by, "amends": amends}, ensure_ascii=False).encode()
             e["box"] = base64.b64encode(seal(self.key, body, self.tag(e, lines[-1] if lines else ""))).decode()
             self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -184,6 +208,7 @@ class Log:
                 f.write(("\n" if torn else "") + json.dumps(e) + "\n")
                 f.flush()
                 os.fsync(f.fileno())
+            sync_dir(self.path.parent)
             return e["id"]
 
 
@@ -661,13 +686,29 @@ def isolated(cmd, proj, cfg, pack, box):
     """The command to run so that it can reach its own build folder and no other Hotswap data."""
     net, here = cfg.get("build_network", False), str(proj)
     if box == "bubblewrap":
-        return ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
-                "--tmpfs", str(ROOT), "--bind", here, here, "--chdir", here, "--unshare-all",
-                *(["--share-net"] if net else []), "--new-session", "--die-with-parent", "sh", "-c", cmd]
+        # Starts from nothing and adds only system programs and this build folder. Home folders,
+        # other drives (backups included) and the rest of Hotswap are simply not there.
+        args = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv"]
+        for d in ("/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc", "/opt", "/nix"):
+            if os.path.islink(d):
+                args += ["--symlink", os.readlink(d), d]
+            elif os.path.isdir(d):
+                args += ["--ro-bind", d, d]
+        args += ["--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]
+        if not sys.prefix.startswith(("/usr", "/opt", "/nix")):
+            args += ["--ro-bind", sys.prefix, sys.prefix]
+        if any(str(ROOT).startswith(d + "/") for d in ("/usr", "/etc", "/opt")):
+            args += ["--tmpfs", str(ROOT)]
+        if net:
+            args += ["--share-net", "--ro-bind-try", "/run/systemd/resolve", "/run/systemd/resolve"]
+        for k, v in {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/tmp",
+                     "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}.items():
+            args += ["--setenv", k, v]
+        return args + ["--bind", here, here, "--chdir", here, "sh", "-c", f"ulimit -f 4194304; {cmd}"]
     if box == "the macOS sandbox":
         q = json.dumps
         rules = ("(version 1)(allow default)(deny file-write*)"
-                 f"(deny file-read-data (subpath {q(str(ROOT))}))"
+                 f"(deny file-read-data (subpath {q(str(ROOT))}) (subpath \"/Volumes\"))"
                  f"(allow file-read* file-write* (subpath {q(here)}))"
                  '(allow file-write* (subpath "/private/tmp") (subpath "/private/var/folders") (subpath "/dev"))'
                  + ("" if net else "(deny network*)"))
@@ -825,7 +866,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/save":
                 if b["what"] == "prompt":
                     load_pack(b["pack"])
-                    write(safe(PACKS, b["pack"]) / "prompt.md", b["text"])
+                    f = safe(PACKS, b["pack"]) / "prompt.md"
+                    if read(f) != b["text"]:
+                        old = f.with_name("prompt-previous.md")
+                        shutil.copyfile(f, old)
+                        retire(old)  # every earlier prompt is kept
+                        write(f, b["text"])
                 else:
                     Agent(b["agent"]).change(b["project"], brief=str(b["text"]))
             elif self.path == "/api/remember":
@@ -922,6 +968,8 @@ class Handler(BaseHTTPRequestHandler):
                 if hits:
                     emit("sources", [h["source"] for h in hits])
                 newest = with_notes(text, hits)
+                last = f" The last message in this project was {ago(time.time() - p['updated'])}." if p["messages"] else ""
+                newest = f"[It is {time.strftime('%A')}, {now()}.{last}]\n\n{newest}"
                 if diary:  # kept out of the system prompt so new entries don't force a full re-read
                     newest = f"Your recent journal entries (private to you):\n\n{diary}\n\n---\n\n{newest}"
                 msgs = [{"role": "system", "content": prompt}] + p["messages"] + [

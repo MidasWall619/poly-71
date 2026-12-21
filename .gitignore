@@ -6,3 +6,4 @@ __pycache__/
 packs/*/library/*
 !packs/*/library/.keep
 *.gguf
+_removed/

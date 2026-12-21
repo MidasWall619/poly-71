@@ -67,7 +67,7 @@ AGENT is the folder name, or `core`.
 
 Each folder in `packs/` is one pack, re-read on every message:
 
-- `prompt.md`: the tuning prompt
+- `prompt.md`: the tuning prompt. Earlier versions are kept in the pack's `_removed` folder
 - `library/`: PDFs, text and code it can look things up in
 - `pack.json`: name, description and `check`, the command that proves a build works. Optional: `sampling` overrides, and `lora`, such as `[{"id": 0, "scale": 1.0}]`, for an adapter loaded with llama-server's `--lora`
 
@@ -85,7 +85,13 @@ Checks run isolated, so code one agent wrote can't reach another agent, the core
 
 If it finds none, Build and test stays off. `allow_unisolated_builds` in `config.json` turns it on anyway, which means that code could read or damage any agent's data. `build_network` lets checks use the network, for example to download packages.
 
-On Linux and Mac, isolated code can still read other files your account can read, but not Hotswap's.
+On Linux, isolated code sees only system programs and its own build folder: no home folders, no other drives, no backups. On a Mac it can't read Hotswap's data or external drives, but it can still read other files your account can. There is no limit yet on the memory or total disk space a check can use.
+
+## Tests
+
+    python -m unittest discover -s tests -v
+
+They run against a temporary copy with a stand-in model, so they never touch your agents.
 
 ## Settings
 
