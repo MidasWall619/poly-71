@@ -1,6 +1,6 @@
 # start-up and hardware
 systemd-sysv login udev dbus dbus-user-session libpam-systemd kmod initramfs-tools zstd
-shim-signed grub-efi-amd64-signed
+shim-signed grub-efi-amd64-signed grub-pc-bin
 intel-microcode amd64-microcode
 linux-firmware-amd-graphics linux-firmware-intel-graphics linux-firmware-nvidia-graphics
 linux-firmware-amd-misc linux-firmware-intel-misc linux-firmware-realtek

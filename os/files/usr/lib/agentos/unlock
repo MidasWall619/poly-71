@@ -82,7 +82,7 @@ setup() {
     old=$(findmnt -no UUID /); new=$(cat /proc/sys/kernel/random/uuid); esp=$(mktemp -d)
     mount "$(part 1)" "$esp" || die "Couldn't open the start-up files."
     sed "s/$old/$new/g" "$esp/EFI/ubuntu/grub.cfg" >"$esp/EFI/ubuntu/grub.new"; grep -q "$new" "$esp/EFI/ubuntu/grub.new" || die "Couldn't update the start-up files."
-    sed -i "s/$old/$new/g" /etc/fstab; touch /etc/agentos-unique; sync
+    sed -i "s/$old/$new/g" /etc/fstab; systemctl daemon-reload; touch /etc/agentos-unique; sync
     if tune2fs -U "$new" "$SYS" </dev/null >/dev/null 2>&1; then mv "$esp/EFI/ubuntu/grub.new" "$esp/EFI/ubuntu/grub.cfg"
     else sed -i "s/$new/$old/g" /etc/fstab; rm -f "$esp/EFI/ubuntu/grub.new" /etc/agentos-unique; fi
     sync; umount "$esp"

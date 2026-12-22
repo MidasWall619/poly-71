@@ -10,7 +10,23 @@ The easiest way is the [wizard](../wizard/README.md), which downloads the newest
 2. Write it to the M.2 drive (in a USB enclosure) or a USB stick with **balenaEtcher** or **Rufus**, which both read `.xz` files directly. **Everything on that drive is replaced.** Choose the drive carefully.
 3. Plug it into the computer, turn it on, and choose the drive from the start-up menu, often F12, F11 or F8.
 
-It starts on most PCs from 2015 onwards, from USB or an internal drive, with Secure Boot on or off. If the screen stays black, restart and choose **AgentOS, basic graphics**.
+## Which computers it starts on
+
+**Any 64-bit x86 PC** (Intel or AMD), from USB or an internal drive:
+
+- **Newer PCs (UEFI)**, with Secure Boot on or off.
+- **Older PCs (legacy BIOS)**, including ones with no UEFI at all.
+
+This goes for the bootable backup copy too, so after a fire any PC you can find will do. It just runs slower:
+
+| What the PC has | What happens |
+|---|---|
+| NVIDIA card | Full speed |
+| AMD or Intel graphics | The model runs on that, slower |
+| No usable graphics card | The model runs on the processor. Works on any 64-bit chip, even an old one, but much slower |
+| Less memory than the model needs | Still runs, reading from the drive as it goes. Very slow, but your agents are all there |
+
+If the screen stays black, restart and choose **AgentOS, basic graphics**.
 
 To build it yourself on Ubuntu 24.04 or later: `sudo os/build.sh agentos.img`
 
@@ -74,6 +90,17 @@ The first backup to a drive copies everything, models included, so it takes a wh
 
 Keep one backup drive in another building, and swap it every week or two. A drive that's always plugged in can burn with the computer.
 
+## Updates
+
+Updates keep everything: agents, memories, models, settings, passphrase and backup drives.
+
+1. Put the new `agentos.img.xz` (and its `.sha256` file, if you have it) on a USB stick.
+2. In the menu choose **Update AgentOS → Update from a USB drive**, then pick the stick and the file.
+
+It checks the file, makes sure it really is AgentOS, backs up your agents, and keeps the current system before replacing it. Then it restarts. It takes about 15 minutes.
+
+If anything goes wrong, even halfway through, choose **Update AgentOS → Undo the last update** and restart. You're back exactly where you were.
+
 ## Power
 
 Plug the UPS's USB cable into this computer. AgentOS reads it every minute (most UPSes work, through Network UPS Tools).
@@ -86,7 +113,6 @@ Plug the UPS's USB cable into this computer. AgentOS reads it every minute (most
 
 ## Things that don't work yet
 
-- **Updates.** Writing a new image erases the drive. A bootable copy then restores your agents, but a proper update path is next.
 - **Wi-Fi.** Deliberately left out.
-- Tested in a virtual computer only: setup, backups to two drives, catching a damaged memory, going back to an earlier backup, and starting a new computer from the bootable copy. **Not yet tested with a real UPS,** real hard drives or a real NVIDIA card.
+- Tested in a virtual computer only: setup, backups to two drives, catching a damaged memory, going back to an earlier backup, starting a new computer from the bootable copy (on both UEFI and old-style BIOS), and updating and undoing an update. **Not yet tested with a real UPS,** real hard drives or a real NVIDIA card.
 - **Drives set up before backups existed** can't take snapshots. Set the drive up again, or let a bootable copy restore onto a new one.

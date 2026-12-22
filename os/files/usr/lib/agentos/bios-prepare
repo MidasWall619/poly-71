@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+"""Makes the start-up code for PCs with an old-style BIOS (no UEFI), once, when the image is built.
+
+The result is the same for every AgentOS drive, because the layout is fixed: GRUB's core sits in a small
+"BIOS boot" partition at sectors 34 to 2047, and reads the same menu as UEFI, from the start partition.
+"""
+import struct, subprocess, sys
+from pathlib import Path
+
+OUT, MODS, FIRST = Path("/usr/lib/agentos/bios"), Path("/usr/lib/grub/i386-pc"), 34
+OUT.mkdir(parents=True, exist_ok=True)
+subprocess.run(["grub-mkimage", "-O", "i386-pc", "-o", str(OUT / "core.img"), "-p", "(,gpt1)/EFI/ubuntu",
+                "biosdisk", "part_gpt", "fat"], check=True)
+core = bytearray((OUT / "core.img").read_bytes())
+core += bytes(-len(core) % 512)
+sectors = len(core) // 512
+if FIRST + sectors > 2048:
+    sys.exit("GRUB's core doesn't fit in the BIOS boot partition.")
+# The first sector (diskboot) loads the rest: its block list sits in the last 12 bytes of that sector.
+struct.pack_into("<QHH", core, 0x200 - 12, FIRST + 1, sectors - 1, 0x820)
+(OUT / "core.img").write_bytes(core)
+boot = bytearray((MODS / "boot.img").read_bytes())
+struct.pack_into("<Q", boot, 0x5C, FIRST)   # where the core starts
+boot[0x64] = 0xFF                           # use the drive the BIOS started from
+struct.pack_into("<H", boot, 0x66, 0x9090)  # work around BIOSes that report the drive wrongly
+(OUT / "boot.img").write_bytes(bytes(boot[:440]))
+print(f"BIOS start-up code ready: {sectors} sectors")

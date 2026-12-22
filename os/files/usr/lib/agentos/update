@@ -1,0 +1,86 @@
+#!/bin/bash
+# update IMAGE   replaces the system with the one in a newer AgentOS image (.img.xz or .img).
+#                Your agents, models, settings and passphrase are untouched. A backup runs first,
+#                and the current system is kept, so "update undo" can put it back.
+# update undo    goes back to the system from before the last update.
+set -uo pipefail
+export LC_ALL=C.UTF-8
+TOP=/run/agentos/top PREV=/run/agentos/top/@system-previous WORK=/run/agentos/top/@update VIEW=/run/agentos/rootview
+die() { echo "$*" >&2; cleanup; exit 1; }
+cleanup() {
+  for m in "$WORK/esp" "$WORK/sys" "$VIEW/boot/efi-own" "$VIEW"; do mountpoint -q "$m" && umount "$m"; done
+  [ -n "${LOOP:-}" ] && losetup -d "$LOOP" 2>/dev/null
+  [ -d "$WORK" ] && rm -rf "${WORK:?}"
+  return 0
+}
+mountpoint -q "$TOP" || { echo "Updates need the agents' space as set up since backups were added."; exit 1; }
+DISK=/dev/$(lsblk -dno PKNAME "$(findmnt -no SOURCE /)")
+p() { case $DISK in *[0-9]) echo "${DISK}p$1";; *) echo "$DISK$1";; esac; }
+KEEP=(--exclude=/etc/fstab --exclude=/etc/machine-id --exclude=/etc/hostname --exclude=/etc/agentos-keyboard --exclude=/etc/agentos-xkb
+      --exclude=/etc/localtime --exclude=/etc/timezone --exclude=/etc/agentos-unique --exclude=/etc/shadow --exclude=/etc/gshadow
+      --exclude='/srv/*' --exclude='/media/*' --exclude='/home/*' --exclude='/tmp/*' --exclude='/var/tmp/*' --exclude='/var/log/*' --exclude=/lost+found)
+
+put_system() {  # source dir, source ESP dir
+  local m busy=()  # anything mounted (a USB stick, a library drive) is left alone, folder included
+  while IFS= read -r m; do [ "$m" = / ] || busy+=(--exclude="$m"); done < <(findmnt -rno TARGET | sed 's/\\x20/ /g')
+  mkdir -p "$VIEW"; mount --bind / "$VIEW" || die "Couldn't reach the system."
+  rsync -aHAX --delete --one-file-system "${KEEP[@]}" --exclude='/mnt/*' "${busy[@]}" "$1/" "$VIEW/" || die "Copying the system failed. Choose Undo the last update."
+  umount "$VIEW"
+  local esp; esp=$(mktemp -d); mount "$(p 1)" "$esp" || die "Couldn't open the start-up files."
+  local uuid; uuid=$(findmnt -no UUID /)
+  rm -rf "$esp/EFI.new"; cp -r "$2/EFI" "$esp/EFI.new" && sed -i "s/[0-9a-f]\{8\}-[0-9a-f-]\{27\}/$uuid/g" "$esp/EFI.new/ubuntu/grub.cfg" &&
+    grep -q "$uuid" "$esp/EFI.new/ubuntu/grub.cfg" && rm -rf "$esp/EFI.old" && mv "$esp/EFI" "$esp/EFI.old" && mv "$esp/EFI.new" "$esp/EFI" && rm -rf "$esp/EFI.old" ||
+    { umount "$esp"; die "Couldn't update the start-up files. The old ones are still in place."; }
+  sync; umount "$esp"; rmdir "$esp"
+  /usr/lib/agentos/bios-install "$DISK" >/dev/null 2>&1 || echo "(Old-style BIOS start-up code wasn't updated.)"
+  sync
+}
+
+save_current() {
+  [ -d "$PREV" ] || btrfs subvolume create "$PREV" >/dev/null || die "Couldn't make room to keep the current system."
+  mkdir -p "$VIEW"; mount --bind / "$VIEW" || die "Couldn't reach the system."
+  rsync -aHAX --delete --one-file-system --exclude='/srv/*' --exclude='/media/*' --exclude='/tmp/*' --exclude='/var/tmp/*' "$VIEW/" "$PREV/" || die "Couldn't keep a copy of the current system."
+  umount "$VIEW"
+  local esp; esp=$(mktemp -d); mount -o ro "$(p 1)" "$esp" && rm -rf "$PREV/.esp" && mkdir -p "$PREV/.esp" && cp -r "$esp/EFI" "$PREV/.esp/"; local rc=$?
+  umount "$esp"; rmdir "$esp"; [ $rc -eq 0 ] || die "Couldn't keep a copy of the start-up files."
+}
+
+if [ "${1:-}" = undo ]; then
+  [ -f "$PREV/etc/agentos-release" ] || die "There's no earlier system kept."
+  echo "Going back to: $(cat "$PREV/etc/agentos-release")"
+  systemctl stop agentos-screen hotswap llama
+  put_system "$PREV" "$PREV/.esp"
+  echo "Done. Restart to finish."; exit 0
+fi
+
+img=${1:?usage: update IMAGE | update undo}
+[ -f "$img" ] || die "That file isn't there."
+if [ -f "$img.sha256" ]; then
+  echo "Checking the file"
+  [ "$(sha256sum "$img" | cut -d' ' -f1)" = "$(cut -d' ' -f1 "$img.sha256")" ] || die "The file is damaged: it doesn't match its .sha256."
+fi
+need=$((14 * 1000000000)); free=$(btrfs filesystem usage -b "$TOP" 2>/dev/null | awk '/Free \(estimated\)/{print $3}')
+[ "${free:-0}" -gt "$need" ] || die "There isn't enough room: updating needs about 14 GB free on this drive."
+cleanup; btrfs subvolume create "$WORK" >/dev/null || die "Couldn't make room to work."
+echo "Unpacking the new system. This takes several minutes."
+case $img in *.xz) xz -dc "$img" >"$WORK/new.img" ;; *) cp --sparse=always "$img" "$WORK/new.img" ;; esac || die "Couldn't unpack it."
+LOOP=$(losetup -P -r -f --show "$WORK/new.img") || die "Couldn't read the new image."
+udevadm settle --timeout=20
+mkdir -p "$WORK/sys" "$WORK/esp"
+mount -o ro "${LOOP}p2" "$WORK/sys" && mount -o ro "${LOOP}p1" "$WORK/esp" || die "That isn't an AgentOS image."
+[ -f "$WORK/sys/etc/agentos-release" ] && [ -d "$WORK/sys/opt/hotswap" ] || die "That isn't an AgentOS image."
+for u in agents screen owner nut; do
+  [ "$(id -u "$u" 2>/dev/null)" = "$(awk -F: -v u="$u" '$1==u{print $3}' "$WORK/sys/etc/passwd")" ] || die "The new image numbers its accounts differently ($u), so it can't update this system safely."
+done
+echo "Now:     $(cat /etc/agentos-release)"
+echo "New:     $(cat "$WORK/sys/etc/agentos-release")"
+echo "Backing up your agents first"
+/usr/lib/agentos/backup >/dev/null 2>&1 || echo "(The backup reported a problem. Check Backups afterwards.)"
+echo "Keeping a copy of the current system, so this can be undone"
+save_current
+systemctl stop agentos-screen hotswap llama
+echo "Putting the new system in place"
+put_system "$WORK/sys" "$WORK/esp"
+echo "$(date '+%Y-%m-%d %H:%M %z') $(cat /etc/agentos-release)" >>/srv/agentos/updates.log
+cleanup
+echo "Done. Restart to finish."

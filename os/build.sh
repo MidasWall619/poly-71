@@ -52,7 +52,7 @@ cp -r --no-preserve=ownership "$HERE/files/." "$R/"
 chmod 755 "$R"/usr/lib/agentos/* "$R"/usr/local/bin/agentos
 mkdir -p "$R/opt/hotswap" "$R/srv" "$R/media"
 (cd "$HERE/.." && cp -r --no-preserve=ownership app.py library.py index.html library.html growth.html addons.html exam config.json packs README.md FORMAT.md "$R/opt/hotswap/")
-printf 'AgentOS built %s from %s\n' "$(date -u +%F)" "$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo unknown)" >"$R/etc/agentos-release"
+printf 'AgentOS built %s from %s%s\n' "$(date -u +%F)" "$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo unknown)" "${RELEASE_NOTE:+ ($RELEASE_NOTE)}" >"$R/etc/agentos-release"
 in_root groupadd -r agents
 in_root useradd -r -g agents -G video,render -d /srv/agents-home -s /usr/sbin/nologin agents
 in_root useradd -m -G agents,video,render,input -s /usr/sbin/nologin screen
@@ -81,6 +81,8 @@ cp -L "$R/usr/lib/shim/shimx64.efi.signed.latest" "$E/EFI/BOOT/BOOTX64.EFI"
 cp "$R/usr/lib/shim/mmx64.efi" "$E/EFI/BOOT/"
 cp "$R/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed" "$E/EFI/BOOT/grubx64.efi"
 sed "s/@ROOT_ID@/$ROOT_ID/g; s/@EXTRA@/${KERNEL_ARGS:-}/g" "$HERE/grub.cfg" >"$E/EFI/ubuntu/grub.cfg"
+in_root /usr/lib/agentos/bios-prepare
+cp -r "$R/usr/lib/grub/i386-pc" "$E/EFI/ubuntu/"   # old-style BIOS reads the same menu, with these modules
 
 say "Tidying"
 in_root apt-get -qq clean
@@ -95,11 +97,13 @@ say "Disk image"
 rm -f "$OUT"; ESP_MB=260
 truncate -s $((ESP_MB + ROOT_MB + 4))M "$OUT"
 sgdisk -n "1:2048:+${ESP_MB}M" -t 1:ef00 -c 1:agentos-start -n "2:0:+${ROOT_MB}M" -t 2:8304 -c 2:agentos-system "$OUT" >/dev/null
+sgdisk -a 1 -n 4:34:2047 -t 4:ef02 -c 4:agentos-bios "$OUT" >/dev/null
 mkfs.vfat -F 32 -n AGENTSTART -C "$WORK/esp.img" $((ESP_MB * 1024)) >/dev/null
 mcopy -s -i "$WORK/esp.img" "$E/EFI" ::/
 mkfs.ext4 -q -F -L agentos-system -U "$ROOT_ID" -O metadata_csum_seed -d "$R" "$WORK/root.img" "${ROOT_MB}M"
 dd if="$WORK/esp.img" of="$OUT" bs=1M seek=1 conv=notrunc,sparse status=none
 dd if="$WORK/root.img" of="$OUT" bs=1M seek=$((1 + ESP_MB)) conv=notrunc,sparse status=none
+"$R/usr/lib/agentos/bios-install" "$OUT" "$R/usr/lib/agentos/bios"
 sgdisk -v "$OUT" | tail -1
 rm -f "$WORK/esp.img" "$WORK/root.img"
 say "Done: $OUT"

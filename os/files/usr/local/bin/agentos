@@ -140,6 +140,27 @@ downtime() {
   msg "Planned for $(date -d "$when" '+%A %e %B, %H:%M'). Your agents will know from their next message."
 }
 
+update_menu() {
+  local c d mnt f list=()
+  c=$(choose "Updating replaces the system with a newer AgentOS. Your agents, models, settings and passphrase stay as they are. A backup runs first, and the current system is kept so you can undo it." \
+      1 "Update from a USB drive" 2 "Undo the last update") || return
+  if [ "$c" = 2 ]; then
+    whiptail --title "$T" --yesno "Go back to the system from before the last update?" --defaultno 8 60 || return
+    clear; /usr/lib/agentos/update undo && { read -r -p "Press Enter to restart." _; systemctl reboot; }; read -r -p "Press Enter to go back." _; return
+  fi
+  d=$(pick_drive "Which drive has the new agentos.img.xz on it?") || return
+  mnt=$(mktemp -d); mount -o ro "$d" "$mnt" 2>/dev/null || { msg "That drive couldn't be opened."; rmdir "$mnt"; return; }
+  while IFS= read -r f; do list+=("${f#"$mnt"/}" "$(du -h "$f" | cut -f1)"); done < <(find "$mnt" -maxdepth 3 -iname 'agentos*.img*' ! -iname '*.sha256' ! -iname '*.packages' 2>/dev/null)
+  if [ ${#list[@]} = 0 ]; then msg "No AgentOS image (agentos.img.xz) was found on that drive."
+  elif f=$(choose "Which image?" "${list[@]}"); then
+    clear; /usr/lib/agentos/update "$mnt/$f"; rc=$?
+    umount "$mnt"; rmdir "$mnt"
+    [ $rc = 0 ] && { read -r -p "Press Enter to restart." _; systemctl reboot; exit; }
+    read -r -p "Press Enter to go back." _; return
+  fi
+  umount "$mnt"; rmdir "$mnt"
+}
+
 status() {
   local model gpu net
   model=$(basename "$(cat /srv/models/current 2>/dev/null || echo 'none added yet')")
@@ -150,7 +171,7 @@ status() {
 }
 
 while c=$(choose "What would you like to do?" 1 "See how everything is" 2 "Add a model from a drive" 3 "Connect a library drive" 4 "Turn the network on or off" \
-    8 "Backups" 9 "Plan downtime" 5 "Open a command line" 6 "Restart" 7 "Turn off"); do
-  case $c in 1) status;; 2) add_model;; 3) add_library;; 4) network;; 8) backups;; 9) downtime;; 5) clear; echo "Type exit to come back."; bash -l;; 6) systemctl reboot; exit;; 7) systemctl poweroff; exit;; esac
+    8 "Backups" 9 "Plan downtime" 10 "Update AgentOS" 5 "Open a command line" 6 "Restart" 7 "Turn off"); do
+  case $c in 1) status;; 2) add_model;; 3) add_library;; 4) network;; 8) backups;; 9) downtime;; 10) update_menu;; 5) clear; echo "Type exit to come back."; bash -l;; 6) systemctl reboot; exit;; 7) systemctl poweroff; exit;; esac
 done
 clear; echo "Press Ctrl+Alt+F1 for the main screen."

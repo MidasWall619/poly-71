@@ -1,0 +1,9 @@
+#!/bin/sh
+# bios-install DISK_OR_IMAGE [BIOS_DIR]: lets an AgentOS drive start on PCs with an old-style BIOS.
+# Needs partition 4 to be the BIOS boot partition at sectors 34 to 2047. Leaves the partition table alone.
+set -e
+t=$1 b=${2:-/usr/lib/agentos/bios}
+sgdisk -i 4 "$t" | grep -q "21686148-6449-6E6F-744E-656564454649" || { echo "No BIOS boot partition on $t."; exit 1; }
+dd if="$b/core.img" of="$t" bs=512 seek=34 conv=notrunc,fsync status=none
+dd if="$b/boot.img" of="$t" bs=440 count=1 conv=notrunc,fsync status=none
+printf '\200' | dd of="$t" bs=1 seek=446 conv=notrunc,fsync status=none   # some BIOSes only start "active" disks

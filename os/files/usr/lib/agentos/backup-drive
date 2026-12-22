@@ -20,7 +20,7 @@ key=/srv/agentos/backup/key
 p() { case $dev in *[0-9]) echo "${dev}p$1";; *) echo "$dev$1";; esac; }
 wipefs -aq "$dev"; sgdisk -Z "$dev" >/dev/null 2>&1
 if [ "$role" = bootable ]; then
-  sgdisk -n 1:2048:+260M -t 1:ef00 -c 1:agentos-start -n 2:0:+12G -t 2:8304 -c 2:agentos-system -n 3:0:0 -t 3:8309 -c 3:agentos-agents "$dev" >/dev/null || die "Couldn't divide up the drive."
+  sgdisk -n 1:2048:+260M -t 1:ef00 -c 1:agentos-start -n 2:0:+12G -t 2:8304 -c 2:agentos-system -n 3:0:0 -t 3:8309 -c 3:agentos-agents "$dev" >/dev/null && sgdisk -a 1 -n 4:34:2047 -t 4:ef02 -c 4:agentos-bios "$dev" >/dev/null || die "Couldn't divide up the drive."
   data=3
 else
   sgdisk -n 1:2048:0 -t 1:8309 -c 1:agentos-backup "$dev" >/dev/null || die "Couldn't prepare the drive."
@@ -28,7 +28,7 @@ else
 fi
 partx -u "$dev" 2>/dev/null; udevadm settle --timeout=20
 if [ "$role" = bootable ]; then
-  mkfs.vfat -F 32 -n AGENTSTART "$(p 1)" >/dev/null && mkfs.ext4 -q -L agentos-system "$(p 2)" || die "Couldn't format the start-up parts."
+  mkfs.vfat -F 32 -n AGENTSTART "$(p 1)" >/dev/null && mkfs.ext4 -q -L agentos-system "$(p 2)" && /usr/lib/agentos/bios-install "$dev" || die "Couldn't format the start-up parts."
 fi
 cryptsetup luksFormat --batch-mode --type luks2 --label "agentos-$name" --key-file "$key" "$(p $data)" || die "Couldn't encrypt it."
 printf %s "$pass" | cryptsetup luksAddKey --batch-mode --key-file "$key" "$(p $data)" /dev/stdin || die "Couldn't add your passphrase to it."
