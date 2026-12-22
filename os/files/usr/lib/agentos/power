@@ -1,0 +1,16 @@
+#!/bin/sh
+# Writes /run/agentos/power.json for Hotswap and the agents, and starts a backup when the power goes.
+mkdir -p /run/agentos
+ev=$(cut -d' ' -f2 /run/agentos/power-event 2>/dev/null)
+q() { upsc ups@localhost "$1" 2>/dev/null; }
+st=$(q ups.status)
+if [ -z "$st" ]; then state=none; elif echo "$st" | grep -q OB; then state=battery; else state=mains; fi
+python3 - "$state" "$(q battery.charge)" "$(q battery.runtime)" "$ev" "$(q ups.model)" <<'PY'
+import json, sys, time, os
+s, c, r, ev, model = sys.argv[1:]
+d = {"state": s, "charge": int(c) if c.isdigit() else None, "minutes": int(r) // 60 if r.isdigit() else None,
+     "event": ev, "model": model, "time": time.strftime("%Y-%m-%d %H:%M %z"), "low": "LB" in ev or ev == "LOWBATT"}
+open("/run/agentos/power.json.tmp", "w").write(json.dumps(d)); os.replace("/run/agentos/power.json.tmp", "/run/agentos/power.json")
+PY
+[ "$ev" = ONBATT ] && [ "$state" = battery ] && systemctl start --no-block agentos-backup.service
+exit 0

@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up the agents
+Requires=agentos-unlock.service
+ConditionPathIsMountPoint=/run/agentos/top
+After=agentos-unlock.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/agentos/backup
+Nice=10
+IOSchedulingClass=idle

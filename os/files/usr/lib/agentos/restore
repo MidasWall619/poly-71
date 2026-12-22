@@ -1,0 +1,44 @@
+#!/bin/bash
+# restore list                    every backup there is: on this drive, and on connected backup drives
+# restore NAME SOURCE             go back to backup NAME from SOURCE ("local" or a backup drive's name)
+# What you have now is kept (as @data-replaced-TIME) until you remove it, so going back can be undone.
+set -uo pipefail
+TOP=/run/agentos/top SNAPS=/run/agentos/top/@snaps STATE=/srv/agentos/backup KEY=/srv/agentos/backup/key
+die() { echo "$*" >&2; exit 1; }
+mountpoint -q "$TOP" || die "The agents' space can't go back: it was set up before backups existed."
+open_drive() {  # name -> mount point
+  local uuid name
+  while read -r uuid _ name; do
+    [ "$name" = "$1" ] || continue
+    [ -b "/dev/disk/by-uuid/$uuid" ] || return 1
+    cryptsetup open --key-file "$KEY" "/dev/disk/by-uuid/$uuid" "restore-$name" 2>/dev/null || return 1
+    mkdir -p "/run/agentos/restore-$name"; mount -o ro "/dev/mapper/restore-$name" "/run/agentos/restore-$name" >/dev/null 2>&1 || { cryptsetup close "restore-$name"; return 1; }
+    echo "/run/agentos/restore-$name"; return 0
+  done <"$STATE/targets"
+  return 1
+}
+close_drive() { umount "/run/agentos/restore-$1" 2>/dev/null; cryptsetup close "restore-$1" 2>/dev/null; }
+exec 9>/run/agentos/backup.lock; flock 9
+case ${1:-} in
+  list)
+    find "$SNAPS" -mindepth 1 -maxdepth 1 -type d -printf '%f local\n'
+    [ -f "$STATE/targets" ] && while read -r _ _ name; do
+      m=$(open_drive "$name") || continue
+      find "$m/@snaps" -mindepth 1 -maxdepth 1 -type d -printf "%f $name\n"; close_drive "$name"
+    done < <(cat "$STATE/targets") ;;
+  *)
+    name=$1 src=${2:-local}
+    [[ $name =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || die "That isn't a backup's name."
+    if [ ! -d "$SNAPS/$name" ]; then
+      [ "$src" != local ] || die "That backup isn't on this drive."
+      m=$(open_drive "$src") || die "Couldn't open $src."
+      btrfs send -q "$m/@snaps/$name" | btrfs receive -q "$SNAPS"; rc=$?; close_drive "$src"
+      [ $rc -eq 0 ] || die "Couldn't bring that backup over."
+    fi
+    systemctl stop agentos-screen hotswap llama
+    sync
+    mv "$TOP/@data" "$TOP/@data-replaced-$(date -u +%Y%m%dT%H%M%SZ)" || die "Couldn't set aside the current state."
+    btrfs subvolume snapshot "$SNAPS/$name" "$TOP/@data" >/dev/null || die "Couldn't go back."
+    mkdir -p "$TOP/@data/agentos"; echo "$name" >"$TOP/@data/agentos/restored-from"; rm -f "$TOP/@data/agentos/backup/hold"
+    echo "Done. Restarting." ;;
+esac

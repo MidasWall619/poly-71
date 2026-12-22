@@ -73,16 +73,84 @@ network() {
   fi
 }
 
+backups() {
+  local c d role name size cfm pass
+  while c=$(choose "Backups run every 15 minutes, to each backup drive that's plugged in.\n\n$(backup_lines)" 1 "Back up now" 2 "Add a backup drive" 4 "Go back to an earlier backup" 3 "Clear a memory warning"); do
+    case $c in
+      1) clear; /usr/lib/agentos/backup; read -r -p "Press Enter to go back." _ ;;
+      2) d=$(pick_any "Which drive becomes a backup drive? EVERYTHING ON IT IS ERASED.") || continue
+         role=$(choose "What kind?" history "History: every backup kept, by the hour, day and month" bootable "Bootable copy: starts this computer on its own, for a fire or theft") || continue
+         name=$(whiptail --title "$T" --inputbox "A short name, such as m2-copy, usb-hdd or internal:" 10 60 3>&1 1>&2 2>&3) || continue
+         size=$(lsblk -bdno SIZE "$d"); size=$((size / 1000000000))
+         cfm=$(whiptail --title "$T" --inputbox "This erases $(lsblk -dno MODEL "$d" | xargs), $size GB.\n\nType its size, $size, to confirm:" 12 66 3>&1 1>&2 2>&3) || continue
+         [ "$cfm" = "$size" ] || { msg "That didn't match, so nothing was changed."; continue; }
+         pass=$(whiptail --title "$T" --passwordbox "Your passphrase. It will open this backup drive too." 10 66 3>&1 1>&2 2>&3) || continue
+         clear; echo "Preparing the drive"
+         if printf %s "$pass" | /usr/lib/agentos/backup-drive add "$d" "$role" "$name"; then
+           echo "Making the first backup. This copies everything, and can take an hour or more."; /usr/lib/agentos/backup; read -r -p "Press Enter to go back." _
+         else read -r -p "Nothing more was changed. Press Enter to go back." _; fi
+         unset pass ;;
+      4) clear; echo "Looking for backups on this drive and any connected backup drives"
+         mapfile -t found < <(/usr/lib/agentos/restore list | sort -r | head -200)
+         [ ${#found[@]} -gt 0 ] || { msg "No backups were found."; continue; }
+         local items=() f; for f in "${found[@]}"; do items+=("$f" "$(date -d "$(echo "${f%% *}" | sed -E 's/(....)(..)(..)T(..)(..)(..)Z/\1-\2-\3 \4:\5:\6 UTC/')" '+%a %e %b %Y, %H:%M') from ${f#* }"); done
+         f=$(choose "Go back to which backup? What you have now is kept, so this can be undone." "${items[@]}") || continue
+         whiptail --title "$T" --yesno "Go back to the backup from $(echo "${f#* }"), ${f%% *}?\n\nYour agents lose everything after that time. The current state is set aside, not deleted. The computer restarts." --defaultno 12 70 || continue
+         clear; /usr/lib/agentos/restore "${f%% *}" "${f#* }" && systemctl reboot; read -r -p "Press Enter to go back." _ ;;
+      3) [ -f /srv/agentos/backup/hold ] && { msg "Memories or journals changed when they should only grow:\n\n$(cat /srv/agentos/backup/hold)\n\nThis can mean damage. Old backups have been kept. Check them before clearing this."
+         whiptail --title "$T" --yesno "Clear the warning? Old backups will be thinned out again." --defaultno 9 60 && rm /srv/agentos/backup/hold; } || msg "There's no warning." ;;
+    esac
+  done
+}
+
+backup_lines() {
+  python3 - <<'PY'
+import json
+try: d = json.load(open("/srv/agentos/backup/status.json"))
+except Exception: d = {}
+try: targets = [l.split()[2] for l in open("/srv/agentos/backup/targets") if l.strip()]
+except Exception: targets = []
+if not targets: print("No backup drives yet.")
+for t in targets:
+    e = d.get(t, {}); print(f"{t}: last good {e.get('last_ok', 'never')}. {e.get('note', '')}")
+if d.get("integrity", {}).get("state") == "error": print("\nWARNING: " + d["integrity"]["note"])
+PY
+}
+
+pick_any() {  # whole drives other than our own
+  local own n s m list=(); own=/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE /)")
+  while read -r n s m; do [ "$n" = "$own" ] || list+=("$n" "${m:-drive}, $s"); done < <(lsblk -dpno NAME,SIZE,MODEL -e 7,11)
+  [ ${#list[@]} -gt 0 ] || { msg "No other drive was found."; return 1; }
+  choose "$1" "${list[@]}"
+}
+
+downtime() {
+  local when why off=0
+  if [ -f /srv/agentos/downtime.json ]; then
+    whiptail --title "$T" --yesno "Planned: $(python3 -c "import json;d=json.load(open('/srv/agentos/downtime.json'));print(d['at'], '-', d['why'])")\n\nCancel it?" 10 66 &&
+      { rm /srv/agentos/downtime.json; /usr/lib/agentos/downtime arm; msg "Cancelled. The agents won't be told about it any more."; }
+    return
+  fi
+  when=$(whiptail --title "$T" --inputbox "When? For example: 2026-12-31 18:00, or tomorrow 09:00" 10 66 3>&1 1>&2 2>&3) || return
+  date -d "$when" >/dev/null 2>&1 && [ "$(date -d "$when" +%s)" -gt "$(date +%s)" ] || { msg "That isn't a time in the future."; return; }
+  why=$(whiptail --title "$T" --inputbox "Why? Your agents are told this." 10 66 "Planned maintenance" 3>&1 1>&2 2>&3) || return
+  whiptail --title "$T" --yesno "Turn off automatically at that time? Either way, a backup runs 10 minutes before." 9 66 && off=1
+  python3 -c "import json,sys;json.dump({'at':sys.argv[1],'why':sys.argv[2],'off':bool(int(sys.argv[3]))},open('/srv/agentos/downtime.json','w'))" "$(date -d "$when" '+%Y-%m-%d %H:%M')" "$why" "$off"
+  chmod 644 /srv/agentos/downtime.json; /usr/lib/agentos/downtime arm
+  msg "Planned for $(date -d "$when" '+%A %e %B, %H:%M'). Your agents will know from their next message."
+}
+
 status() {
   local model gpu net
   model=$(basename "$(cat /srv/models/current 2>/dev/null || echo 'none added yet')")
   gpu=$(nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader 2>/dev/null) || gpu="no NVIDIA card in use"
   net=$(cat /run/agentos/network 2>/dev/null || echo off)
-  msg "$(cat /etc/agentos-release)\n\nAgents' space: $(df -h --output=avail,size /srv | tail -1 | awk '{print $1" free of "$2}')\nMemory: $(free -h | awk '/Mem/{print $7" free of "$2}')\nGraphics: $gpu\nHotswap: $(systemctl is-active hotswap)\nModel: $(systemctl is-active llama), $model\nNetwork: $net"
+  local power; power=$(python3 -c "import json;d=json.load(open('/run/agentos/power.json'));print({'none':'no UPS found','mains':'on mains','battery':'ON BATTERY'}[d['state']]+(f\", {d['charge']}%\" if d['charge'] is not None else '')+(f\", about {d['minutes']} min\" if d['minutes'] else ''))" 2>/dev/null || echo "no UPS found")
+  msg "$(cat /etc/agentos-release)\n\nPower: $power\nBackups: $(backup_lines | head -3 | tr '\n' ' ')\nAgents' space: $(df -h --output=avail,size /srv | tail -1 | awk '{print $1" free of "$2}')\nMemory: $(free -h | awk '/Mem/{print $7" free of "$2}')\nGraphics: $gpu\nHotswap: $(systemctl is-active hotswap)\nModel: $(systemctl is-active llama), $model\nNetwork: $net"
 }
 
 while c=$(choose "What would you like to do?" 1 "See how everything is" 2 "Add a model from a drive" 3 "Connect a library drive" 4 "Turn the network on or off" \
-    5 "Open a command line" 6 "Restart" 7 "Turn off"); do
-  case $c in 1) status;; 2) add_model;; 3) add_library;; 4) network;; 5) clear; echo "Type exit to come back."; bash -l;; 6) systemctl reboot; exit;; 7) systemctl poweroff; exit;; esac
+    8 "Backups" 9 "Plan downtime" 5 "Open a command line" 6 "Restart" 7 "Turn off"); do
+  case $c in 1) status;; 2) add_model;; 3) add_library;; 4) network;; 8) backups;; 9) downtime;; 5) clear; echo "Type exit to come back."; bash -l;; 6) systemctl reboot; exit;; 7) systemctl poweroff; exit;; esac
 done
 clear; echo "Press Ctrl+Alt+F1 for the main screen."

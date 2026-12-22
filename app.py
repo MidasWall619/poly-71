@@ -718,6 +718,41 @@ def start_exam(only=None):
     threading.Thread(target=go, daemon=True).start()
 
 
+def system_state():
+    """What AgentOS knows about power, planned downtime, backups and restores. Empty elsewhere."""
+    def j(p):
+        try:
+            return json.loads(Path(p).read_text())
+        except (OSError, ValueError):
+            return None
+    out = {"power": j("/run/agentos/power.json"), "downtime": j("/srv/agentos/downtime.json"), "backups": j("/srv/agentos/backup/status.json")}
+    try:
+        f = Path("/srv/agentos/restored-from")  # agents are told for a week after a restore
+        out["restored"] = f.read_text().strip() if time.time() - f.stat().st_mtime < 7 * 86400 else ""
+    except OSError:
+        out["restored"] = ""
+    return out
+
+
+def system_line():
+    """Told to the agents with every message, so they know what's coming."""
+    s, bits = system_state(), []
+    p = s["power"] or {}
+    if p.get("state") == "battery":
+        left = f", {p['charge']}% left" if p.get("charge") is not None else ""
+        left += f", about {p['minutes']} minutes" if p.get("minutes") else ""
+        bits.append(f"Power is out and the computer is on battery{left}. A backup has started. Work in short, saved steps"
+                    + (", and expect a shutdown soon" if p.get("low") else "") + ".")
+    d = s["downtime"]
+    if d:
+        bits.append(f"Planned downtime: {d['at']} ({d.get('why', 'no reason given')})"
+                    + (", when the computer will turn off" if d.get("off") else "") + ".")
+    if s["restored"]:
+        bits.append(f"You were restored from a backup made at {s['restored']} UTC. Anything after that was lost, so check "
+                    "before relying on recent work.")
+    return " ".join(bits)
+
+
 def growth_state():
     per_agent = []
     for x in list_agents():
@@ -1684,7 +1719,8 @@ class Handler(BaseHTTPRequestHandler):
                     text = STUDY.format(text=text, name=source, answer=answer[:12000])
                 newest = with_notes(text, hits)
                 last = f" The last message in this project was {ago(time.time() - p['updated'])}." if p["messages"] else ""
-                newest = f"[It is {time.strftime('%A')}, {now()}.{last}]\n\n{newest}"
+                sysline = system_line()
+                newest = f"[It is {time.strftime('%A')}, {now()}.{last}{' ' + sysline if sysline else ''}]\n\n{newest}"
                 if diary:  # kept out of the system prompt so new entries don't force a full re-read
                     newest = f"Your recent journal entries (private to you):\n\n{diary}\n\n---\n\n{newest}"
                 msgs = [{"role": "system", "content": prompt}] + [{"role": m["role"], "content": m["content"]} for m in p["messages"]] + [
@@ -1759,7 +1795,8 @@ def state(aid, pid):
             "project": p, "memory": show(a.memory), "shared": show(a.memory if a.core else Agent("core").memory),
             "journal": {"count": len(a.journal.lines()), "last": diary[-1]["time"] if diary else "", "intact": intact},
             "core_files": names(CORE / "library"), "isolation": isolation(),
-            "model": model_state(config()), "guests": [g["name"] for g in guests(config())], "network": read(Path("/run/agentos/network")).strip()}
+            "model": model_state(config()), "guests": [g["name"] for g in guests(config())], "network": read(Path("/run/agentos/network")).strip(),
+            "system": system_state()}
 
 
 def import_v1():

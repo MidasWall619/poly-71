@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch for power events
+
+[Path]
+PathChanged=/run/agentos/power-event
+
+[Install]
+WantedBy=multi-user.target

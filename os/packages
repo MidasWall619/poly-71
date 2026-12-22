@@ -5,9 +5,9 @@ intel-microcode amd64-microcode
 linux-firmware-amd-graphics linux-firmware-intel-graphics linux-firmware-nvidia-graphics
 linux-firmware-amd-misc linux-firmware-intel-misc linux-firmware-realtek
 # drives and encryption
-cryptsetup-bin dmsetup openssl gdisk fdisk e2fsprogs dosfstools exfatprogs smartmontools
+cryptsetup-bin dmsetup openssl btrfs-progs rsync gdisk fdisk e2fsprogs dosfstools exfatprogs smartmontools
 # safety
-nftables apparmor sudo bubblewrap
+nftables apparmor sudo bubblewrap nut-server nut-client
 # network, off until you turn it on
 systemd-resolved systemd-timesyncd iproute2 ca-certificates rfkill
 # setup and maintenance screens

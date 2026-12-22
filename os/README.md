@@ -57,9 +57,36 @@ The drive's own system part is not encrypted, but it holds only the software eve
 
 **What it doesn't protect against:** someone with the computer and your passphrase or recovery key, or a determined attacker with long physical access to the running machine. Keep the computer somewhere only trusted people can reach.
 
+## Backups
+
+Every 15 minutes AgentOS takes an instant snapshot of your agents' space, then sends what changed to each backup drive that's plugged in. Each backup drive is encrypted, opens with your passphrase, and is unlocked only while it's being written.
+
+Set them up in the menu: **Backups → Add a backup drive**. Unplug every drive you don't mean to erase first. There are two kinds:
+
+- **Bootable copy**, for the external M.2. It holds the whole system as well as your agents. If this computer is lost, plug it into another one and start from it: after your passphrase, it restores your agents from its newest backup and tells you, and them, how old that is.
+- **History**, for the external and internal hard drives. It keeps every backup for a day, then one an hour for a week, one a day for 90 days, and one a month after that.
+
+**Memories, journals and training examples only ever grow.** Before every backup AgentOS checks that. If one shrank or changed, it warns you, and stops thinning out old backups until you've looked: **Backups → Clear a memory warning**.
+
+**Backups → Go back to an earlier backup** lists every backup on this drive and on connected backup drives. Choose one and the computer restarts as it was then. What you had is set aside, not deleted, so this can be undone.
+
+The first backup to a drive copies everything, models included, so it takes a while. After that, only changes are sent.
+
+Keep one backup drive in another building, and swap it every week or two. A drive that's always plugged in can burn with the computer.
+
+## Power
+
+Plug the UPS's USB cable into this computer. AgentOS reads it every minute (most UPSes work, through Network UPS Tools).
+
+- **Power out:** a backup starts at once, and your agents are told with every message how much battery is left.
+- **Battery low** (30%, or 5 minutes left): AgentOS shuts down cleanly.
+- **Power back:** everything carries on.
+
+**Plan downtime** in the menu tells your agents ahead of time. A backup runs 10 minutes before, and if you choose, the computer turns itself off at that time.
+
 ## Things that don't work yet
 
-- **Updates.** Writing a new image to the drive erases your agents. Until there's an update path, set up once and keep that drive. Backups are next on the list.
-- **Backups and power (UPS) monitoring.** Planned, not built.
+- **Updates.** Writing a new image erases the drive. A bootable copy then restores your agents, but a proper update path is next.
 - **Wi-Fi.** Deliberately left out.
-- Tested in a virtual computer only, with Secure Boot on. It hasn't run on real hardware or with a real NVIDIA card yet.
+- Tested in a virtual computer only: setup, backups to two drives, catching a damaged memory, going back to an earlier backup, and starting a new computer from the bootable copy. **Not yet tested with a real UPS,** real hard drives or a real NVIDIA card.
+- **Drives set up before backups existed** can't take snapshots. Set the drive up again, or let a bootable copy restore onto a new one.

@@ -1,0 +1,13 @@
+#!/bin/sh
+# downtime arm: sets timers for a planned downtime saved in /srv/agentos/downtime.json
+#   (a backup 10 minutes before, and turning off at the time if asked). Run at every start.
+f=/srv/agentos/downtime.json
+systemctl stop agentos-downtime-backup.timer agentos-downtime-off.timer 2>/dev/null
+[ -f "$f" ] || exit 0
+at=$(python3 -c "import json;print(json.load(open('$f'))['at'])") || exit 0
+off=$(python3 -c "import json;print(int(json.load(open('$f')).get('off', False)))")
+t=$(date -d "$at" +%s 2>/dev/null) || exit 0
+[ "$t" -gt "$(date +%s)" ] || { rm -f "$f"; exit 0; }
+systemd-run --quiet --unit=agentos-downtime-backup --on-calendar="@$((t - 600))" systemctl start agentos-backup.service
+[ "$off" = 1 ] && systemd-run --quiet --unit=agentos-downtime-off --on-calendar="@$t" /bin/sh -c 'rm -f /srv/agentos/downtime.json; systemctl poweroff'
+exit 0

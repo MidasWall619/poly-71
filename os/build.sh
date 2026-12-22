@@ -64,7 +64,8 @@ ROOT_ID=$(cat /proc/sys/kernel/random/uuid)
 printf 'UUID=%s / ext4 defaults,noatime 0 1\n' "$ROOT_ID" >"$R/etc/fstab"
 in_root unshare -n nft -c -f /etc/nftables.conf && in_root unshare -n nft -c -f /usr/lib/agentos/online.nft || { echo "The firewall rules have a mistake."; exit 1; }
 in_root python3 -m py_compile /usr/lib/agentos/window /opt/hotswap/app.py /opt/hotswap/library.py && find "${R:?}/opt/hotswap" "${R:?}/usr/lib/agentos" -name __pycache__ -prune -exec rm -r {} +
-in_root systemctl -q enable agentos-unlock hotswap llama agentos-screen nftables
+in_root systemctl -q enable agentos-unlock hotswap llama agentos-screen nftables agentos-backup.timer agentos-power.path agentos-power.timer nut-server nut-monitor
+chroot "$R" chown root:nut /etc/nut/upsd.users /etc/nut/upsmon.conf; chmod 640 "$R/etc/nut/upsd.users" "$R/etc/nut/upsmon.conf"
 in_root systemctl -q disable systemd-timesyncd.service || true
 in_root systemctl -q disable systemd-networkd.service systemd-resolved.service apt-daily.timer apt-daily-upgrade.timer || true
 in_root systemctl -q mask getty@tty1 sleep.target suspend.target hibernate.target hybrid-sleep.target systemd-networkd-wait-online

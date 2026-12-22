@@ -117,16 +117,41 @@ else
       printf %s "${P^^}" | cryptsetup open --key-file - "$BOX" agents >/dev/null 2>&1 || msg "That didn't unlock it. Check the keyboard layout and Caps Lock."
   done
 fi
-blkid /dev/mapper/agents >/dev/null || mkfs.ext4 -q -L agentos-agents /dev/mapper/agents || die "Couldn't prepare the new space."
-fsck.ext4 -p /dev/mapper/agents >/dev/null 2>&1; [ $? -lt 4 ] || die "Your agents' space needs repair. Don't use this drive until it has been copied."
-mount -o noatime /dev/mapper/agents /srv || die "Couldn't open your agents' space."
-install -d -m 700 -o agents -g agents /srv/hotswap /srv/agents-home; install -d -m 755 -o agents -g agents /srv/models; install -d -m 755 /srv/agentos
+# btrfs, so backups can take an instant snapshot instead of copying files while they change.
+# @data is mounted at /srv; @snaps holds snapshots. On a bootable backup copy there is no @data
+# the first time, so it's made from the newest backup: the copy restores itself.
+blkid /dev/mapper/agents >/dev/null || mkfs.btrfs -q -L agentos-agents /dev/mapper/agents || die "Couldn't prepare the new space."
+TOP=/run/agentos/top; mkdir -p "$TOP"
+case $(blkid -o value -s TYPE /dev/mapper/agents) in
+  btrfs)
+    mount -o noatime,compress=zstd:1,subvolid=5 /dev/mapper/agents "$TOP" || die "Couldn't open your agents' space."
+    mkdir -p "$TOP/@snaps"
+    if [ ! -d "$TOP/@data" ]; then
+      NEWEST=$(find "$TOP/@snaps" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | tail -1)
+      if [ -n "$NEWEST" ]; then
+        btrfs subvolume snapshot "$TOP/@snaps/$NEWEST" "$TOP/@data" >/dev/null || die "Couldn't restore from the backup."
+        mkdir -p "$TOP/@data/agentos"; echo "$NEWEST" >"$TOP/@data/agentos/restored-from"
+        W=""; [ -f "$TOP/@data/agentos/backup/hold" ] && W="\n\nCareful: when this backup was made, a memory had changed when it should only grow. If something looks wrong, open the menu and choose Backups, then Go back to an earlier backup."
+        msg "This is a backup copy. Your agents have been restored from the backup made at $NEWEST (UTC).\n\nAnything after that time isn't here. Backups from this copy are off until you choose them again.$W"
+        rm -f "$TOP/@data/agentos/backup/targets" "$TOP/@data/agentos/backup/status.json"
+      else
+        btrfs subvolume create "$TOP/@data" >/dev/null || die "Couldn't prepare the new space."
+      fi
+    fi
+    mount -o noatime,compress=zstd:1,subvol=@data /dev/mapper/agents /srv || die "Couldn't open your agents' space." ;;
+  *)  # drives set up before backups existed
+    fsck.ext4 -p /dev/mapper/agents >/dev/null 2>&1; [ $? -lt 4 ] || die "Your agents' space needs repair. Don't use this drive until it has been copied."
+    mount -o noatime /dev/mapper/agents /srv || die "Couldn't open your agents' space." ;;
+esac
+install -d -m 700 -o agents -g agents /srv/hotswap /srv/agents-home; install -d -m 755 -o agents -g agents /srv/models; install -d -m 755 /srv/agentos /srv/agentos/backup
 [ -f /srv/agentos/ready ] || finish_setup
 # The owner's login is kept in the encrypted space, and only lent to the system while it runs.
 install -m 640 -g shadow /etc/shadow /run/agentos-shadow
 sed -i "s|^owner:[^:]*:|owner:$(cat /srv/agentos/owner):|" /run/agentos-shadow && mount --bind /run/agentos-shadow /etc/shadow
 unset P PASS RECOVERY
 /usr/lib/agentos/network off   # every start is offline
+sed -i "s/@NUTPW@/$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)/" /etc/nut/upsd.users /etc/nut/upsmon.conf 2>/dev/null
+/usr/lib/agentos/downtime arm
 [ -f /srv/agentos/libraries ] && while read -r id name; do
   [ -b "/dev/disk/by-uuid/$id" ] && mkdir -p "/media/$name" && mount -o "$(/usr/lib/agentos/mount-options "$id")" "/dev/disk/by-uuid/$id" "/media/$name"
 done </srv/agentos/libraries

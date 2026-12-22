@@ -1,0 +1,6 @@
+[Unit]
+Description=Read the UPS
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/agentos/power

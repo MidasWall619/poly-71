@@ -1,0 +1,3 @@
+#!/bin/sh
+# Run by the UPS monitor (as the "nut" user) on every power event. Hands it to agentos-power.service.
+printf '%s %s\n' "$(date +%s)" "${NOTIFYTYPE:-UNKNOWN}" >/run/agentos/power-event

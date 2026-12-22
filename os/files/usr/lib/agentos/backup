@@ -1,0 +1,120 @@
+#!/bin/bash
+# Every 15 minutes: take an instant snapshot of the agents' space, check that memories and journals
+# only grew, then send the changes to each backup drive that is plugged in. Each drive is unlocked only
+# while it's being written. Run by agentos-backup.timer, or by hand: /usr/lib/agentos/backup
+set -uo pipefail
+export LC_ALL=C.UTF-8
+TOP=/run/agentos/top SNAPS=/run/agentos/top/@snaps STATE=/srv/agentos/backup
+STATUS=$STATE/status.json KEY=$STATE/key
+mkdir -p /run/agentos "$STATE"
+exec 9>/run/agentos/backup.lock
+flock -n 9 || { echo "A backup is already running."; exit 0; }
+log() { echo "$*"; logger -t agentos-backup "$*"; }
+status() {  # target, ok|error|missing, message
+  python3 - "$STATUS" "$@" <<'PY'
+import json, sys, time, os
+f, t, state, note = sys.argv[1:5]
+try: d = json.load(open(f))
+except Exception: d = {}
+now = time.strftime("%Y-%m-%d %H:%M %z")
+e = d.setdefault(t, {})
+e.update(state=state, note=note, checked=now)
+if state == "ok": e["last_ok"] = now
+tmp = f + ".tmp"; json.dump(d, open(tmp, "w"), indent=1); os.replace(tmp, f)
+PY
+}
+mountpoint -q "$TOP" && [ "$(findmnt -no FSTYPE /srv)" = btrfs ] || { log "The agents' space isn't open, or was set up before backups existed."; status local error "The agents' space can't be snapshotted. It was set up before backups existed."; exit 1; }
+
+# 1. An instant, read-only snapshot. Like a power cut at this moment, which Hotswap is built to survive.
+NOW=$(date -u +%Y%m%dT%H%M%SZ)
+PREV=$(find "$SNAPS" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | tail -1)
+btrfs subvolume snapshot -r "$TOP/@data" "$SNAPS/$NOW" >/dev/null || { status local error "Couldn't take a snapshot."; exit 1; }
+sync -f "$SNAPS/$NOW"
+
+# 2. Memories, journals and examples may only grow. If one shrank or changed, keep every old backup.
+if [ -n "$PREV" ]; then
+  bad=$(cd "$SNAPS/$PREV" && find hotswap -type f \( -name 'memory.log' -o -name 'journal.log' -o -name 'examples.log' \) 2>/dev/null | while read -r f; do
+    old=$(stat -c %s "$SNAPS/$PREV/$f"); new=$(stat -c %s "$SNAPS/$NOW/$f" 2>/dev/null || echo -1)
+    if [ "$new" -lt "$old" ] || ! cmp -s -n "$old" "$SNAPS/$PREV/$f" "$SNAPS/$NOW/$f"; then echo "$f"; fi
+  done)
+  if [ -n "$bad" ]; then
+    echo "$bad" >"$STATE/hold"
+    log "Memory changed unexpectedly: $bad. Old backups will be kept."
+    status integrity error "These only ever grow, but changed: $(echo "$bad" | tr '\n' ' '). No old backup will be removed until you check. Clear this in the menu."
+  fi
+fi
+
+keep() {  # which of these snapshot names to keep: everything for a day, then hourly for a week, daily for 90 days, monthly after
+  python3 - "$@" <<'PY'
+import sys, datetime as dt
+names = sorted(sys.argv[1:]); now = dt.datetime.now(dt.timezone.utc); seen = set(); keep = set(names[-1:])
+for n in reversed(names):
+    try: t = dt.datetime.strptime(n, "%Y%m%dT%H%M%SZ").replace(tzinfo=dt.timezone.utc)
+    except ValueError: keep.add(n); continue
+    age = now - t
+    bucket = ("all", n) if age < dt.timedelta(days=1) else ("h", t.strftime("%Y%m%d%H")) if age < dt.timedelta(days=7) \
+        else ("d", t.strftime("%Y%m%d")) if age < dt.timedelta(days=90) else ("m", t.strftime("%Y%m"))
+    if bucket not in seen: seen.add(bucket); keep.add(n)
+print("\n".join(sorted(keep)))
+PY
+}
+
+system_copy() {  # a bootable copy also gets this computer's system, once a day
+  local dev=$1 esp=$2 sys=$3 m=/run/agentos/copy-sys e=/run/agentos/copy-esp v=/run/agentos/rootview own_esp
+  [ -f "$m.stamp-$dev" ] && [ $(( $(date +%s) - $(stat -c %Y "$m.stamp-$dev") )) -lt 86400 ] && return 0
+  mkdir -p "$m" "$e" "$v"
+  mount "$sys" "$m" || return 1
+  mount --bind / "$v"   # the system as stored, without anything mounted on top of it (such as the owner's password)
+  rsync -aHAX --delete --one-file-system --exclude='/srv/*' --exclude='/media/*' --exclude='/tmp/*' --exclude='/var/tmp/*' "$v/" "$m/"
+  local rc=$?; umount "$v"
+  sed -i "s/^UUID=[^ ]* \/ /UUID=$(blkid -o value -s UUID "$sys") \/ /" "$m/etc/fstab"
+  umount "$m"
+  own_esp=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)"); own_esp=/dev/$own_esp; case $own_esp in *[0-9]) own_esp=${own_esp}p1;; *) own_esp=${own_esp}1;; esac
+  mount -o ro "$own_esp" "$v" && mount "$esp" "$e" && cp -r "$v/EFI" "$e/" && sed -i "s/[0-9a-f-]\{36\}/$(blkid -o value -s UUID "$sys")/g" "$e/EFI/ubuntu/grub.cfg"
+  local rc2=$?; sync; umount "$e" 2>/dev/null; umount "$v" 2>/dev/null
+  [ $rc -eq 0 ] && [ $rc2 -eq 0 ] && touch "$m.stamp-$dev"
+}
+
+# 3. Each plugged-in backup drive
+[ -f "$STATE/targets" ] || { log "No backup drives are set up yet."; exit 0; }
+while read -r uuid role name; do
+  [ -n "$uuid" ] || continue
+  dev=/dev/disk/by-uuid/$uuid
+  [ -b "$dev" ] || { status "$name" missing "Not connected."; continue; }
+  map=backup-${uuid:0:8} mnt=/run/agentos/backup-$name
+  cryptsetup open --key-file "$KEY" "$dev" "$map" 2>/dev/null || { status "$name" error "Couldn't unlock it."; continue; }
+  mkdir -p "$mnt"
+  if ! mount -o noatime,compress=zstd:3 "/dev/mapper/$map" "$mnt"; then cryptsetup close "$map"; status "$name" error "Couldn't open it."; continue; fi
+  mkdir -p "$mnt/@snaps"
+  parent=""
+  for s in $(find "$SNAPS" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r); do
+    [ "$s" != "$NOW" ] && [ -d "$mnt/@snaps/$s" ] && { parent=$s; break; }
+  done
+  log "Sending $NOW to $name${parent:+ (changes since $parent)}"
+  if btrfs send -q ${parent:+-p "$SNAPS/$parent"} "$SNAPS/$NOW" | btrfs receive -q "$mnt/@snaps"; then
+    echo "$NOW" >"$STATE/$uuid.last"
+    note="Up to date."
+    if [ "$role" = bootable ]; then
+      disk=/dev/$(lsblk -dno PKNAME "$(readlink -f "$dev")")
+      p() { case $disk in *[0-9]) echo "${disk}p$1";; *) echo "$disk$1";; esac; }
+      system_copy "$uuid" "$(p 1)" "$(p 2)" || note="Up to date, but copying the system part failed, so it may not start on its own."
+    fi
+    if [ ! -f "$STATE/hold" ]; then
+      mapfile -t all < <(find "$mnt/@snaps" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+      for s in $(comm -23 <(printf '%s\n' "${all[@]}") <(keep "${all[@]}")); do btrfs subvolume delete -c "$mnt/@snaps/$s" >/dev/null; done
+    fi
+    free=$(df --output=pcent "$mnt" | tail -1 | tr -dc 0-9)
+    [ "$free" -gt 90 ] && note="$note It's over 90% full."
+    status "$name" ok "$note"
+  else
+    btrfs subvolume delete "$mnt/@snaps/$NOW" >/dev/null 2>&1
+    status "$name" error "Sending the backup failed. The previous backup on it is untouched."
+  fi
+  sync; umount "$mnt"; cryptsetup close "$map"
+done <"$STATE/targets"
+
+# 4. Locally, keep the last eight snapshots plus each drive's newest, so the next send stays small
+mapfile -t mine < <(find "$SNAPS" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+need=$( (printf '%s\n' "${mine[@]}" | tail -8; cat "$STATE"/*.last 2>/dev/null) | sort -u)
+for s in "${mine[@]}"; do grep -qx "$s" <<<"$need" || btrfs subvolume delete "$SNAPS/$s" >/dev/null; done
+status local ok "Snapshot $NOW taken."
