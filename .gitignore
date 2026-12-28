@@ -1,0 +1,18 @@
+*.kkbooks
+.DS_Store
+Books
+books-local
+dist
+dist-web
+ios/App/App/public
+ios/App/Pods
+node_modules
+release
+scratch
+test/out
+
+# The owner's tube synthesizer design (netlists, models, memory images) stays out of the repository.
+# The synth tests read it from test/synth (a link or folder kept only on this machine) or from $SYNTH.
+/test/synth
+# The data batches for it (part data, pin tables, geometry, wiring) stay out too: read from test/synth-data or $SYNTH_DATA.
+/test/synth-data

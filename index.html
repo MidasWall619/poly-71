@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FurForm</title>
+<meta name="claude:search" content="FurForm is a 3D modelling app. A person drags shapes onto a rug, resizes them with handles, sketches on faces, rounds edges, hollows parts, and exports STL, STEP and DXF drawings. It has a furry theme: a black cat with green eyes, a fluffy rug with ears, parts that grow 3D fur, a mascot, and a fursona maker that turns a character into a figure and a con badge. It includes a library of free fursuit parts. Also known as a CAD program or 3D design tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="stylesheet" href="/src/app/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="bar"></header>
+  <nav id="shelf" aria-label="Shapes"></nav>
+  <main id="stage"><canvas id="view" aria-label="3D workspace"></canvas><div id="hud"></div>
+    <div id="viewtools"></div><aside id="panel" aria-label="Details"></aside><div id="perk" aria-hidden="true"><i></i><i></i></div>
+    <div id="dock"><div id="opts" role="group" aria-label="Tool settings"></div><div id="ctx" role="toolbar" aria-label="Actions for the selection"></div><div id="cmd"><div id="sug" role="listbox"></div><form><label for="line">Command</label><input id="line" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type to do anything: box 40 20 10"></form></div></div>
+    <div id="load" role="status"><p>Fluffing up the geometry engine</p><div><i></i></div></div>
+  </main>
+  <div id="pal"><button type="button" aria-label="Boop"></button><div id="toast" role="status" aria-live="polite"></div></div>
+</div>
+<script type="module" src="/src/app/main.ts"></script>
+</body>
+</html>

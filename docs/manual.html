@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FurForm 2.2.0 Operation Manual</title>
+<style>
+@font-face { font-family: Fredoka; font-weight: 500; src: url(file:///home/claude/cub/node_modules/@fontsource/fredoka/files/fredoka-latin-500-normal.woff2); }
+@font-face { font-family: Fredoka; font-weight: 600; src: url(file:///home/claude/cub/node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff2); }
+@font-face { font-family: Fredoka; font-weight: 700; src: url(file:///home/claude/cub/node_modules/@fontsource/fredoka/files/fredoka-latin-700-normal.woff2); }
+@page { size: A4; margin: 20mm 18mm 20mm 20mm; }
+:root { --ink: #1f2a24; --soft: #5b6b62; --green: #2f7d4a; --wash: #eef5ef; --rule: #cfdcd2; --pink: #e889a8; }
+* { box-sizing: border-box; }
+html { font-family: 'Fira Sans', sans-serif; font-size: 10.4pt; line-height: 1.5; color: var(--ink); }
+body { margin: 0; }
+h1, h2, h3, h4 { font-family: Fredoka, sans-serif; color: var(--ink); line-height: 1.2; break-after: avoid; }
+h1 { font-size: 24pt; font-weight: 700; margin: 0 0 4mm; padding-top: 2mm; }
+h1 .no { color: var(--green); margin-right: 3mm; }
+h2 { font-size: 14.5pt; font-weight: 600; margin: 7mm 0 2mm; }
+h3 { font-size: 11.5pt; font-weight: 600; margin: 5mm 0 1.5mm; }
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+li { margin: 0 0 1.2mm; }
+.chapter { break-before: page; }
+.lead { font-size: 11.2pt; color: var(--soft); margin-bottom: 5mm; max-width: 155mm; }
+b, strong { font-weight: 600; }
+.ui { font-weight: 600; }
+code, .cmd { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.8pt; background: var(--wash); padding: 0.2mm 1.2mm; border-radius: 1mm; white-space: nowrap; }
+kbd { font-family: 'Fira Sans', sans-serif; font-size: 8.6pt; border: 0.3mm solid var(--rule); border-bottom-width: 0.6mm; border-radius: 1mm; padding: 0 1.2mm; background: #fff; }
+figure { margin: 3mm 0 5mm; break-inside: avoid; }
+figure img { display: block; max-width: 100%; max-height: 92mm; width: auto; border: 0.3mm solid var(--rule); border-radius: 2mm; }
+.two figure img { max-height: 70mm; }
+figure.half img { max-height: 62mm; }
+figcaption { font-size: 8.8pt; color: var(--soft); margin-top: 1.5mm; }
+.note { border-left: 1mm solid var(--green); background: var(--wash); padding: 2.5mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; border-radius: 0 1.5mm 1.5mm 0; }
+.note.warn { border-left-color: #c2563b; background: #fbefea; }
+.note p:last-child, .note ul:last-child { margin-bottom: 0; }
+.note b:first-child { font-family: Fredoka, sans-serif; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; margin: 2mm 0 5mm; font-size: 9.3pt; break-inside: auto; }
+th, td { text-align: left; vertical-align: top; padding: 1.4mm 2.2mm; border-bottom: 0.25mm solid var(--rule); }
+th { font-family: Fredoka, sans-serif; font-weight: 600; background: var(--wash); }
+tr { break-inside: avoid; }
+td:first-child { white-space: nowrap; }
+table.wrap td:first-child { white-space: normal; width: 45%; }
+.steps { counter-reset: s; list-style: none; padding-left: 0; }
+.steps > li { counter-increment: s; position: relative; padding-left: 8mm; }
+.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0.2mm; width: 5mm; height: 5mm; border-radius: 50%; background: var(--green); color: #fff; font: 600 8pt/5mm Fredoka, sans-serif; text-align: center; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+/* cover */
+.cover { height: 257mm; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+.cover .top { padding-top: 22mm; }
+.cover .brand { font: 700 44pt/1 Fredoka, sans-serif; letter-spacing: -0.5pt; }
+.cover .brand span { color: var(--green); }
+.cover .what { font: 500 18pt/1.25 Fredoka, sans-serif; margin-top: 5mm; color: var(--soft); }
+.cover .ver { margin-top: 8mm; font-size: 11pt; }
+.cover img { width: 100%; border-radius: 3mm; border: 0.3mm solid var(--rule); }
+.cover .foot { font-size: 9pt; color: var(--soft); }
+/* contents */
+.toc { columns: 2; column-gap: 10mm; font-size: 10.2pt; }
+.toc a { color: var(--ink); text-decoration: none; display: flex; justify-content: space-between; break-inside: avoid; padding: 0.8mm 0; border-bottom: 0.2mm dotted var(--rule); }
+.toc .n { color: var(--green); font-family: Fredoka, sans-serif; font-weight: 600; margin-right: 2.5mm; }
+.toc .sub { font-size: 9pt; color: var(--soft); padding: 0.3mm 0 1.5mm 6mm; border: 0; display: block; }
+</style>
+</head>
+<body>
+
+<!-- ===================== COVER ===================== -->
+<section class="cover">
+  <div class="top">
+    <div class="brand">Fur<span>Form</span></div>
+    <div class="what">Operation manual</div>
+    <div class="ver">Version 2.2.0 &middot; December 2026 &middot; Mac, Windows, Linux, iPhone, iPad and Android</div>
+  </div>
+  <img src="manual-img/t3d-all.jpg" alt="">
+  <div class="foot">A furry solid modeller: drag shapes onto the rug, push and round them, type exact commands. With a maker’s library of ready-made parts and machines, camera mounts, sewing patterns, embroidery, photo scanning and a whole tube-circuit workshop. Everything runs on your own device.</div>
+</section>
+
+<!-- ===================== CONTENTS ===================== -->
+<section>
+<h1>Contents</h1>
+<div class="toc">
+<a href="#start"><span><span class="n">1</span>Getting started</span></a>
+<span class="sub">Installing &middot; the screen &middot; moving around &middot; files</span>
+<a href="#parts"><span><span class="n">2</span>Making parts</span></a>
+<span class="sub">Shapes &middot; changes &middot; holes and groups &middot; measuring</span>
+<a href="#sketch"><span><span class="n">3</span>Sketching</span></a>
+<span class="sub">Drawing tools &middot; rules and sizes &middot; tracing a picture</span>
+<a href="#form"><span><span class="n">4</span>Shapes from sketches</span></a>
+<span class="sub">Extrude &middot; revolve &middot; loft &middot; sweep &middot; text</span>
+<a href="#history"><span><span class="n">5</span>History and editing early steps</span></a>
+<span class="sub">Timeline &middot; rolling back &middot; Pick again</span>
+<a href="#assembly"><span><span class="n">6</span>Assemblies and motion</span></a>
+<span class="sub">Joints &middot; contact &middot; clash check &middot; motion studies</span>
+<a href="#docs"><span><span class="n">7</span>Sections, drawings and exports</span></a>
+<a href="#mesh"><span><span class="n">8</span>Meshes and imported files</span></a>
+<a href="#scan"><span><span class="n">9</span>Photos to 3D</span></a>
+<a href="#fursuit"><span><span class="n">10</span>Fursuit making</span></a>
+<span class="sub">Fursona &middot; fluff &middot; fursuit bits &middot; library</span>
+<a href="#sewing"><span><span class="n">11</span>Sewing patterns</span></a>
+<span class="sub">Body form &middot; Pattern window &middot; pattern library</span>
+<a href="#emb"><span><span class="n">12</span>Embroidery</span></a>
+<span class="sub">Stitches &middot; lettering &middot; pictures &middot; machines &middot; Game Boy</span>
+<a href="#maker"><span><span class="n">13</span>Maker bits</span></a>
+<a href="#circuit"><span><span class="n">14</span>The Circuit section</span></a>
+<span class="sub">Schematic &middot; importing a design &middot; part data &middot; simulating &middot; big circuits &middot; Workbench &middot; Tools</span>
+<a href="#tubes"><span><span class="n">15</span>Tube Lab, Coils and Books</span></a>
+<a href="#commands"><span><span class="n">16</span>Command reference</span></a>
+<a href="#limits"><span><span class="n">17</span>Troubleshooting and limits</span></a>
+<a href="#credits"><span><span class="n">18</span>Credits and licences</span></a>
+</div>
+<div class="note" style="margin-top:8mm"><b>How to read this manual.</b> Names in <span class="ui">bold</span> are buttons and windows as the app shows them. <code>Commands</code> can be typed into the command bar at the bottom of the screen: start typing any letter and it opens. Keyboard shortcuts show the Windows and Linux key; on a Mac, <kbd>Ctrl</kbd> is <kbd>⌘</kbd>.</div>
+</section>
+
+<!-- ===================== 1 GETTING STARTED ===================== -->
+<section class="chapter" id="start">
+<h1><span class="no">1</span>Getting started</h1>
+<p class="lead">FurForm runs on your own computer, phone or tablet. Nothing you make, scan or load leaves the device unless you save it somewhere yourself.</p>
+
+<h2>Installing</h2>
+<table>
+<tr><th>Where</th><th>What to do</th></tr>
+<tr><td>Windows</td><td>Unzip <b>FurForm-2.2.0-win-x64.zip</b>. Open the <b>FurForm</b> folder and run <b>FurForm.exe</b>. Keep the <b>Books</b> folder beside it.</td></tr>
+<tr><td>Linux</td><td>Unzip <b>FurForm-2.2.0-linux-x64.zip</b> and run <b>FurForm.sh</b> in the FurForm folder. If Linux says the sandbox helper isn't set up, the script's first lines show the one command that fixes it.</td></tr>
+<tr><td>Mac (Apple silicon)</td><td>Unzip <b>FurForm-2.2.0-mac-arm64.zip</b> and double-click <b>FurForm.app</b>. The first time, macOS says it can't verify the app (it isn't notarised by Apple): press Done, open <b>System Settings &rarr; Privacy &amp; Security</b>, and press <b>Open Anyway</b>. You only do this once.</td></tr>
+<tr><td>iPhone and iPad</td><td>Needs a Mac with Xcode and iOS or iPadOS 17 or newer. Open <b>ios/App/App.xcodeproj</b> from the iOS project zip, choose your Apple ID as the Team under Signing &amp; Capabilities, plug in the device and press Run. <b>To sideload instead</b> (Sideloadly, AltStore): unzip the whole iOS project zip and double-click <b>ios/make-ipa.command</b> on the Mac; it builds <b>FurForm-2.2.0.ipa</b> beside it, unsigned, for the sideloading app to sign with your Apple ID. With a free Apple ID the app must be installed again every 7 days.</td></tr>
+<tr><td>Android</td><td>Needs Android Studio on a Mac, Windows or Linux computer, and Android 7.0 or newer on the device. Open the <b>android</b> folder from the Android Studio project zip, then press Run with the phone plugged in and USB debugging on, or use <b>Build &rarr; Build APK(s)</b> and install <b>app-debug.apk</b> on the phone.</td></tr>
+<tr><td>A web browser</td><td>The hosted FurForm runs in Chrome, Edge, Firefox or Safari, including on an iPad.</td></tr>
+</table>
+
+<h2>The screen</h2>
+<figure><img src="manual-img/b1.jpg" alt="" style="max-height:74mm"><figcaption>The 3D Design section: the shelf (left), the top bar, the history timeline (top left of the view), the cutting mat on its rug, the details panel (right), the action bar and the command bar (bottom).</figcaption></figure>
+<ul>
+<li><b>Top bar.</b> <span class="ui">3D Design</span> and <span class="ui">Circuit</span> switch between the two sections. Then the design's name, <span class="ui">File</span> (open, save, export and settings), Undo and Redo, and the tools: <span class="ui">Sketch</span>, <span class="ui">Trace</span>, <span class="ui">Scan</span>, <span class="ui">Ruler</span>, <span class="ui">Measure</span>, <span class="ui">Section</span>, <span class="ui">Tubes</span>, <span class="ui">Books</span>, <span class="ui">Coils</span>, <span class="ui">Fursona</span>, <span class="ui">Drawing</span>, <span class="ui">Library</span>, <span class="ui">Export STL</span> and <span class="ui">Help</span>.</li>
+<li><b>Shelf.</b> Shapes to drag onto the mat, in four groups: Critter bits, Shapes, Fursuit bits and Maker bits. <span class="ui">Solid</span> and <span class="ui">Hole</span> at the top choose whether a new shape adds or cuts.</li>
+<li><b>History.</b> Every part and change in the order it was made. See chapter 5.</li>
+<li><b>Details panel.</b> The picked part's name, Solid or Hole, colour, fluff, sizes, place, turn and its list of <b>Steps</b> (the changes made to it).</li>
+<li><b>Action bar.</b> What you can do with what's picked: Round, Hollow, Rows, Ring, Flip, Cut in two, Pattern, Embroider, Duplicate, Drop, Delete and more.</li>
+<li><b>Command bar.</b> Type to do anything, for example <code>box 40 20 10</code>. See chapter 16 for every command.</li>
+<li><b>The critter.</b> A black cat with green eyes lives in the corner. Click it to boop it; <span class="ui">Fursona</span> opens the studio, where you can make a critter of your own.</li>
+</ul>
+
+<h2>Moving around</h2>
+<table>
+<tr><th>Do this</th><th>To</th></tr>
+<tr><td>Drag the empty ground, or right-drag anywhere</td><td>Look around (orbit), as in TinkerCAD. The view swings round whatever is in the middle of the screen</td></tr>
+<tr><td>Middle-drag, or <kbd>Shift</kbd> with right-drag</td><td>Slide the view (pan)</td></tr>
+<tr><td>Scroll or pinch</td><td>Zoom to the pointer</td></tr>
+<tr><td>Shift-drag empty space</td><td>Select everything in a box</td></tr>
+<tr><td>Click a part, then click it again</td><td>Pick it, then pick one face or edge of it</td></tr>
+<tr><td>Arrow keys</td><td>Nudge by one snap step. With <kbd>Ctrl</kbd>, up and down lift</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate, and repeat the last move</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></td><td>Group / ungroup</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> (<kbd>⇧⌘Z</kbd> on a Mac)</td><td>Undo / redo</td></tr>
+<tr><td>Any letter</td><td>Start typing a command</td></tr>
+</table>
+<p>The cube in the top right corner turns the view to Top, Front and the other sides; the button under it fits everything in view (<code>fit</code>).</p>
+<p><b>Resizing a part.</b> Every picked part has white square handles, as in TinkerCAD: one at each bottom corner, one on top, and on a plain shape a handle in the middle of each bottom edge too. A plain shape (box, cylinder, ear, paw and the rest) stretches the way you pull; hold <kbd>Shift</kbd> on any handle to keep its proportions in all three directions, and <kbd>Alt</kbd> to resize from the middle instead of the far corner. A part with no width and depth of its own to stretch (a gear, a screw, a bearing, a camera mount, a fursuit piece, a sweep) always grows and shrinks evenly from its corners; its top handle changes its own height where it has one, and scales it evenly where it doesn't (or with <kbd>Shift</kbd>). While you drag, the label shows the new size and, for even scaling, the percentage. An evenly scaled part keeps its own sizes in the details panel, which then shows an <b>Overall scale</b> box and a note; a screw, bearing, mount or other catalogue part scaled this way is no longer the standard size it names, and the note says so.</p>
+<p><b>Several parts at once.</b> Pick more than one and the handles go round all of them: drag a corner or the top to resize them all evenly together, spacing included, and use the three arrows to turn them together round the middle of the group. If they were sitting on the plate, they land back on it.</p>
+<p><b>Turning a part.</b> A picked part shows three curved arrows, as in TinkerCAD: one off its nearest bottom corner turns it round Z, and one arching over each near side turns it round X or Y. Drag an arrow round: while you drag, a protractor of two rings shows the turn. On the inner ring, ticked every 15°, it snaps to 15°. Move the pointer out onto the outer ring, ticked every degree, and it turns by single degrees; the ring you're using is drawn bold and the other fades. <kbd>Shift</kbd> turns by single degrees anywhere. A part sitting on the plate stays sitting on it however it's turned, and so does one turned with <code>turn</code> or the panel's Turn boxes. To have it float, lift it with its lift handle or type its height; a lifted part stays where you put it. Where a handle and an arrow cross on screen, the handle is the one you grab.</p>
+<p><b>A SpaceMouse.</b> 3Dconnexion's SpaceMouse (and other six-axis controllers that use the same USB reports) works in the desktop app and in Chrome or Edge: <span class="ui">File</span> &rarr; <span class="ui">SpaceMouse</span> &rarr; <span class="ui">Connect a SpaceMouse</span>, once; after that it's picked up whenever it's plugged in. Push the cap the way you want the design to go: slide and lift to pan, push and pull to zoom, tilt to swing the view over the top, twist to spin it round. The plate always stays level. The left button fits the view; the right button switches to moving the picked part (slide and push to move it across the plate, lift to raise it, twist to turn it, one undo step each time you let go). The same window sets the speed, one motion at a time, and turns any axis round if it feels backwards, with a live bar for each motion so you can see which is which. On a Mac with 3Dconnexion's own 3DxWare running, 3DxWare may keep the device to itself: quit it, or tell it not to control FurForm. On Linux the device needs read access (a udev rule for its USB vendor, 256f or 046d). Safari, Firefox and the phone apps can't read a SpaceMouse.</p>
+<p><b>On a touch screen:</b> tap a part to pick it, drag a picked part to move it, drag anywhere else to look around, and pinch to zoom; drag a curved arrow to turn a part. Saving opens the share sheet.</p>
+
+<h2>Files</h2>
+<ul>
+<li><b>Save and open.</b> Designs save as <b>.furform</b> files. Designs from when the app was called KittyKAD (<b>.kitty</b>) or Cub (<b>.cub</b>) still open. <span class="ui">File</span> also keeps <b>Earlier versions</b>: a copy every couple of minutes while you work.</li>
+<li><b>Bring in.</b> Open STEP, STL, OBJ and 3MF files, or a zip of them, as parts.</li>
+<li><b>Export.</b> STL and 3MF for 3D printing, OBJ, STEP for other CAD programs, and DXF for laser cutters and CNC. <code>export stl</code>.</li>
+<li><b>Units and settings.</b> <code>units mm</code>, <code>units cm</code> or <code>units in</code>; <code>snap 1</code> sets the grid step for dragging (0 turns it off); <code>mat 300</code> sizes the cutting mat; <code>graphics light</code> for slow computers (also <code>full</code> and <code>auto</code>).</li>
+</ul>
+</section>
+
+<!-- ===================== 2 MAKING PARTS ===================== -->
+<section class="chapter" id="parts">
+<h1><span class="no">2</span>Making parts</h1>
+<p class="lead">A part is a recipe, not a lump: a base shape plus a list of steps. Change the base and the steps run again.</p>
+
+<h2>Shapes</h2>
+<p>Drag a shape from the shelf onto the mat, or type it: <code>box 40 20 10</code>, <code>cylinder</code>, <code>text Hello</code>. Drag the handles to resize it (<kbd>Shift</kbd> keeps its proportions; see <b>Resizing a part</b> in chapter 1), or type exact sizes in the details panel or with <code>size 40 20 10</code>.</p>
+<p><b>Units.</b> Every size on screen shows its unit after it: &ldquo;40 mm&rdquo; on the handles, in the details panel's boxes, on the rug's scale and on the ruler. A new design measures in millimetres. To change it, press the units button under the view cube (it cycles mm, cm, in), use <span class="ui">Units</span> in the details panel, choose <span class="ui">File &rarr; Units</span>, or type <code>units cm</code>. Changing units changes only how sizes are shown; the shapes stay the same size. You can type any unit into any box: <code>2 in</code>, <code>4 cm</code> or <code>40 mm</code> are each turned into the design's unit.</p>
+<table>
+<tr><th>Group</th><th>Shapes</th></tr>
+<tr><td>Critter bits</td><td>Pointy ear, round ear, paw, nose, claw, tail, bone</td></tr>
+<tr><td>Shapes</td><td>Box, cylinder, sphere, dome, cone, roof, wedge, pyramid, polygon, tube, torus, star, gear, spring, text</td></tr>
+<tr><td>Fursuit bits</td><td>Head base, follow-me eye, teeth, suit nose, jaw hinge, sew-on claw, ridged horn, fan mount, foot sole, tail clip, plus the Fursuit library, Body form, Sewing patterns and Embroidery (chapters 10 to 12)</td></tr>
+<tr><td>Maker bits</td><td>The Maker library (simple machines, gears, linear motion, shafts, fasteners, joints, brackets, aluminium extrusion, panel cutouts, cable management, motor and board mounts, handles, camera mounts, and simple machine kits), bolt, nut, threaded hole, threaded rod, screw hole, heat-set insert, standoff, hinge, snap clip, bearing pocket, control knob, dovetail, ship hull and a project box (chapter 13)</td></tr>
+</table>
+
+<h2>Changing a part</h2>
+<p>Pick a part, then use the action bar, the panel or a command. Each change is added to the part's <b>Steps</b>, where its size can be changed later.</p>
+<table>
+<tr><th>Change</th><th>How</th></tr>
+<tr><td>Push or pull</td><td>Click a picked part again to pick a flat face, then drag its arrow or type a distance (<code>push 5</code>).</td></tr>
+<tr><td>Round, bevel</td><td><span class="ui">Round</span> rounds every edge; click the part again to pick just some edges first. <code>round 3</code>, <code>bevel 2</code>.</td></tr>
+<tr><td>Hollow</td><td>Hollows the part out, open at the top or at the picked face, with walls the thickness you give. <code>hollow 2</code>.</td></tr>
+<tr><td>Rows, ring</td><td>Repeat in rows (<code>grid 3 2 15 15</code>) or round a circle (<code>ring 6 20</code>).</td></tr>
+<tr><td>Flip</td><td>Mirror across X, Y or Z.</td></tr>
+<tr><td>Cut in two</td><td>Saw the part in two with a flat cut (<code>slice</code>).</td></tr>
+<tr><td>Move, turn, scale</td><td>Drag, use the curved turn arrows, or type <code>move 10 0 0</code>, <code>turn z 45</code>, <code>scale 2</code>.</td></tr>
+<tr><td>Colour, hide</td><td>The colour dots in the panel; <code>hide</code> and <code>show</code>.</td></tr>
+</table>
+<figure class="half"><img src="manual-img/c3.jpg" alt=""><figcaption>Giving a sketch its height: drag the arrow or type the value.</figcaption></figure>
+
+<h2>Holes and groups</h2>
+<ul>
+<li><b>Hole.</b> A part set to <span class="ui">Hole</span> cuts through solids when they're grouped. Holes show see-through.</li>
+<li><b>Group</b> (<kbd>Ctrl</kbd>+<kbd>G</kbd>) joins the picked parts into one, holes cutting. <b>Ungroup</b> takes it apart again.</li>
+<li><b>Cut</b> cuts the other picked parts out of the first one you picked; <b>Overlap</b> keeps only where they overlap.</li>
+<li><b>Align</b> lines parts up: left, centre, right, front, middle, back, bottom or top. <b>Drop</b> sets them down on the mat.</li>
+<li><b>Stick</b> makes parts move as one without joining them.</li>
+</ul>
+
+<h2>Measuring</h2>
+<ul>
+<li><b>Ruler</b> puts down a ruler: the distances and sizes it shows can be typed over to move things exactly.</li>
+<li><b>Measure</b> measures between two points, snapping to corners, middles and centres.</li>
+<li><code>volume</code> gives the volume and surface of the selection; the panel also shows the part's size, volume and weight in PLA.</li>
+<li><b>Named sizes</b> (<span class="ui">File &rarr; Named sizes</span>, or <code>sizes width 40</code>): use a name in any box that takes a number, such as <code>width/2 + 3</code>. Sizes typed with a name follow it when it changes.</li>
+</ul>
+<figure class="half"><img src="manual-img/c8.jpg" alt=""><figcaption>Measure snaps to corners and shows the distance along each axis.</figcaption></figure>
+</section>
+
+<!-- ===================== 3 SKETCHING ===================== -->
+<section class="chapter" id="sketch">
+<h1><span class="no">3</span>Sketching</h1>
+<p class="lead">Draw a flat shape on the mat or on a picked face, then give it height or spin it. Sketches keep exact sizes and rules, like other CAD sketchers.</p>
+<figure><img src="manual-img/t1.jpg" alt=""><figcaption>The sketcher: drawing tools along the bottom, sizes on the drawing, and a polygon, slot, tangent arc and sized rectangle.</figcaption></figure>
+
+<h2>Drawing tools</h2>
+<table>
+<tr><th>Tool</th><th>Use</th></tr>
+<tr><td>Line</td><td>Click point to point. Lines drawn level or upright stay so.</td></tr>
+<tr><td>Rectangle, centre rectangle</td><td>Two corners, or the centre and a corner. Type sizes such as <code>40,20</code>.</td></tr>
+<tr><td>Circle, arc, tangent arc</td><td>Centre and radius; an arc through three points; an arc carrying on smoothly from the end of a line or curve.</td></tr>
+<tr><td>Polygon, slot</td><td>Any number of equal sides on a guide circle; a slot of a given length and width.</td></tr>
+<tr><td>Spline, ellipse</td><td>In the Shapes menu. A spline runs smoothly through the points you click (Enter finishes it open; click the first point to close it). An ellipse: centre, end of one axis, then how wide.</td></tr>
+<tr><td>Trim, extend</td><td>Cut a piece away up to where it crosses something; run a line on to the next thing.</td></tr>
+<tr><td>Fillet, offset, mirror</td><td>Round a corner; copy a chain a set distance to one side; mirror with a rule so the copy follows.</td></tr>
+<tr><td>Construction (X)</td><td>Dashed guide lines that carry rules but never make an area.</td></tr>
+<tr><td>Project</td><td>Brings a part's edges into a sketch on its face, pinned in place.</td></tr>
+<tr><td>Lines only</td><td>Keeps the drawing as lines with nothing solid, for loft and sweep paths and rails.</td></tr>
+</table>
+
+<h2>Rules and sizes</h2>
+<p>Pick one or two things in Edit (Shift-click, or tap on a touch screen) and the bar offers only the rules that fit:</p>
+<ul>
+<li><b>Shape rules:</b> level, upright, parallel, square, in line, equal, tangent, same centre, join, on a line or curve, middle of a line, mirror, pin.</li>
+<li><b>Sizes:</b> length, distance (straight, across or up), distance from a line, gap between parallel lines, diameter, radius and angle. Each shows as a box on the sketch: type a new value and the drawing follows. <kbd>D</kbd> adds the first size that fits.</li>
+<li><b>Freedom.</b> Lines still free to move are blue, fully set ones dark, and the bar says how many ways the drawing can still move, or "Fully set".</li>
+<li>A rule that clashes or is already decided is refused with a reason; such a size is kept as a reference size in brackets.</li>
+<li>Dragging keeps every rule. Rules are saved with the part and come back when the sketch is edited.</li>
+</ul>
+
+<h2>Tracing a picture</h2>
+<p><span class="ui">Trace</span> loads a picture and traces it into a shape. Straighten a photo taken at an angle by its four corners, then trace with the magnetic lasso, which follows edges as you move, or a one-tap outline. The traced outline is fitted to lines and arcs and becomes a sketch you can give height.</p>
+<div class="two">
+<figure><img src="manual-img/lasso.jpg" alt=""><figcaption>The magnetic lasso following an edge.</figcaption></figure>
+<figure><img src="manual-img/traced3d.jpg" alt=""><figcaption>The traced shape, given height.</figcaption></figure>
+</div>
+</section>
+
+<!-- ===================== 4 FORM ===================== -->
+<section class="chapter" id="form">
+<h1><span class="no">4</span>Shapes from sketches</h1>
+<h2>Extrude and revolve</h2>
+<p><code>extrude 10</code> gives a sketch or picked face height (with a top scale and twist in the panel); <code>revolve</code> spins it round a line.</p>
+
+<h2>Loft</h2>
+<p>Pick two or more sketches and choose <span class="ui">Loft</span>. It goes through them in the order picked, with smooth or straight sides, optionally closing back round to the first, or finishing in a point. Holes loft too when every profile has the same number.</p>
+<ul>
+<li><b>Guide rails.</b> Pick sketches kept as lines with the profiles and set <b>A lines sketch is: rails</b>. One rail stretches the sections towards it, two move and scale them to touch both, more correct the misses smoothly. Every rail has to run through every profile.</li>
+<li><b>Centre line.</b> Or set the lines sketch as a centre line for the profiles to follow.</li>
+<li><b>Start and End.</b> Each end can be <b>free</b>, leave <b>straight out</b> of its profile (with a strength and a tilt), or <b>carry on from the face</b> it sits on, so the loft grows smoothly out of a part's side.</li>
+</ul>
+<figure class="half"><img src="manual-img/lf1.jpg" alt=""><figcaption>A loft through two profiles, with its settings in the panel.</figcaption></figure>
+
+<h2>Sweep</h2>
+<p>Pick a closed sketch and a sketch kept as lines (the path) and choose <span class="ui">Sweep</span>. The profile turns with the path or keeps facing one way; it can go part of the way, twist, and change size by the end. A second lines sketch is a guide rail: the profile turns and grows to keep touching it. Sharp corners in the path are mitred.</p>
+<p>The profiles and paths stay editable inside the loft or sweep (<span class="ui">Edit sketch</span>), and <span class="ui">Take apart</span> gives them back.</p>
+<figure class="half"><img src="manual-img/sw1.jpg" alt=""><figcaption>A sweep along a bent path.</figcaption></figure>
+
+<h2>Text</h2>
+<p><code>text Hello</code>, or Text on the shelf: words with a letter height and depth, in the app's bold or round lettering.</p>
+</section>
+
+<!-- ===================== 5 HISTORY ===================== -->
+<section class="chapter" id="history">
+<h1><span class="no">5</span>History and editing early steps</h1>
+<p class="lead">Every part, group, change and joint is numbered in the order it was made. You can go back to any point, change it, and roll forward with everything later replayed on top.</p>
+<h2>The timeline</h2>
+<ul>
+<li>Open <span class="ui">History</span> at the top left of the view. Drag the marker, or pick <b>Roll back to here</b>, to see and edit the design as it was then. New work goes in at the marker.</li>
+<li><b>Roll to end</b> replays every later feature on top of your changes.</li>
+<li>Double-click a change to edit its size. Right-click to switch it off, move it earlier or later, or delete it.</li>
+<li>The history is saved with the design, and undoable like everything else.</li>
+</ul>
+
+<h2>How changes find their edges again</h2>
+<p>A round, bevel, push or hollow remembers the edges or faces it was made on. When something earlier changes (a size, a moved hole, a notch added), it finds them again by:</p>
+<ul>
+<li>where they were, relative to the part and in millimetres;</li>
+<li>what they're like: kind, direction, size, radius, and for an edge the two faces it lies between;</li>
+<li>for a straight edge, whether it still lies along the old edge's line.</li>
+</ul>
+<p>An edge that something earlier cut into pieces brings all its pieces. If nothing is near where the edge was, but exactly one edge is just like it, that one is used and the step says so.</p>
+
+<h2>Notes, errors and Pick again</h2>
+<ul>
+<li>A step that was <b>found again by its shape</b> shows a grey note in its card in the panel. Check it's the right one.</li>
+<li>A step that <b>can't tell</b> which edge was meant (two alike holes moved far, say) turns red and says so, rather than guessing.</li>
+<li>Either way, press <b>Pick again</b>. The part is shown as it was just before that step. Click the edges or faces (Shift-click for more) and press <b>Use these</b>; it rolls forward with the step on the edges you chose.</li>
+</ul>
+<figure><img src="manual-img/refs1.jpg" alt=""><figcaption>A round that can't tell which rim was meant asks to be picked again.</figcaption></figure>
+</section>
+
+<!-- ===================== 6 ASSEMBLY ===================== -->
+<section class="chapter" id="assembly">
+<h1><span class="no">6</span>Assemblies and motion</h1>
+<h2>Joints</h2>
+<ol class="steps">
+<li>Pick the two parts and choose <span class="ui">Joint</span>.</li>
+<li>Click the spot on the part that moves, then where it joins. Round edges snap to their centre, flat faces to theirs.</li>
+<li>Choose the kind and set its value and limits in degrees or mm.</li>
+</ol>
+<table>
+<tr><th>Joint</th><th>Lets the part</th></tr>
+<tr><td>Rigid</td><td>Stay fixed to the other</td></tr>
+<tr><td>Hinge</td><td>Turn about one axis</td></tr>
+<tr><td>Slider</td><td>Slide along one axis</td></tr>
+<tr><td>Cylinder</td><td>Turn and slide along one axis</td></tr>
+<tr><td>Planar</td><td>Slide on a plane and turn in it</td></tr>
+<tr><td>Ball</td><td>Turn every way about a point</td></tr>
+</table>
+<ul>
+<li>Moving a jointed part keeps it to its joint; moving the part it hangs from carries it along, down a chain.</li>
+<li>Closed loops are solved: a part can be held by several joints, as in a four-bar linkage or a scissor lift.</li>
+<li><span class="ui">Animate</span> plays a joint through its range. Joints are in the history like any feature.</li>
+</ul>
+<figure class="half"><img src="manual-img/j1.jpg" alt=""><figcaption>Making a joint: the bar offers the joint kinds.</figcaption></figure>
+
+<h2>Contact and clash check</h2>
+<ul>
+<li><b>Contact</b> (<code>contact</code>): parts in a contact set stop where they meet instead of passing through each other, whether moved by hand, by a joint or in an animation. Resting flat against each other is allowed.</li>
+<li><b>Clash check</b> (<code>clash</code>): finds every pair of parts that overlap, with the exact overlapping volume, shown in red.</li>
+</ul>
+
+<h2>Motion studies</h2>
+<p><span class="ui">Motion study</span> on a joint's bar, or <code>motion</code>: key joint values at moments in time, then play, scrub, loop, make it longer or shorter, and save it as a video (WebM). Every moment solves the whole assembly. Playing never changes the design.</p>
+<figure class="half"><img src="manual-img/mo1.jpg" alt=""><figcaption>The motion study bar: keys along the time line.</figcaption></figure>
+</section>
+
+<!-- ===================== 7 DOCS ===================== -->
+<section class="chapter" id="docs">
+<h1><span class="no">7</span>Sections, drawings and exports</h1>
+<h2>Section view</h2>
+<p><span class="ui">Section</span> (or <code>section x</code>): cut the view across X, Y or Z or along a picked flat face, move the cut with a slider or a typed offset, or flip to keep the other side. The cut faces are worked out exactly, filled, hatched and measured. Nothing in the design changes.</p>
+<figure class="half"><img src="manual-img/sec1.jpg" alt=""><figcaption>A section through a part.</figcaption></figure>
+
+<h2>Drawings</h2>
+<p><span class="ui">Drawing</span> makes a dimensioned drawing with front, top and side views and a three-quarter view, in a title block.</p>
+<ul>
+<li>Add dimensions: <b>Size</b> (level, upright, or along the line with Shift), <b>Diameter</b>, <b>Radius</b> and <b>Angle</b>, snapped to corners, middles and centres. Drag to move them, Delete to remove; <b>Overall sizes</b> on or off.</li>
+<li>Dimensions are kept with the design and follow it when it changes (a lost one shows red).</li>
+<li>Save as SVG or DXF; dimensions go on their own layer.</li>
+</ul>
+<figure><img src="manual-img/c9.jpg" alt=""><figcaption>A drawing with front, top, side and three-quarter views.</figcaption></figure>
+
+<h2>Exports</h2>
+<table>
+<tr><th>Format</th><th>For</th></tr>
+<tr><td>STL, 3MF</td><td>3D printing. Overlapping pieces merge into one watertight skin.</td></tr>
+<tr><td>OBJ</td><td>Other 3D programs</td></tr>
+<tr><td>STEP</td><td>Other CAD programs, exact. Threads show as plain cylinders, as engineers draw them.</td></tr>
+<tr><td>DXF</td><td>Laser cutters, CNC, a flat face at true size (<span class="ui">Cut file</span> on a picked face)</td></tr>
+</table>
+</section>
+
+<!-- ===================== 8 MESH ===================== -->
+<section class="chapter" id="mesh">
+<h1><span class="no">8</span>Meshes and imported files</h1>
+<p>Imported STL, OBJ and 3MF files, photo scans and library models are meshes: dense triangles rather than exact shapes. They can be moved, cut, joined and exported like any part.</p>
+<ul>
+<li><b>Simplify</b> (<code>simplify 0.05</code>) thins out a dense mesh by how far it may stray, in mm.</li>
+<li><b>Round</b> works on meshes: pick sharp edges and round them, or round the whole mesh at once (a smooth scan has no sharp edges to pick). Corners blend properly.</li>
+<li>A mesh with gaps in its surface can be viewed but not cut or joined; the panel says so.</li>
+</ul>
+<div class="two">
+<figure><img src="manual-img/egg.jpg" alt=""><figcaption>A 718,400-triangle mesh.</figcaption></figure>
+<figure><img src="manual-img/mround1.jpg" alt=""><figcaption>A mesh block with its edges rounded.</figcaption></figure>
+</div>
+</section>
+
+<!-- ===================== 9 SCAN ===================== -->
+<section class="chapter" id="scan">
+<h1><span class="no">9</span>Photos to 3D</h1>
+<p class="lead">Turn photos of a real object into a closed 3D part at true size. Open <span class="ui">Scan</span>, or type <code>scan</code>.</p>
+<h2>With the photo mat (most accurate)</h2>
+<ol class="steps">
+<li>Choose <b>With the photo mat</b>, pick the paper size and press <b>Save the mat to print</b>. Print at 100%, not "fit to page", and check its 100 mm line measures 100 mm.</li>
+<li>Stand the object in the middle of the mat's ring, on a plain backdrop in a colour the object hasn't got.</li>
+<li>Take 20 to 40 photos from all the way round: some high, some low, a few almost level with the table. Keep the whole object in every photo, nothing else moving, the same camera throughout.</li>
+<li><b>Choose photos</b>, pick the detail (Draft, Fine, Finest) and make the part.</li>
+</ol>
+<p>Works on plain objects, and comes out at true size.</p>
+
+<h2>Without the mat</h2>
+<ol class="steps">
+<li>Choose <b>Without the mat</b> and type how tall the object really is.</li>
+<li>Walk round it in three circles: low (just above the table), halfway up, and looking down. About 24 photos a circle, a small step between each, so each photo shares most of what it sees with the last.</li>
+<li>Don't move or turn the object between photos. It takes a few minutes for 50 photos.</li>
+</ol>
+<p>The object needs pattern on it, or under it. <b>Stand a plain one-colour object on newspaper or a cutting mat</b>: the pattern under it places the photos.</p>
+<figure><img src="manual-img/scan2.jpg" alt=""><figcaption>Photos to 3D without the mat: 48 of 48 photos placed.</figcaption></figure>
+
+<h2>Dips, cups and flat tops</h2>
+<p>Where a surface has pattern, the scan matches it between neighbouring photos and carves to the depth it finds, so a cup comes out hollow rather than filled to the brim. On a plain, one-colour surface there's nothing to match, so dips and flat tops come out a little full.</p>
+<p>The finished scan is a mesh part (chapter 8): save it as STL, round it, cut it or join it to other parts.</p>
+</section>
+
+<!-- ===================== 10 FURSUIT ===================== -->
+<section class="chapter" id="fursuit">
+<h1><span class="no">10</span>Fursuit making</h1>
+<h2>Fursona</h2>
+<p><span class="ui">Fursona</span> (or the FurForm name at the top left) opens the <b>Fursona studio</b>, a dress-up doll maker in the spirit of the early-2000s Flash doll makers. Your fursona stands on a stage on the left; the tabs on the right change it:</p>
+<table>
+<tr><th>Tab</th><th>What it changes</th></tr>
+<tr><td>Species</td><td>Fifty-five species to start from (snakes among them: a plain snake, cobra, ball python, red-tailed boa and hognose), in families: canines, felines, dragons and mythic, hoofed, small mammals, bears, birds, and scales and fins. Picking one keeps your clothes, pose and backdrop. Every part can then be changed, so any hybrid is a few clicks away.</td></tr>
+<tr><td>Head</td><td>Head shape, muzzle (cat, canine, bear, horse, deer, bunny, rodent, beak, reptile, a hognose's upturned snout, shark, visor, pointed), ears (eighteen kinds, a cobra's hood among them), horns and antlers, cheek fluff, whiskers, spines and gills.</td></tr>
+<tr><td>Face</td><td>Eyes (seven styles), odd eyes, dark eye whites, lashes, the mouth at rest (a forked tongue among them), blush and freckles.</td></tr>
+<tr><td>Body</td><td>Build (slim, average, chunky), legs or a serpent's coil (a naga or lamia: the coil takes the place of legs, socks and shoes), hands and feet (paws, claws, hooves, talons), the tail (twenty kinds), wings and chest fluff.</td></tr>
+<tr><td>Markings</td><td>Any number at once: tummy, ear tips, dark ears, socks, tail tip, spots, rosettes, stripes, tail rings, bandit mask, eye patches, blaze, tear lines, skunk stripe, points, patches, scales, and a python's blotches or a boa's saddles. On a snake, a tail tip turns the tip's saddles its colour, as on a red-tailed boa.</td></tr>
+<tr><td>Hair</td><td>Thirteen styles, from a tuft to a lion's mane or a flowing horse's mane, painted with a shine from one colour to another.</td></tr>
+<tr><td>Clothes</td><td>Tops, jackets, bottoms, socks and shoes.</td></tr>
+<tr><td>Accessories</td><td>Hats, glasses, earrings, things at the neck, wristbands and gloves, things on the back, something held in the paw, and badges (a con badge with your name, button pins, a rainbow heart pin).</td></tr>
+<tr><td>Scene</td><td>The backdrop and the pose (stand, wave, hands on hips, cheer).</td></tr>
+<tr><td>My critters</td><td>The fursonas you've saved, and the ready-made ones (Prism the unicorn, Cinder the dragon and Sly the snake among them). Press one to wear it.</td></tr>
+</table>
+<p>Under each tab is its palette: choose what to paint (fur, markings, eyes, a jacket's second colour...), then press a colour, or the rainbow square for any colour. Many clothes also come in prints: stripes, dots, plaid, paw prints, stars, hearts or camo. Point at an item to try it on before you choose it, press it to wear it, or drag it onto your fursona. <span class="ui">Mix up</span> on a tab rolls the dice for just that tab; <span class="ui">Surprise me</span> rolls them for everything. Undo and Redo (or ⌘Z and ⇧⌘Z) step back and forward.</p>
+<p>Name, species and pronouns go under the stage. <span class="ui">Save picture</span> saves your fursona and its backdrop as a PNG. <span class="ui">Save to my critters</span> keeps it to come back to. Everything you change is worn straight away: the app's colours, the critter in the corner and the rug follow your fursona. <code>critter</code> (or <span class="ui">Add as 3D figure</span>) adds it to the design as a little 3D figure; <code>badge</code> adds a con badge with your name on it.</p>
+<p>The FurForm name at the top left has the colours of the spectrum Easter egg in its "Form", scrolling slowly while the app runs. If your computer or phone is set to reduce motion, they hold still. Void, the black cat, is the default critter and the app's mascot.</p>
+<h2>Fluff</h2>
+<p><span class="ui">Make it fluffy</span> (or <code>fluffy 6</code>) grows fur on the picked parts; 0 shaves it. <code>marks</code> paints the fluff plain, spotted, striped or tipped. Fluff is only for looks: it is never part of the exported shape.</p>
+<h2>Fursuit bits</h2>
+<table>
+<tr><th>Bit</th><th>What it is</th></tr>
+<tr><td>Head base</td><td>A head base worked out from your head measurement, with eye, mouth and air holes, ready to print or cover</td></tr>
+<tr><td>Follow-me eye</td><td>An eye blank whose pupil seems to follow you</td></tr>
+<tr><td>Teeth, suit nose</td><td>A jaw set of teeth; a nose to sew or glue on</td></tr>
+<tr><td>Jaw hinge</td><td>A hinge for a moving jaw</td></tr>
+<tr><td>Sew-on claw, ridged horn</td><td>Claws with sewing holes; horns</td></tr>
+<tr><td>Fan mount</td><td>Holds a cooling fan in a head</td></tr>
+<tr><td>Foot sole, tail clip</td><td>Feetpaw soles; a clip to hang a tail from a belt</td></tr>
+</table>
+<h2>Fursuit library</h2>
+<p><span class="ui">Library</span> holds free heads, protogens, claws, fans and other kits with their makers' credits and licences, plus your own files (anything you add or download stays in <b>My files</b>). It also links to free files on makers' own pages and searches the big model sites. In the desktop app, files downloaded there land in My files by themselves.</p>
+<div class="two">
+<figure><img src="manual-img/library-head.jpg" alt=""><figcaption>A head base from the library.</figcaption></figure>
+<figure><img src="manual-img/library-sigma.jpg" alt=""><figcaption>A protogen kit, put together.</figcaption></figure>
+</div>
+</section>
+
+<!-- ===================== 11 SEWING ===================== -->
+<section class="chapter" id="sewing">
+<h1><span class="no">11</span>Sewing patterns</h1>
+<p class="lead">Flat fabric patterns from any part, or from your own measurements, ready to print at full size.</p>
+<h2>Body form</h2>
+<p><span class="ui">Body form</span> (Fursuit bits) asks for 25 measurements, each explained (round the chest, waist, hips, arms, legs, head; across the shoulders; heights from the floor). The boxes start empty and your measurements stay on your device. You get a torso, two arms, two legs and a head built to them, with their seams already placed.</p>
+<figure class="half"><img src="manual-img/pat1.jpg" alt=""><figcaption>A body form made from measurements.</figcaption></figure>
+
+<h2>The Pattern window</h2>
+<p>Pick a part and choose <span class="ui">Pattern</span>.</p>
+<ul>
+<li><b>Seams:</b> a centre line, front and back, a ring round at a height, or draw your own by clicking on the part (Enter to finish, Escape to stop).</li>
+<li><b>Openings:</b> leave the part open above or below a height. Click a piece in the preview to leave it out.</li>
+<li><b>Pattern:</b> seam allowance, a notch every so many mm, fabric width, and mirrored pairs cut once from folded fabric.</li>
+<li>Each piece is coloured by how much it stretches: green under 1%, yellow under 3%, orange under 6%, red beyond. Add a seam where it's red.</li>
+<li>Pieces carry seam letters (matching letters sew together), notches and an arrow for the fur direction.</li>
+<li><b>Print at full size</b> on A4, Letter or A3: tiled pages with 10 mm overlaps, crosses to line them up, and a 100 mm check line. Or save as SVG or DXF for a cutter.</li>
+</ul>
+<figure><img src="manual-img/pat3.jpg" alt=""><figcaption>The Pattern window: a body form's torso as front and back pieces.</figcaption></figure>
+
+<h2>The pattern library</h2>
+<p><span class="ui">Sewing patterns</span> on the shelf, or <code>patterns</code>, has three tabs.</p>
+<ul>
+<li><b>Made to your size:</b> handpaws (four puffy fingers, a fur back and a soft palm), a tail in 2 or 4 panels, ears that cup, and sock feetpaws, each from a few measurements. Seams that sew together come out the same length, and the window shows those lengths. The bodysuit and head go through the body form.</li>
+<li><b>From makers:</b> free patterns on their makers' own pages, with each maker's terms. Download one there, then <b>Resize my copy</b>.</li>
+<li><b>Resize a pattern you have:</b> open a PDF or SVG you downloaded. Type a measurement it was made for and yours: a round measurement sets the width, a length sets the height. Print it at the new size, or save the resized SVG. The file stays on your device. Seam allowances drawn on the pattern change with it.</li>
+</ul>
+<figure><img src="manual-img/plib1.jpg" alt=""><figcaption>Handpaws made to your size.</figcaption></figure>
+</section>
+
+<!-- ===================== 12 EMBROIDERY ===================== -->
+<section class="chapter" id="emb">
+<h1><span class="no">12</span>Embroidery</h1>
+<p class="lead">Turn sketches, words and pictures into stitches, and save them for any embroidery machine, or send them straight to a Game Boy one.</p>
+<h2>Opening the Embroidery window</h2>
+<p><span class="ui">Embroidery</span> on the shelf (Fursuit bits), <code>embroider</code>, or <span class="ui">Embroider</span> on the action bar when sketches are picked. Each closed area of a picked sketch becomes something to stitch, and each sketch kept as lines a line of stitches. Their colour is the sketch's colour.</p>
+<figure><img src="manual-img/emb3.jpg" alt=""><figcaption>The Embroidery window: a filled patch, satin and filled lettering, and a picture turned into stitches, shown as thread in the hoop.</figcaption></figure>
+
+<h2>Stitch types</h2>
+<table>
+<tr><th>Type</th><th>Use</th><th>Settings</th></tr>
+<tr><td>Fill</td><td>Areas. Rows of stitches with their needle points staggered so no lines show, an underlay first so it lies flat, holes left open, and the edges widened a little against the thread's pull.</td><td>Angle, row spacing (0.4 mm usual)</td></tr>
+<tr><td>Satin</td><td>Borders and narrow bands: a tight zigzag across a band that follows a path (round holes too).</td><td>Width</td></tr>
+<tr><td>Running line</td><td>Outlines and details. Triple goes over each stitch three times for a bold line.</td><td>Stitch length, triple</td></tr>
+</table>
+<p>Each entry in <b>What's stitched</b> has its thread colour, type and settings, <b>Move</b> (mm right and up), ↑ and ↓ to sew it earlier or later, and × to leave it out. Tie-in and tie-off stitches are added, and trims between parts more than 3 mm apart.</p>
+
+<h2>Lettering</h2>
+<ol class="steps">
+<li>Press <b>Add lettering</b> and type your words (Enter for a new line).</li>
+<li>Pick the font and height (a capital letter's height in mm) and thread colour, then <b>Add these words</b>. They go under the rest of the design; use Move to place them.</li>
+</ol>
+<table>
+<tr><th>Font</th><th>Sewn as</th><th>Smallest</th></tr>
+<tr><td>Sans, Script</td><td>Satin columns along each stroke, the classic embroidery lettering, about a ninth of the height wide. Or a triple line for tiny text.</td><td>4 mm in satin</td></tr>
+<tr><td>Round, Bold</td><td>Filled letters, holes open; or a satin or line border.</td><td>8 mm filled</td></tr>
+</table>
+
+<h2>Pictures</h2>
+<ol class="steps">
+<li>Press <b>Add a picture</b> and choose a PNG or JPEG.</li>
+<li>Give the width in mm and how many thread colours (2 to 12). Leave <b>Leave out the background</b> ticked unless the background should be stitched.</li>
+<li>Press <b>Turn it into stitches</b>. Each colour becomes an entry you can change.</li>
+</ol>
+<p>Thin lines are sewn across their length, like satin; wide areas are filled at an angle that changes per colour. Big areas go first and details on top. It suits logos and drawings with flat colours; photos come out simplified. The same picture always gives the same stitches.</p>
+
+<h2>Size, hoop and saving</h2>
+<p>Set the <b>Size</b> in percent and pick your <b>Hoop</b>; the window warns when the design doesn't fit. The stats line gives its size, stitch count and threads. Choose the format and press <b>Save</b>. Most machines read a USB stick or memory card: save the file onto it, in the folder your machine's manual names.</p>
+<table>
+<tr><th>Format</th><th>Machines</th></tr>
+<tr><td>DST</td><td>Tajima and most commercial machines; read by nearly every brand</td></tr>
+<tr><td>PES, PEC</td><td>Brother, Babylock, Bernina Deco; PEC for older Brother machines</td></tr>
+<tr><td>JEF</td><td>Janome, Elna, Kenmore</td></tr>
+<tr><td>EXP</td><td>Melco, Bernina</td></tr>
+<tr><td>VP3</td><td>Husqvarna Viking, Pfaff</td></tr>
+<tr><td>XXX</td><td>Singer</td></tr>
+<tr><td>U01</td><td>Barudan</td></tr>
+</table>
+<p>Bernina ART and Husqvarna HUS aren't written (they're encrypted or compressed and undocumented); those machines also read EXP or VP3.</p>
+
+<h2>Game Boy embroidery machines</h2>
+<p>The Jaguar JN-2000 with its EM-2000 embroidery arm (and the JN-100 and Singer IZEK 1500) take their stitches from a Game Boy over the link cable. FurForm stands in for the Game Boy through a USB bridge: a 5 V Arduino (Uno, Nano or a 5 V Pro Micro).</p>
+<ol class="steps">
+<li>In the Embroidery window press <b>Connect and send</b>, then <b>Save the bridge firmware</b>. Open it in the Arduino IDE (it wants a folder of the same name) and upload it to the board.</li>
+<li>Wire a Game Boy link port socket to the Arduino as below, and plug the machine's link cable into it.</li>
+<li>Put the EM-2000 arm and the hoop on, and press <b>Connect</b>. The window shows the machine's status: arm, hoop, pedal, paused.</li>
+<li><b>Calibrate:</b> press <b>Stitch the square</b>, measure one side of the square in millimetres and type it in.</li>
+<li>Press <b>Send the next thread</b>. When the machine finishes, change thread and send the next.</li>
+</ol>
+<table>
+<tr><th>Link port pin</th><th>Arduino</th></tr>
+<tr><td>2 (SO, the Game Boy's output)</td><td>D3</td></tr>
+<tr><td>3 (SI, the Game Boy's input)</td><td>D4</td></tr>
+<tr><td>5 (SC, the clock)</td><td>D2</td></tr>
+<tr><td>6 (GND)</td><td>GND</td></tr>
+<tr><td>1 (5 V) and 4</td><td>Leave unconnected</td></tr>
+</table>
+<div class="note warn"><b>Not yet tried on a real machine.</b> The link is built from Shonumi's published notes on these machines and how his GBE+ emulator reads them, and the firmware is checked against a simulated machine. Two things the notes don't give are settings in the window: how far one step moves (the calibration square) and the order of the checksum's two bytes. If the machine refuses a design, try the other checksum order.</div>
+</section>
+
+<!-- ===================== 13 MAKER ===================== -->
+<section class="chapter" id="maker">
+<h1><span class="no">13</span>Maker bits</h1>
+<p class="lead">Ready-made parts for things that screw, clip and hinge together, with real thread sizes (metric sizes come from one table).</p>
+<table>
+<tr><th>Bit</th><th>What it is</th></tr>
+<tr><td>Bolt, nut, threaded rod</td><td>Real printable threads, to metric sizes</td></tr>
+<tr><td>Threaded hole, screw hole</td><td>A tapped hole; a clearance hole with countersink or counterbore</td></tr>
+<tr><td>Heat-set insert</td><td>The hole for a brass insert</td></tr>
+<tr><td>Standoff</td><td>A pillar for mounting boards</td></tr>
+<tr><td>Hinge, snap clip</td><td>A hinge that prints in one go, already assembled (cones on one leaf sit in sockets in the other, so no pin is needed); a snap clip</td></tr>
+<tr><td>Bearing pocket</td><td>A pocket for a standard ball bearing, picked by its code</td></tr>
+<tr><td>Control knob, dovetail</td><td>A knob for a control shaft; a dovetail joint</td></tr>
+<tr><td>Ship hull</td><td>A boat's hull: sharp bow, full middle, tucked stern, open deck</td></tr>
+<tr><td>Project box</td><td>A box with a screw-on lid: width, depth, height</td></tr>
+</table>
+<figure><img src="manual-img/maker.jpg" alt=""><figcaption>Maker bits: bolts, nuts, standoffs, a hinge and more.</figcaption></figure>
+<h2>The Maker library</h2>
+<p>Press <span class="ui">Maker library</span> at the top of Maker bits, or type <code>makerlib</code>, for every ready-made mechanical part with a picture and a line on what it's for. Search at the top narrows it down. Press a part to put it on the rug; its sizes are in the details panel like any part's. Every part that has to fit or move has its gap as a size, so you can tune it to your printer.</p>
+<table>
+<tr><th>Section</th><th>Parts</th></tr>
+<tr><td>Simple machines, put together</td><td>Kits: lever, wheel and axle, pulley, inclined plane, wedge, screw, gear train, rack and pinion, cam and follower, ratchet and pawl, a belt drive start, a planetary gearbox, a worm drive, bevel gears and a Geneva drive. Each kit's parts come in already placed, tied together so they move as one; click a part twice to pick just that one. Gears come in mesh, and pins pass through their holes.</td></tr>
+<tr><td>Simple machines</td><td>Link bar (a lever, linkage arm or construction strip), fulcrum, pulley (round groove for cord or V groove for a belt), wheel (with an O-ring tyre groove), crank</td></tr>
+<tr><td>Gears and motion</td><td>Gear, spring, gear rack, ring gear (teeth inside), herringbone gear, GT2 timing pulley, cam (smooth, heart, snail or off-centre circle), ratchet wheel, pawl, worm and worm wheel, bevel gear, Geneva drive (star wheel or drive), belt idler (smooth or GT2 teeth, on a 623, 625 or 608 bearing), belt tensioner, chain sprocket (ANSI 25, 35, 40, 41)</td></tr>
+<tr><td>Linear motion</td><td>Kits: an MGN12 rail with its block and a carriage plate; an 8 mm rod in two clamps with an LM8UU bearing in its holder. Parts: rod clamp, LM8UU bearing holder, T8 lead screw nut mount, MGN12 rail, block outline or carriage plate</td></tr>
+<tr><td>Shafts and bearings</td><td>Threaded rod, bearing pocket, shaft collar, shaft coupler (two shaft sizes), bushing, clevis pin</td></tr>
+<tr><td>Fasteners</td><td>Bolt, nut (also a threaded ring or square plate), washer (ISO 7089 sizes), threaded hole, screw hole, heat-set insert, standoff, nut trap (open at the face or in a side slot), magnet pocket, dowel pin</td></tr>
+<tr><td>Joints and hinges</td><td>Hinge, snap clip, dovetail, ball joint (ball or socket), living hinge</td></tr>
+<tr><td>Frames and brackets</td><td>L bracket (with or without a gusset), hole grid plate, pipe clamp</td></tr>
+<tr><td>Extrusion</td><td>Kit: a V-slot frame corner. Parts: V-slot 2020 and 2040 profile, slide-in T-nut (with a pocket for a steel nut, or a tapped hole), corner bracket with keys that sit in the slots</td></tr>
+<tr><td>Panel cutouts</td><td>One hole part, set to what it's for: a round hole (push buttons, barrel jacks), a round hole with a flat, a rectangle, a snap-in rocker switch (its size follows the panel's thickness), a KCD1 rocker, a USB-C socket, a 0.96 inch OLED window, a 16×2 LCD window with its four screws, and fan grilles with screw holes for 40 to 140 mm fans</td></tr>
+<tr><td>Cable management</td><td>Drag chain link (print as many as you need), cable clip, zip-tie anchor, grommet</td></tr>
+<tr><td>Motors, boards and power</td><td>Stepper motor mount (NEMA 11, 17, 23; round holes or slots; flat or upright with a foot), servo pocket (SG90, MG996R), board mount (Raspberry Pi, Arduino Uno), battery holder (18650 or AA)</td></tr>
+<tr><td>Knobs and handles</td><td>Control knob, pull handle</td></tr>
+<tr><td>Camera mounts</td><td>Kits: a tripod plate with a real 1/4-20 thread, an M42 × 1 lens thread ring, a T-mount (M42 × 0.75) ring. Parts: a Sony E adapter in one piece, with a front for a Pentax K bayonet, an M42 × 1 screw thread, a T-mount (M42 × 0.75) thread, or an open face at any flange distance you set, to build anything else onto. Its length is the front's flange distance less Sony E's 18 mm (27.46 mm for K and M42, 37 mm for T-mount), so lenses still focus to infinity, and the screw fronts have real threads; a bayonet mount, either a Sony E-mount that goes on an E camera or a Pentax K-mount that takes K lenses, to build other adapters from; a GoPro-style mount with two or three prongs and an M5 nut pocket; and a lens adapter spacer for any two of Pentax K, M42, Canon EF, Nikon F, Sony E, Fujifilm X, Micro Four Thirds, Canon RF, Nikon Z, Leica L and Canon EF-M. It's exactly as long as their flange distances differ, so the lens still focuses to infinity, and says so when a pair can't work.</td></tr>
+</table>
+<p><b>Inch sizes.</b> The bolt, nut, threaded hole, threaded rod and screw hole have a <span class="ui">Thread</span> setting: metric (the M size), or #4-40, #6-32, 1/4-20 (the tripod screw) and 3/8-16. Countersunk heads come in metric sizes only.</p>
+<p><b>Where the camera mount sizes come from.</b> Sony gives its E-mount drawing only to licensed makers, and GoPro publishes no drawing, so these come from independent sources that agree. Only the sizes are taken; the shapes are FurForm's own.</p>
+<ul>
+<li><b>Sony E-mount, lens side:</b> measured off four 3D-printed E-mount adapters by different makers, all known to fit (in the CullenJWilliams/Modeling collection on GitHub). From the flange face: a shoulder 23.20 to 23.37 mm in radius and 1.0 to 1.1 mm high; a nose 21.70 to 21.81 mm in radius; three lugs out to 23.10 to 23.31 mm, from 3.56 to 3.78 mm out to 4.74 to 5.30 mm. The lugs are 44.7 to 46.2°, 52 to 55.8° and 51.9 to 55° wide, 133.7 to 138.1° and 116.5 to 124.7° apart; the lock pin hole is 26.5 to 27.1 mm from the axis, 80.7 to 84.4° from the narrow lug. FurForm uses the middle of each range.</li>
+<li><b>Pentax K-mount, camera side:</b> GOST 24692-81, the Soviet K-mount standard: bore Ø48.5, the lens's nose Ø44.8 at most, the lens's lugs 0.8 mm thick and 3.65 mm behind its flange, at least 5 mm of room behind the face, flange distance 45.5 mm (Pentax gives 45.46). Three printed K-mount parts by different makers agree: bore radius 24.28 to 24.36 mm, lip 22.42 to 22.99 mm, lip back 3.6 to 4.0 mm deep, three lips 120° apart. They disagree on how wide each lip is, so FurForm's lips are a fit to all of them rather than a measurement: 58° wide with 62° gaps, which pass a lens lug up to 60° wide and hold it after Pentax's 70° turn. Both the gaps and the lip's gap are settings. The test suite checks a lens made to the GOST sheet goes in, turns and is held.</li>
+<li><b>GoPro-style mount:</b> prongs 3.0 mm thick, gaps 3.1 mm, round ends 15 mm across, an M5 thumb screw; five sources agree (measurements by blueagle on Printables, QIDI's printing guide, and the ridercz/GoProScad, j-h-a/go-pro-mounts and MoonCactus OpenSCAD libraries). FurForm's gaps add your printing gap, so a real GoPro's prongs fit.</li>
+</ul>
+<h2>Where the bought-part sizes come from</h2>
+<p>Sizes you choose (lengths, widths, tooth counts) are yours. Sizes that have to match something you buy come from a table, each with its source:</p>
+<ul>
+<li><b>Washers:</b> ISO 7089 (the EN 7089 table of the BOLTS parts library). M10's hole is ISO 7089's 10.5 mm.</li>
+<li><b>Stepper motors:</b> bolt square, pilot and shaft from the NEMA ICS 16 mounting table (17: 31 mm square, 22 mm pilot; 23: 47.14 mm, 38.1 mm). NEMA 11 takes M2.5 and NEMA 17 M3; NEMA 23's plain 5 mm holes take M4.</li>
+<li><b>Servos:</b> body sizes from the TowerPro SG90 (22.2 × 11.8 mm) and MG996R (40.7 × 19.7 mm) data sheets. Makers' copies vary by a few tenths, so the pocket has an extra-room size.</li>
+<li><b>Raspberry Pi:</b> 85 × 56 mm board, holes 58 × 49 mm apart and 3.5 mm in, 2.7 mm across, for M2.5 (Raspberry Pi 5 mechanical drawing; the same on the B+, 3 and 4).</li>
+<li><b>Arduino Uno:</b> 2.7 × 2.1 inch board and the three holes it shares with the Duemilanove, from the Eagle layout. The Uno's fourth hole isn't included: no source to hand gives its place.</li>
+<li><b>Cells:</b> 18650 at most 18.5 × 65.3 mm (Panasonic NCR18650B with tube); AA at most 14.5 × 50.5 mm (IEC 60086 R6/LR6).</li>
+<li><b>GT2 belt:</b> 2 mm pitch, pitch line 0.254 mm outside the pulley, grooves 0.764 mm deep and 1.494 mm wide (the GT2 figures in the parametric pulley script by droftarts). The groove is the round slot those make, not Gates' exact curve.</li>
+<li><b>Gears:</b> involute, 20° pressure angle; a rack's teeth are straight-sided at 20°. Herringbone teeth are lofted in steps along the helix, never more than 0.01 mm from it.</li>
+<li><b>Set screws and screw-in holes:</b> the ISO tap drill, the screw's size less its pitch.</li>
+<li><b>Inch threads:</b> ASME B1.1 sizes and threads per inch; nuts from ASME B18.6.3 (#4, #6) and B18.2.2 (1/4, 3/8); socket heads and keys from ASME B18.3 (Holo-Krome's catalogue); free-fit clearance holes from Fractory's chart.</li>
+<li><b>LM8UU:</b> 8 × 15 × 24 mm (McMaster-Carr). <b>T8 nut:</b> 22 mm flange, 3.5 mm holes on a 16 mm circle (VXB); the body under the flange isn't published, so the mount's centre hole is a size you set.</li>
+<li><b>MGN12:</b> rail 12 × 8 mm, 3.5 mm holes in 6 mm counterbores every 25 mm; H block 27 × 45.4 mm, 13 mm tall from the rail's foot, M3 holes 20 × 20 mm apart (HIWIN MGN catalogue). The block is an outline for fitting parts, not its insides.</li>
+<li><b>V-slot:</b> the 20 series profile from Matthew Yates' parametric models of OpenBuilds' own published CAD. "This design incorporates OpenBuilds, LLC design work(s) shared Open Source under the CC BY-SA 4.0 License." The profile (src/kernel/vslot.ts) is CC BY-SA 4.0. The model's 0.3 mm marking notches on the core are left out.</li>
+<li><b>Roller chain:</b> pitch, roller and width for ANSI 25, 35, 40 and 41 (Martin Sprocket). Sprocket pitch circle P / sin(180°/N) and tips P(0.6 + cot(180°/N)) per ASME B29.1. The tooth gaps are the roller's own circle opening straight out, not B29.1's seating curves.</li>
+<li><b>Fans:</b> hole spacing by size (32 mm for 40 mm fans up to 124.5 mm for 140 mm); holes 3.5 mm on 40 mm fans and 4.4 mm on larger ones (ARCTIC's drawings).</li>
+<li><b>Panel parts:</b> rockers 19.2 × 12.9 mm, 19.4 for 1.25 to 2 mm panels, 19.8 for 2 to 3 mm (Würth WS-RSTV); KCD1 21.2 × 15 mm; USB-C 8.34 × 2.56 mm (GCT); 16×2 LCD window 66 × 16 mm, holes 75 × 31 mm (Vishay LCD-016N002B); 0.96 inch OLED active area 21.744 × 10.864 mm (DisplayModule). Module boards vary, so check yours.</li>
+<li><b>Lens mounts:</b> flange distances and throats from Wikipedia's lens mount tables and SLR Lounge's mount table. <b>Tripod screw:</b> 1/4-20 or 3/8-16 UNC (ISO 1222).</li>
+<li><b>Worm, bevel and Geneva:</b> the worm's thread has the straight 20° sides of a gear rack, so a gear of the same module runs on it; the worm wheel is a helical gear at the worm's lead angle. Bevel teeth are the spur outline shrunk straight toward the cone's tip, not a spherical involute: fine for printed gears. The Geneva crank is a·sin(180°/n) and the star's slots open at a·cos(180°/n).</li>
+</ul>
+</section>
+
+<!-- ===================== 14 CIRCUIT ===================== -->
+<section class="chapter" id="circuit">
+<h1><span class="no">14</span>The Circuit section</h1>
+<p class="lead">A schematic and a 3D build of the same circuit, kept apart from 3D Design, with its own simulator and an old-school workshop of tools. It is built around vacuum tubes, with semiconductors too.</p>
+<figure><img src="manual-img/c1-sheet.jpg" alt=""><figcaption>The schematic: parts on the left, the circuit's summary and its part data on the right.</figcaption></figure>
+<h2>Drawing a circuit</h2>
+<ul>
+<li>Drag parts from the list on the left: resistors, capacitors, electrolytics, pots, inductors and chokes, transformers (output, push-pull, power), diodes, rectifiers, LEDs, triodes, pentodes and beam tubes, tube rectifiers, cathode ray tubes, neon lamps, signal sources and more.</li>
+<li>Click a pin, then another pin, to wire them. Drag parts to move them; Delete removes; F fits the sheet.</li>
+<li><b>Schematic</b>, <b>Both</b> and <b>3D</b> switch the view. <b>Built on</b> chooses a turret board, a printed circuit board, or a chassis, point to point.</li>
+<li><b>Start from an example</b> opens a ready circuit. <span class="ui">File</span> saves and opens circuits, exports a SPICE netlist, imports a schematic or netlist from KiCad or SPICE, and lets you trace over a picture of a schematic.</li>
+</ul>
+<figure><img src="manual-img/c4-both.jpg" alt=""><figcaption>Both views: the same circuit as a schematic and as a 3D turret-board build.</figcaption></figure>
+
+<h2>Importing a whole design</h2>
+<p><span class="ui">File &rarr; Import a schematic or netlist</span> reads a KiCad netlist. Every part comes in with every pin, under the design's own reference numbers, and the <b>Import report</b> lists them all: simulated, kept without a model (and why), or a place to connect (connectors, test points, holes). The report can be saved as a CSV file.</p>
+<ul>
+<li><b>Tube sockets</b> ask which tube goes in them; choosing one fills both halves and the heater.</li>
+<li><b>Switches</b> with any number of poles and positions work when their pin names say which pins each position joins. One whose pins don't say asks for a pin table (<span class="ui">File &rarr; Load pin tables for switches</span>). Pick a switch's position in the inspector.</li>
+<li><b>Chips of several sections</b> (dual and quad op-amps, gates, resistor networks) keep their sections and real pin numbers.</li>
+<li><b>A value that is a panel label</b> (&ldquo;SPEED&rdquo; on a pot) takes its number from the part number field (&ldquo;9 mm potentiometer 10k linear&rdquo;), and the results say so.</li>
+<li>A part marked <b>not fitted</b> is left out, and the results say so.</li>
+</ul>
+
+<h2>Part data</h2>
+<p>Every value carries its source and a label: <b>data sheet</b>, <b>maker model</b>, <b>calculated</b>, <b>measured</b> or <b>generic</b> (a stand-in, not this part's own data). FurForm never invents a number: an analysis that needs a missing value asks for it, and a part with no sourced data is kept without a model and named in every result. <b>Fill in part data</b>, <b>Download data sheet</b> and <b>Import sheet</b> are in the side panel; <span class="ui">Tools &rarr; My parts</span> keeps your own.</p>
+<p>FurForm ships with values from data sheets, each with its sheet and page. More load from the <span class="ui">File</span> menu:</p>
+<table>
+<tr><th>File menu</th><th>What it loads</th></tr>
+<tr><td>Load part values from a data-sheet table</td><td>A data-sheet table, or a filled value table (one row per value, with its unit, label and source). Units are converted; a relay's coil inductance is filed by coil voltage.</td></tr>
+<tr><td>Load part numbers for values</td><td>Which maker part number each value in the design is.</td></tr>
+<tr><td>Load makers' model files</td><td>SPICE models as the maker gives them, many at once, with an optional table saying which model is which part; each file is checked against its checksum.</td></tr>
+<tr><td>Load values for parts by reference</td><td>Values chosen when the instrument is built (SELECT parts), and parts not fitted.</td></tr>
+<tr><td>Load memory images</td><td>The contents of ROM chips, with their table (which file, which chip, which addresses). A ROM with no image reads as erased.</td></tr>
+<tr><td>Load pin tables for switches</td><td>Which pins each switch position joins.</td></tr>
+</table>
+<p>Your design's own files stay on your computer. FurForm is open source, but nothing you load goes into it.</p>
+
+<h2>What simulates</h2>
+<p>Tubes from published models; transistors, FETs and diodes from their makers' SPICE models; op-amps, comparators, 555 timers, regulators and references, CMOS and 74HC gates, analog switches, sample-and-hold chips, switching controllers (TL494, MC34063), charge pumps, transistor arrays, DACs, nixie tubes, LED displays and thermistors from their data-sheet values; logic that remembers (counters, registers, decoders, monostables, ROM and RAM); relays with any number of contacts, with coil inductance and operate and release times.</p>
+<p>No model yet: computer chips (they run programs, which aren't written), converters with their own counting logic, and bucket-brigade delay lines. Their pins stay on the sheet.</p>
+
+<h2>Voltages, Simulate and the Workbench</h2>
+<ul>
+<li><b>Voltages</b> shows the voltage at every point on the sheet, from the simulation.</li>
+<li><b>Simulate</b> runs every analysis, with FurForm's own engine, the bundled ngspice, or both side by side: Operating point, Transient, Frequency response, Noise, Sweep, Tolerances (Monte Carlo) and Validation.</li>
+<li><b>Workbench</b> clips a signal generator, two scope probes and a meter to the circuit, and lets you hear it. Audio files you load stay on the device.</li>
+<li><b>Ask</b> answers plain questions about components from FurForm's own tube, CRT and parts data, fully offline.</li>
+</ul>
+
+<h2>Big circuits</h2>
+<p>Whole boards with thousands of parts simulate. Above 100 nodes FurForm switches to a sparse solver by itself, whose work grows with the wiring rather than with the cube of the size.</p>
+<ul>
+<li><b>Operating point.</b> When the plain solve doesn't settle, FurForm tries again by raising every source from zero in steps, and as a last resort switches the circuit on and lets it run until it stops moving. A circuit with a clock or an oscillator never stops: the result says so, says how long it ran, and names the nets still moving. That is the circuit, not a fault; a Transient run shows what it does.</li>
+<li><b>Variable time steps.</b> Tick <b>Variable time steps (error limit)</b> in the Transient tab and the solver picks each step's size: small steps around edges and switching, large ones where little changes. A step whose error is over the limit is taken back and done again smaller. The note under the plot says how many steps were kept and how many were taken again.</li>
+</ul>
+<figure><img src="manual-img/c10-variable-steps.jpg" alt=""><figcaption>A Transient run with variable time steps: the note under the plot counts the steps.</figcaption></figure>
+
+<h2>Tools</h2>
+<table>
+<tr><th>Tool</th><th>What it gives</th></tr>
+<tr><td>Lessons</td><td>Short hands-on courses, each step checked against what you did in the circuit</td></tr>
+<tr><td>Circuit templates</td><td>Classic circuits to start from</td></tr>
+<tr><td>Troubleshooting</td><td>Symptom flowcharts, where faults usually hide, and a fault simulator that breaks a part on purpose so you can see and hear the fault</td></tr>
+<tr><td>Parts list and build sheet</td><td>What to buy, with ratings checked against the simulation, a wiring order in the manner of an old kit manual, and the voltages to expect at first power-up</td></tr>
+<tr><td>Service manual</td><td>A printable factory-style service manual, every figure measured by the simulator</td></tr>
+<tr><td>Etch a circuit board</td><td>A single-sided board routed with the clearance and width each net needs, printed at full size for toner transfer or photo etching</td></tr>
+<tr><td>Print the schematic</td><td>The sheet fitted to paper with a title block</td></tr>
+<tr><td>Chassis drilling template</td><td>Tube sockets, transformers, controls and jacks laid out 1:1 as SVG or DXF, or sent to 3D Design as a plate</td></tr>
+<tr><td>Tube tester</td><td>Compare readings from a real tester or curve tracer with the tube's model, and match sets of tubes</td></tr>
+<tr><td>Snapshots and compare</td><td>Keep versions of the circuit and compare them</td></tr>
+</table>
+<p>In the 3D view, <b>Labels</b>, <b>Nets</b> and <b>Heat</b> show part names, connections and how hot things run, and <b>Spectrum</b> shows the circuit by what it gives off, from mains hum to gamma rays, with an equaliser to pick out a band.</p>
+<div class="two">
+<figure><img src="manual-img/c3-labels.jpg" alt=""><figcaption>The 3D build with Labels on.</figcaption></figure>
+<figure><img src="manual-img/c5-chassis.jpg" alt=""><figcaption>The same circuit built on a chassis.</figcaption></figure>
+</div>
+</section>
+
+<!-- ===================== 15 TUBES ===================== -->
+<section class="chapter" id="tubes">
+<h1><span class="no">15</span>Tube Lab, Coils and Books</h1>
+<h2>Tube Lab</h2>
+<p><span class="ui">Tubes</span> opens the Tube Lab: every tube in the catalogue, sorted by job, structure, grade and base, with its spec sheet and, where a published model exists, live plate curves with a load line you can drag. Load lines are tied to the circuit: dragging the operating point works out the cathode resistor or bias that puts it there, ready to apply. The <b>Other parts</b> tab covers semiconductors and other components, <b>Documents</b> lists your own data sheets, and the <b>Designer</b> designs a tube of your own, worked out from its physics. Its 3D button builds the designed tube on the tube bench, where <b>Cut open</b> shows its electrodes.</p>
+<figure class="half"><img src="manual-img/b2-bench-cut.jpg" alt=""><figcaption>A designed tube on the tube bench, cut open.</figcaption></figure>
+<div class="two">
+<figure><img src="manual-img/tl-12ax7.jpg" alt=""><figcaption>The 12AX7 with its plate curves.</figcaption></figure>
+<figure><img src="manual-img/d2-spectrum.jpg" alt=""><figcaption>The tube designer.</figcaption></figure>
+</div>
+<h2>Coils</h2>
+<p><span class="ui">Coils</span>: shape any coil (solenoid, multilayer, pancake, toroid, transformer, yoke and more), choose its wire and core, and watch every figure work itself out: inductance, resistance, current, flux density, skin depth and the working behind each.</p>
+<figure class="half"><img src="manual-img/coil-toroid.jpg" alt=""><figcaption>A toroid in the coil designer.</figcaption></figure>
+<h2>Books</h2>
+<p><span class="ui">Books</span> searches every page of your own tube manuals and data books and shows the real scanned page for any tube, from the Tube Lab, from a tube in a circuit, or from a cited value.</p>
+<ul>
+<li>On the desktop, put the PDFs in the <b>Books</b> folder next to the program (subfolders are fine). Each is recognised by its exact file size, so you can rename them.</li>
+<li>In a browser or on an iPhone, use <b>Add books</b>.</li>
+<li>The books stay on your device; the app ships only their titles and page numbers.</li>
+</ul>
+<figure><img src="manual-img/books-page.jpg" alt=""><figcaption>Books showing the real page for a 6AS7G.</figcaption></figure>
+</section>
+
+<!-- ===================== 16 COMMANDS ===================== -->
+<section class="chapter" id="commands">
+<h1><span class="no">16</span>Command reference</h1>
+<p class="lead">Start typing any letter to open the command bar. Numbers can be typed straight after a command; names from Named sizes work too. <code>help</code> lists these in the app.</p>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>box 40 20 10</code> and the other shape names</td><td>Add a shape at a size</td></tr>
+<tr><td><code>text</code></td><td>Text: words, letter height, depth</td></tr>
+<tr><td><code>projectbox</code></td><td>Box with a screw-on lid: width, depth, height</td></tr>
+<tr><td><code>sketch</code></td><td>Draw on the mat or the picked face</td></tr>
+<tr><td><code>line</code>, <code>rectangle</code>, <code>circle</code>, <code>arc</code></td><td>Sketch lines, a rectangle, a circle, an arc through three points</td></tr>
+<tr><td><code>extrude</code>, <code>revolve</code></td><td>Give the sketch or picked face height; spin the sketch round a line</td></tr>
+<tr><td><code>push</code></td><td>Push or pull the picked face</td></tr>
+<tr><td><code>round</code>, <code>bevel</code></td><td>Round or bevel the picked edges, or all of them</td></tr>
+<tr><td><code>hollow</code></td><td>Hollow out, leaving walls this thick</td></tr>
+<tr><td><code>move</code>, <code>turn</code>, <code>scale</code>, <code>size</code></td><td>Move by x, y, z; turn round an axis in degrees; scale evenly; set the exact width, depth, height</td></tr>
+<tr><td><code>copy</code>, <code>delete</code></td><td>Duplicate (again repeats the last move); delete the selection</td></tr>
+<tr><td><code>grid</code>, <code>ring</code>, <code>flip</code>, <code>slice</code></td><td>Repeat in rows; repeat in a circle; mirror across x, y or z; cut in two with a flat cut</td></tr>
+<tr><td><code>group</code>, <code>ungroup</code>, <code>cut</code>, <code>overlap</code></td><td>Join parts (holes cut); take a group apart; cut the others out of the first picked; keep only the overlap</td></tr>
+<tr><td><code>hole</code>, <code>solid</code>, <code>color</code></td><td>Turn the selection into a hole, back into a solid; paint it</td></tr>
+<tr><td><code>drop</code>, <code>align</code></td><td>Set down on the mat; line up left, centre, right, front, middle, back, bottom, top</td></tr>
+<tr><td><code>hide</code>, <code>show</code>, <code>all</code></td><td>Hide the selection; show everything hidden; select everything</td></tr>
+<tr><td><code>stick</code></td><td>Stick parts together so they move as one, or unstick them</td></tr>
+<tr><td><code>simplify</code></td><td>Thin out a dense mesh by how far it may stray</td></tr>
+<tr><td><code>trace</code>, <code>scan</code></td><td>Trace a picture into a shape; photos of a real object into a 3D part</td></tr>
+<tr><td><code>ruler</code>, <code>measure</code>, <code>volume</code></td><td>A ruler you can type over; measure between two points; volume and surface</td></tr>
+<tr><td><code>section</code></td><td>Cut the view open (x, y, z or the picked face)</td></tr>
+<tr><td><code>drawing</code></td><td>Dimensioned drawing with front, top and side views</td></tr>
+<tr><td><code>joint</code>, <code>contact</code>, <code>clash</code>, <code>motion</code></td><td>Join two parts so one moves; stop parts passing through each other; find overlaps; motion study</td></tr>
+<tr><td><code>library</code></td><td>Fursuit library: heads, protogens, claws, fans and your own files</td></tr>
+<tr><td><code>fluffy</code>, <code>marks</code></td><td>Grow fluff (0 shaves it); paint it plain, spots, stripes or tips</td></tr>
+<tr><td><code>fursona</code>, <code>critter</code>, <code>badge</code>, <code>boop</code></td><td>Choose or design who lives here; add your critter as a figure; a con badge; boop the snoot</td></tr>
+<tr><td><code>bodyform</code>, <code>pattern</code>, <code>patterns</code></td><td>Body form from measurements; sewing pattern of the picked part; the pattern library</td></tr>
+<tr><td><code>embroider</code></td><td>The Embroidery window</td></tr>
+<tr><td><code>sizes</code></td><td>Named sizes: open the list, or set one (<code>sizes width 40</code>)</td></tr>
+<tr><td><code>units</code>, <code>snap</code>, <code>mat</code>, <code>graphics</code></td><td>mm, cm or in; grid step (0 off); mat size; light, full or auto graphics</td></tr>
+<tr><td><code>fit</code></td><td>Zoom to the selection, or everything</td></tr>
+<tr><td><code>export</code>, <code>save</code>, <code>open</code>, <code>new</code></td><td>Export STL, OBJ, STEP or DXF; save; open a design or bring in STEP or STL; start an empty design</td></tr>
+<tr><td><code>undo</code>, <code>redo</code>, <code>help</code></td><td>Undo; redo; all commands and shortcuts</td></tr>
+</table>
+</section>
+
+<!-- ===================== 17 LIMITS ===================== -->
+<section class="chapter" id="limits">
+<h1><span class="no">17</span>Troubleshooting and limits</h1>
+<h2>When something goes wrong</h2>
+<table>
+<tr><th>You see</th><th>Try</th></tr>
+<tr><td>A step's card is red in the panel</td><td>Read its message. If it's about edges or faces, press <b>Pick again</b> (chapter 5). If a size doesn't fit, try a smaller round or thinner walls, or hollow before rounding.</td></tr>
+<tr><td>A step has a grey "found again by its shape" note</td><td>Check it's on the right edge; if not, <b>Pick again</b>.</td></tr>
+<tr><td>The view is slow</td><td><code>graphics light</code>. FurForm picks it by itself on machines without graphics hardware or with little memory.</td></tr>
+<tr><td>Photos can't be placed</td><td>Take more photos, closer together, all round. Without the mat, the object or what it stands on needs pattern: use newspaper, a cutting mat, or the photo mat.</td></tr>
+<tr><td>A printed pattern is the wrong size</td><td>Print at 100% ("actual size"), not "fit to page", and check the 100 mm line.</td></tr>
+<tr><td>An embroidery design is too big for the hoop</td><td>Lower the Size percent, or pick a bigger hoop.</td></tr>
+<tr><td>The Game Boy bridge doesn't answer</td><td>Check the USB cable and that the firmware is uploaded. "The machine didn't answer": check it's on and its link cable is in the bridge's socket.</td></tr>
+<tr><td>&ldquo;The operating point didn't converge&rdquo;</td><td>Look at the nets it names. Common causes: a part wired straight across a supply, a tube grid with no path to ground, or a value that is off by a thousand. A part with no data is named in the import report.</td></tr>
+<tr><td>&ldquo;No steady state&rdquo;</td><td>The circuit has a clock, an oscillator or a latch with no state of rest. Run a Transient instead.</td></tr>
+<tr><td>A part says &ldquo;no model&rdquo;</td><td>The import report says why. Load its data or its maker's model from the File menu.</td></tr>
+<tr><td>macOS won't open the app</td><td>System Settings &rarr; Privacy &amp; Security &rarr; Open Anyway (chapter 1).</td></tr>
+</table>
+<h2>Known limits in 2.2</h2>
+<ul>
+<li><b>Scanning:</b> a plain, one-colour object without the mat needs something patterned under it, and its dips and flat tops come out a little full.</li>
+<li><b>Embroidery:</b> no Bernina ART or Husqvarna HUS files; no direct links to older machines over their makers' own serial protocols; the Game Boy machines' link hasn't been tried on a real machine. Picture-to-stitches suits flat-colour artwork; photos come out simplified.</li>
+<li><b>Sewing:</b> the pattern library bundles no third-party patterns (none were found under an open licence); makers' patterns are linked.</li>
+<li><b>Circuits:</b> circuit boards aren't yet laid out to KiCad's level. No simulation model yet for computer chips, converters with their own counting logic, or bucket-brigade delay lines. Long runs of a board with a switching supply are slow: the supply's switching sets the step size.</li>
+<li><b>Maker library:</b> STEP files and drawings show a worm as a plain cylinder, as they do threads. Bevel teeth and sprocket teeth are simplified forms (above). The Pentax K lips' widths are a fit to three sources that disagree, not a measurement; the E-mount and GoPro sizes are the middle of independent measurements (above), and there's no Sony E camera side or Pentax K lens side. A herringbone gear takes a few seconds to build. The first time the library opens, its pictures take about 20 seconds to draw.</li>
+<li><b>SpaceMouse:</b> tested against 3Dconnexion's USB report layout, not yet on every model; the extra buttons on the bigger models do nothing yet, and rolling the cap only spins (if you turn that on), because the view keeps the plate level. Safari, Firefox and the phone apps can't read one.</li>
+<li><b>Scaling parts:</b> only plain shapes stretch one way at a time; everything else scales evenly. A scaled gear's teeth no longer match an unscaled gear's, and kits are tied for their own sizes, so scale meshing parts together.</li>
+<li><b>Apps:</b> the Mac app isn't notarised by Apple, and the iPhone and iPad app is installed from Xcode rather than the App Store.</li>
+</ul>
+</section>
+
+<!-- ===================== 18 CREDITS ===================== -->
+<section class="chapter" id="credits">
+<h1><span class="no">18</span>Credits and licences</h1>
+<p>FurForm's own code is under the MIT licence.</p>
+<table class="wrap">
+<tr><th>Part</th><th>Licence</th></tr>
+<tr><td>Open CASCADE geometry kernel, through replicad-opencascadejs</td><td>LGPL 2.1, shipped as its own replaceable file. Include that licence if you give FurForm to others.</td></tr>
+<tr><td>replicad, three.js, Electron, Capacitor, three-mesh-bvh, opentype.js</td><td>MIT</td></tr>
+<tr><td>Manifold</td><td>Apache 2.0</td></tr>
+<tr><td>Fredoka and Archivo Black fonts</td><td>SIL Open Font License</td></tr>
+<tr><td>Embroidery file layouts and thread charts, after pyembroidery</td><td>MIT</td></tr>
+<tr><td>Hershey stroke fonts (Dr A. V. Hershey, US National Bureau of Standards), from hersheytext</td><td>Public domain; hersheytext MIT</td></tr>
+<tr><td>Game Boy sewing machine protocol</td><td>From Shonumi's published hardware notes (behaviour only; no code used)</td></tr>
+<tr><td>ngspice (bundled simulator)</td><td>Its own open-source licence</td></tr>
+<tr><td>Library kits</td><td>Their makers' own licences, listed in the library and in <b>licences/CREDITS.txt</b>. Some are non-commercial; keep that folder with the app if you share it.</td></tr>
+</table>
+<p>Tube manuals and data books stay on your own device. FurForm ships only their titles, page numbers and an index.</p>
+</section>
+
+</body>
+</html>

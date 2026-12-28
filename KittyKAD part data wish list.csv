@@ -1,0 +1,532 @@
+part type,applies to,value name,key,unit,value,source,where to find it,needed for,templates using it
+bias|-45V,-45V,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Fixed-bias push-pull 6L6
+bias|-45V,-45V,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Fixed-bias push-pull 6L6
+bias|-45V,-45V,Output resistance,rsrc,Ω,,,The bias network's resistance to ground at its output.,simulation,Fixed-bias push-pull 6L6
+cap|1.5N,1.5n,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Phase-shift oscillator; Astable multivibrator
+cap|1.5N,1.5n,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Phase-shift oscillator; Astable multivibrator
+cap|1.5N,1.5n,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Phase-shift oscillator; Astable multivibrator
+cap|1.5N,1.5n,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Phase-shift oscillator; Astable multivibrator
+cap|1.5N,1.5n,Voltage rating,vmax,V,,,Marked on the body.,rating checks,Phase-shift oscillator; Astable multivibrator
+cap|100N,100n,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+cap|100N,100n,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+cap|100N,100n,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+cap|100N,100n,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+cap|100N,100n,Voltage rating,vmax,V,,,Marked on the body.,rating checks,Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+cap|100P,100p,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Regenerative detector
+cap|100P,100p,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Regenerative detector
+cap|100P,100p,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Regenerative detector
+cap|100P,100p,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Regenerative detector
+cap|100P,100p,Voltage rating,vmax,V,,,Marked on the body.,rating checks,Regenerative detector
+cap|1N,1n,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Regenerative detector
+cap|1N,1n,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Regenerative detector
+cap|1N,1n,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Regenerative detector
+cap|1N,1n,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Regenerative detector
+cap|1N,1n,Voltage rating,vmax,V,,,Marked on the body.,rating checks,Regenerative detector
+cap|1U,1u,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Cathode follower
+cap|1U,1u,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Cathode follower
+cap|1U,1u,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Cathode follower
+cap|1U,1u,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Cathode follower
+cap|1U,1u,Voltage rating,vmax,V,,,Marked on the body.,rating checks,Cathode follower
+cap|22N,22n,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,"Triode gain stage; Treble, middle and bass tone stack; Single-ended EL84 output stage; Neon relaxation oscillator"
+cap|22N,22n,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,"Triode gain stage; Treble, middle and bass tone stack; Single-ended EL84 output stage; Neon relaxation oscillator"
+cap|22N,22n,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,"Triode gain stage; Treble, middle and bass tone stack; Single-ended EL84 output stage; Neon relaxation oscillator"
+cap|22N,22n,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,"Triode gain stage; Treble, middle and bass tone stack; Single-ended EL84 output stage; Neon relaxation oscillator"
+cap|22N,22n,Voltage rating,vmax,V,,,Marked on the body.,rating checks,"Triode gain stage; Treble, middle and bass tone stack; Single-ended EL84 output stage; Neon relaxation oscillator"
+cap|250P,250p,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,"Treble, middle and bass tone stack"
+cap|250P,250p,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,"Treble, middle and bass tone stack"
+cap|250P,250p,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,"Treble, middle and bass tone stack"
+cap|250P,250p,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,"Treble, middle and bass tone stack"
+cap|250P,250p,Voltage rating,vmax,V,,,Marked on the body.,rating checks,"Treble, middle and bass tone stack"
+cap|47N,47n,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Long-tail pair phase inverter
+cap|47N,47n,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Long-tail pair phase inverter
+cap|47N,47n,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Long-tail pair phase inverter
+cap|47N,47n,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Long-tail pair phase inverter
+cap|47N,47n,Voltage rating,vmax,V,,,Marked on the body.,rating checks,Long-tail pair phase inverter
+cap|47P,47p,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Regenerative detector
+cap|47P,47p,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Regenerative detector
+cap|47P,47p,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Regenerative detector
+cap|47P,47p,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Regenerative detector
+cap|47P,47p,Voltage rating,vmax,V,,,Marked on the body.,rating checks,Regenerative detector
+dc|120V,120V,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Neon relaxation oscillator
+dc|120V,120V,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Neon relaxation oscillator
+dc|120V,120V,Output resistance,rsrc,Ω,,,"Your supply's regulation figure, or measure the voltage drop per amp of load.",simulation,Neon relaxation oscillator
+dc|250V,250V,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Triode gain stage; Cathode follower; Astable multivibrator
+dc|250V,250V,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Triode gain stage; Cathode follower; Astable multivibrator
+dc|250V,250V,Output resistance,rsrc,Ω,,,"Your supply's regulation figure, or measure the voltage drop per amp of load.",simulation,Triode gain stage; Cathode follower; Astable multivibrator
+dc|280V,280V,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Single-ended EL84 output stage
+dc|280V,280V,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Single-ended EL84 output stage
+dc|280V,280V,Output resistance,rsrc,Ω,,,"Your supply's regulation figure, or measure the voltage drop per amp of load.",simulation,Single-ended EL84 output stage
+dc|300V,300V,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Split-load phase inverter; Phase-shift oscillator
+dc|300V,300V,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Split-load phase inverter; Phase-shift oscillator
+dc|300V,300V,Output resistance,rsrc,Ω,,,"Your supply's regulation figure, or measure the voltage drop per amp of load.",simulation,Split-load phase inverter; Phase-shift oscillator
+dc|320V,320V,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Push-pull EL84 power amp
+dc|320V,320V,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Push-pull EL84 power amp
+dc|320V,320V,Output resistance,rsrc,Ω,,,"Your supply's regulation figure, or measure the voltage drop per amp of load.",simulation,Push-pull EL84 power amp
+dc|350V,350V,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Long-tail pair phase inverter
+dc|350V,350V,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Long-tail pair phase inverter
+dc|350V,350V,Output resistance,rsrc,Ω,,,"Your supply's regulation figure, or measure the voltage drop per amp of load.",simulation,Long-tail pair phase inverter
+dc|450V,450V,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Fixed-bias push-pull 6L6
+dc|450V,450V,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Fixed-bias push-pull 6L6
+dc|450V,450V,Output resistance,rsrc,Ω,,,"Your supply's regulation figure, or measure the voltage drop per amp of load.",simulation,Fixed-bias push-pull 6L6
+dc|90V,90V,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Regenerative detector
+dc|90V,90V,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Regenerative detector
+dc|90V,90V,Output resistance,rsrc,Ω,,,"Your supply's regulation figure, or measure the voltage drop per amp of load.",simulation,Regenerative detector
+diode|1N4007,1N4007,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Full-wave silicon power supply
+diode|1N4007,1N4007,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Full-wave silicon power supply
+diode|1N4007,1N4007,Saturation current (SPICE IS),is,A,,,The manufacturer's SPICE model for the diode.,simulation,Full-wave silicon power supply
+diode|1N4007,1N4007,Emission coefficient (SPICE N),n,,,,The manufacturer's SPICE model for the diode.,simulation,Full-wave silicon power supply
+diode|1N4007,1N4007,Peak reverse voltage rating,piv,V,,,Datasheet.,rating checks,Full-wave silicon power supply
+diode|1N4007,1N4007,Series resistance (SPICE RS),rs,Ω,,,The manufacturer's SPICE model for the diode.,simulation,Full-wave silicon power supply
+diode|1N4007,1N4007,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Full-wave silicon power supply
+diode|1N4007,1N4007,Transit time (SPICE TT),tt,ns,,,The manufacturer's SPICE model.,spectrum vision,Full-wave silicon power supply
+ecap|100U,100u,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Push-pull EL84 power amp
+ecap|100U,100u,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Push-pull EL84 power amp
+ecap|100U,100u,ESR,esr,Ω,,,"Datasheet ESR at 100/120 Hz, or an ESR meter.",spectrum vision,Push-pull EL84 power amp
+ecap|100U,100u,Leakage current,ileak,µA,,,"Datasheet leakage at the voltage below, or measure through a resistor after it has formed.",simulation,Push-pull EL84 power amp
+ecap|100U,100u,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Push-pull EL84 power amp
+ecap|100U,100u,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Push-pull EL84 power amp
+ecap|100U,100u,at voltage,vleak,V,,,The voltage the leakage figure is given at.,simulation,Push-pull EL84 power amp
+ecap|100U,100u,Voltage rating,vmax,V,,,Marked on the can.,rating checks,Push-pull EL84 power amp
+ecap|22U,22u,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Triode gain stage; Phase-shift oscillator
+ecap|22U,22u,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Triode gain stage; Phase-shift oscillator
+ecap|22U,22u,ESR,esr,Ω,,,"Datasheet ESR at 100/120 Hz, or an ESR meter.",spectrum vision,Triode gain stage; Phase-shift oscillator
+ecap|22U,22u,Leakage current,ileak,µA,,,"Datasheet leakage at the voltage below, or measure through a resistor after it has formed.",simulation,Triode gain stage; Phase-shift oscillator
+ecap|22U,22u,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Triode gain stage; Phase-shift oscillator
+ecap|22U,22u,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Triode gain stage; Phase-shift oscillator
+ecap|22U,22u,at voltage,vleak,V,,,The voltage the leakage figure is given at.,simulation,Triode gain stage; Phase-shift oscillator
+ecap|22U,22u,Voltage rating,vmax,V,,,Marked on the can.,rating checks,Triode gain stage; Phase-shift oscillator
+ecap|33U 450V,33u 450V,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Valve rectifier supply
+ecap|33U 450V,33u 450V,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Valve rectifier supply
+ecap|33U 450V,33u 450V,ESR,esr,Ω,,,"Datasheet ESR at 100/120 Hz, or an ESR meter.",spectrum vision,Valve rectifier supply
+ecap|33U 450V,33u 450V,Leakage current,ileak,µA,,,"Datasheet leakage at the voltage below, or measure through a resistor after it has formed.",simulation,Valve rectifier supply
+ecap|33U 450V,33u 450V,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Valve rectifier supply
+ecap|33U 450V,33u 450V,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Valve rectifier supply
+ecap|33U 450V,33u 450V,at voltage,vleak,V,,,The voltage the leakage figure is given at.,simulation,Valve rectifier supply
+ecap|47U,47u,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Single-ended EL84 output stage
+ecap|47U,47u,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Single-ended EL84 output stage
+ecap|47U,47u,ESR,esr,Ω,,,"Datasheet ESR at 100/120 Hz, or an ESR meter.",spectrum vision,Single-ended EL84 output stage
+ecap|47U,47u,Leakage current,ileak,µA,,,"Datasheet leakage at the voltage below, or measure through a resistor after it has formed.",simulation,Single-ended EL84 output stage
+ecap|47U,47u,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Single-ended EL84 output stage
+ecap|47U,47u,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Single-ended EL84 output stage
+ecap|47U,47u,at voltage,vleak,V,,,The voltage the leakage figure is given at.,simulation,Single-ended EL84 output stage
+ecap|47U,47u,Voltage rating,vmax,V,,,Marked on the can.,rating checks,Single-ended EL84 output stage
+ecap|47U 450V,47u 450V,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Full-wave silicon power supply
+ecap|47U 450V,47u 450V,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Full-wave silicon power supply
+ecap|47U 450V,47u 450V,ESR,esr,Ω,,,"Datasheet ESR at 100/120 Hz, or an ESR meter.",spectrum vision,Full-wave silicon power supply
+ecap|47U 450V,47u 450V,Leakage current,ileak,µA,,,"Datasheet leakage at the voltage below, or measure through a resistor after it has formed.",simulation,Full-wave silicon power supply
+ecap|47U 450V,47u 450V,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Full-wave silicon power supply
+ecap|47U 450V,47u 450V,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Full-wave silicon power supply
+ecap|47U 450V,47u 450V,at voltage,vleak,V,,,The voltage the leakage figure is given at.,simulation,Full-wave silicon power supply
+env|*,your room,Height of the wiring above the chassis or earthed surface,hgnd,mm,,,Measure your build.,spectrum vision,"Triode gain stage; Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Treble, middle and bass tone stack; Single-ended EL84 output stage; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Full-wave silicon power supply; Valve rectifier supply; Neon relaxation oscillator; Phase-shift oscillator; Astable multivibrator; Regenerative detector"
+env|*,your room,Room temperature,tamb,°C,,,A thermometer.,spectrum vision,"Triode gain stage; Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Treble, middle and bass tone stack; Single-ended EL84 output stage; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Full-wave silicon power supply; Valve rectifier supply; Neon relaxation oscillator; Phase-shift oscillator; Astable multivibrator; Regenerative detector"
+env|*,your room,Hook-up wire conductor diameter,wdia,mm,,,"The wire's gauge (AWG 22 solid is 0.64 mm), or calipers on the bare conductor.",spectrum vision,"Triode gain stage; Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Treble, middle and bass tone stack; Single-ended EL84 output stage; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Full-wave silicon power supply; Valve rectifier supply; Neon relaxation oscillator; Phase-shift oscillator; Astable multivibrator; Regenerative detector"
+ind|10H,10H,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Valve rectifier supply
+ind|10H,10H,Winding resistance,dcr,Ω,,,"Datasheet, or an ohmmeter.",simulation,Valve rectifier supply
+ind|10H,10H,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Valve rectifier supply
+ind|10H,10H,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Valve rectifier supply
+ind|10H,10H,"Stray field at 10 cm, per amp",stray,µT/A,,,"Measure with a gaussmeter 10 cm away, with a known current through it.",spectrum vision,Valve rectifier supply
+ind|10H,10H,Tolerance of the inductance,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Valve rectifier supply
+ind|2.5MH,2.5mH,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Regenerative detector
+ind|2.5MH,2.5mH,Winding resistance,dcr,Ω,,,"Datasheet, or an ohmmeter.",simulation,Regenerative detector
+ind|2.5MH,2.5mH,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Regenerative detector
+ind|2.5MH,2.5mH,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Regenerative detector
+ind|2.5MH,2.5mH,"Stray field at 10 cm, per amp",stray,µT/A,,,"Measure with a gaussmeter 10 cm away, with a known current through it.",spectrum vision,Regenerative detector
+ind|2.5MH,2.5mH,Tolerance of the inductance,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Regenerative detector
+ind|240UH,240uH,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Regenerative detector
+ind|240UH,240uH,Winding resistance,dcr,Ω,,,"Datasheet, or an ohmmeter.",simulation,Regenerative detector
+ind|240UH,240uH,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Regenerative detector
+ind|240UH,240uH,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Regenerative detector
+ind|240UH,240uH,"Stray field at 10 cm, per amp",stray,µT/A,,,"Measure with a gaussmeter 10 cm away, with a known current through it.",spectrum vision,Regenerative detector
+ind|240UH,240uH,Tolerance of the inductance,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Regenerative detector
+ind|50UH,50uH,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Regenerative detector
+ind|50UH,50uH,Winding resistance,dcr,Ω,,,"Datasheet, or an ohmmeter.",simulation,Regenerative detector
+ind|50UH,50uH,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Regenerative detector
+ind|50UH,50uH,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Regenerative detector
+ind|50UH,50uH,"Stray field at 10 cm, per amp",stray,µT/A,,,"Measure with a gaussmeter 10 cm away, with a known current through it.",spectrum vision,Regenerative detector
+ind|50UH,50uH,Tolerance of the inductance,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Regenerative detector
+jack|ANTENNA,antenna,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Regenerative detector
+jack|ANTENNA,antenna,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Regenerative detector
+jack|HEADPHONES,headphones,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Regenerative detector
+jack|HEADPHONES,headphones,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Regenerative detector
+jack|HEADPHONES,headphones,Load plugged in,rload,Ω,,,"The load's input impedance (headphones, the next stage).",simulation,Regenerative detector
+lamp|#47 6.3 V,#47 6.3 V,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions (the bulb).,spectrum vision,Full-wave silicon power supply
+lamp|#47 6.3 V,#47 6.3 V,Colour temperature at rated voltage,ctemp,K,,,"Bulb maker's data, or a spectrometer.",spectrum vision,Full-wave silicon power supply
+lamp|#47 6.3 V,#47 6.3 V,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Full-wave silicon power supply
+lamp|#47 6.3 V,#47 6.3 V,Glass infrared cut-off,gir,µm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Full-wave silicon power supply
+lamp|#47 6.3 V,#47 6.3 V,"Glass transmission, visible and near infrared",gt,%,,,Glass maker's data for the bulb glass.,spectrum vision,Full-wave silicon power supply
+lamp|#47 6.3 V,#47 6.3 V,Glass ultraviolet cut-off,guv,nm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Full-wave silicon power supply
+lamp|#47 6.3 V,#47 6.3 V,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Full-wave silicon power supply
+neon|NE-2,NE-2,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Neon relaxation oscillator
+neon|NE-2,NE-2,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Neon relaxation oscillator
+neon|NE-2,NE-2,Extinguishing current,iext,µA,,,Lower the current until it goes out.,simulation,Neon relaxation oscillator
+neon|NE-2,NE-2,at current,ilm,mA,,,The current the light output is given at.,spectrum vision,Neon relaxation oscillator
+neon|NE-2,NE-2,Maximum current,imax,mA,,,Datasheet.,rating checks,Neon relaxation oscillator
+neon|NE-2,NE-2,"Spectrum (nm:share, …)",lines,,,,"A spectrometer, or published spectra for the gas fill.",spectrum vision,Neon relaxation oscillator
+neon|NE-2,NE-2,Light output,lm,mlm,,,"Datasheet, at the current below.",spectrum vision,Neon relaxation oscillator
+neon|NE-2,NE-2,Dynamic resistance while lit,rd,kΩ,,,Measure the voltage change for a change in current.,simulation,Neon relaxation oscillator
+neon|NE-2,NE-2,Resistance while dark,roff,GΩ,,,"Datasheet insulation resistance, or a megger below the striking voltage.",simulation,Neon relaxation oscillator
+neon|NE-2,NE-2,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Neon relaxation oscillator
+neon|NE-2,NE-2,Maintaining voltage,vm,V,,,"Datasheet, or measure across it while lit at its rated current.",simulation,Neon relaxation oscillator
+neon|NE-2,NE-2,Striking voltage,vs,V,,,"Datasheet (breakdown voltage), or raise the voltage slowly until it lights.",simulation,Neon relaxation oscillator
+pentode|6L6GC,6L6GC,"Cathode (or filament) radiating area, per section",ak,cm²,,,Measure the cathode sleeve or filament.,spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,"Plate area, both faces, per section",apl,cm²,,,"Measure the plate (both sides, fins included).",spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Bulb diameter,bulbd,mm,,,"Datasheet outline drawing (the bulb code, T-6½ = 6.5/8 in).",spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Bulb height above the base,bulbh,mm,,,Datasheet outline drawing.,spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Heater–grid capacitance,chg,pF,,,"Measure with a capacitance meter between heater and grid pins, tube cold, in its socket and wiring.",hum pickup,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Glass emissivity (far infrared),eg,0–1,,,Emissivity table for the glass.,spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Cathode emissivity,ek,0–1,,,"Oxide coating or tungsten, from an emissivity table at its temperature.",spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Plate emissivity,epl,0–1,,,"Plate material: carbonised nickel, graphite, aluminium-clad steel; from an emissivity table.",spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Flicker (1/f) noise corner,fc,Hz,,,Measure the noise spectrum: the frequency where it rises 3 dB above the flat part.,noise,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Glass infrared cut-off,gir,µm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,"Glass transmission, visible and near infrared",gt,%,,,Glass maker's data for the envelope glass.,spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Glass ultraviolet cut-off,guv,nm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,"Share of the cathode visible past the plate, per section",kvis,%,,,Look at the running tube: the share of the glowing cathode you can see.,spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Bulb temperature rise per watt,rbulb,K/W,,,Measure the bulb with a thermocouple at a known plate plus heater dissipation.,spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Equivalent noise resistance,req,Ω,,,"Datasheet (some list it), or measure the tube's noise against a known resistor.",noise,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Heater–cathode leakage resistance,rhk,MΩ,,,"Datasheet heater-cathode leakage at rated voltage, or a tube tester's leakage test.",hum pickup,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Cathode (or filament) temperature,tk,K,,,"Optical pyrometer through the glass, or the maker's design value.",spectrum vision,Fixed-bias push-pull 6L6
+pentode|6L6GC,6L6GC,Plate current spread,tol,±%,,,"Datasheet minimum and maximum plate current at the test point, or your own matched set.",tolerance runs,Fixed-bias push-pull 6L6
+pentode|EL84,EL84,"Cathode (or filament) radiating area, per section",ak,cm²,,,Measure the cathode sleeve or filament.,spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,"Plate area, both faces, per section",apl,cm²,,,"Measure the plate (both sides, fins included).",spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Bulb diameter,bulbd,mm,,,"Datasheet outline drawing (the bulb code, T-6½ = 6.5/8 in).",spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Bulb height above the base,bulbh,mm,,,Datasheet outline drawing.,spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Heater–grid capacitance,chg,pF,,,"Measure with a capacitance meter between heater and grid pins, tube cold, in its socket and wiring.",hum pickup,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Glass emissivity (far infrared),eg,0–1,,,Emissivity table for the glass.,spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Cathode emissivity,ek,0–1,,,"Oxide coating or tungsten, from an emissivity table at its temperature.",spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Plate emissivity,epl,0–1,,,"Plate material: carbonised nickel, graphite, aluminium-clad steel; from an emissivity table.",spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Flicker (1/f) noise corner,fc,Hz,,,Measure the noise spectrum: the frequency where it rises 3 dB above the flat part.,noise,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Glass infrared cut-off,gir,µm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,"Glass transmission, visible and near infrared",gt,%,,,Glass maker's data for the envelope glass.,spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Glass ultraviolet cut-off,guv,nm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,"Share of the cathode visible past the plate, per section",kvis,%,,,Look at the running tube: the share of the glowing cathode you can see.,spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Bulb temperature rise per watt,rbulb,K/W,,,Measure the bulb with a thermocouple at a known plate plus heater dissipation.,spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Equivalent noise resistance,req,Ω,,,"Datasheet (some list it), or measure the tube's noise against a known resistor.",noise,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Heater–cathode leakage resistance,rhk,MΩ,,,"Datasheet heater-cathode leakage at rated voltage, or a tube tester's leakage test.",hum pickup,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Cathode (or filament) temperature,tk,K,,,"Optical pyrometer through the glass, or the maker's design value.",spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+pentode|EL84,EL84,Plate current spread,tol,±%,,,"Datasheet minimum and maximum plate current at the test point, or your own matched set.",tolerance runs,Single-ended EL84 output stage; Push-pull EL84 power amp
+pot|1M,1M,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,"Treble, middle and bass tone stack"
+pot|1M,1M,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,"Treble, middle and bass tone stack"
+pot|1M,1M,Power rating,pmax,W,,,Datasheet.,rating checks,"Treble, middle and bass tone stack"
+pot|1M,1M,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,"Treble, middle and bass tone stack"
+pot|1M,1M,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,"Treble, middle and bass tone stack"
+pot|250K,250k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,"Treble, middle and bass tone stack"
+pot|250K,250k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,"Treble, middle and bass tone stack"
+pot|250K,250k,Power rating,pmax,W,,,Datasheet.,rating checks,"Treble, middle and bass tone stack"
+pot|250K,250k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,"Treble, middle and bass tone stack"
+pot|250K,250k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,"Treble, middle and bass tone stack"
+pot|25K,25k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,"Treble, middle and bass tone stack"
+pot|25K,25k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,"Treble, middle and bass tone stack"
+pot|25K,25k,Power rating,pmax,W,,,Datasheet.,rating checks,"Treble, middle and bass tone stack"
+pot|25K,25k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,"Treble, middle and bass tone stack"
+pot|25K,25k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,"Treble, middle and bass tone stack"
+ppxfmr|6.6K:8,6.6k:8,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Primary self-capacitance,cp,pF,,,Measure the primary's self-resonance with its inductance: C = 1/(4π²f²L).,simulation,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Lowest frequency at rated power,flow,Hz,,,Datasheet frequency response at full power.,core saturation,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Magnetizing current at zero flux (coercive),hc,mA,,,Measure the B-H loop: drive the primary at low frequency and read the current where the flux crosses zero.,core saturation,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Rated DC current,idc,mA,,,Datasheet (single-ended types).,core saturation,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,"Leakage inductance, primary side",llk,mH,,,Measure the primary with the secondary shorted.,simulation,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Primary inductance,lp,H,,,"Datasheet, or an inductance meter across the primary (secondary open).",simulation,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Rated power,pmax,W,,,Datasheet.,core saturation,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Primary resistance,rp,Ω,,,"Datasheet (DCR), or an ohmmeter.",simulation,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Secondary resistance,rs,Ω,,,"Datasheet (DCR), or an ohmmeter.",simulation,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,"Stray field at 10 cm, per amp of primary current",stray,µT/A,,,"Measure with a gaussmeter at 10 cm, with a known signal current in the primary.",spectrum vision,Fixed-bias push-pull 6L6
+ppxfmr|6.6K:8,6.6k:8,Tolerance of the inductance,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Fixed-bias push-pull 6L6
+ppxfmr|8K:8,8k:8,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Primary self-capacitance,cp,pF,,,Measure the primary's self-resonance with its inductance: C = 1/(4π²f²L).,simulation,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Lowest frequency at rated power,flow,Hz,,,Datasheet frequency response at full power.,core saturation,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Magnetizing current at zero flux (coercive),hc,mA,,,Measure the B-H loop: drive the primary at low frequency and read the current where the flux crosses zero.,core saturation,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Rated DC current,idc,mA,,,Datasheet (single-ended types).,core saturation,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,"Leakage inductance, primary side",llk,mH,,,Measure the primary with the secondary shorted.,simulation,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Primary inductance,lp,H,,,"Datasheet, or an inductance meter across the primary (secondary open).",simulation,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Rated power,pmax,W,,,Datasheet.,core saturation,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Primary resistance,rp,Ω,,,"Datasheet (DCR), or an ohmmeter.",simulation,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Secondary resistance,rs,Ω,,,"Datasheet (DCR), or an ohmmeter.",simulation,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,"Stray field at 10 cm, per amp of primary current",stray,µT/A,,,"Measure with a gaussmeter at 10 cm, with a known signal current in the primary.",spectrum vision,Push-pull EL84 power amp
+ppxfmr|8K:8,8k:8,Tolerance of the inductance,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Push-pull EL84 power amp
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V",Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Valve rectifier supply
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V",Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Valve rectifier supply
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V",Third harmonic of the stray field,h3,%,,,Measure the gaussmeter output on a spectrum analyser.,spectrum vision,Valve rectifier supply
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V",Fifth harmonic of the stray field,h5,%,,,Measure the gaussmeter output on a spectrum analyser.,spectrum vision,Valve rectifier supply
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V",Core loss at rated mains voltage,pcore,W,,,"Measure the primary power with no load (a wattmeter), less the primary copper loss.",spectrum vision,Valve rectifier supply
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V",Heater winding resistance,rht,Ω,,,"Datasheet, or an ohmmeter (four-wire for low values).",simulation,Valve rectifier supply
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V","High-voltage winding resistance, end to end",rhv,Ω,,,"Datasheet (DCR), or an ohmmeter.",simulation,Valve rectifier supply
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V",Primary resistance,rpri,Ω,,,"Datasheet, or an ohmmeter.",simulation,Valve rectifier supply
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V",Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Valve rectifier supply
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V","Stray field at 10 cm, idling",stray,µT,,,"Measure with a gaussmeter at 10 cm, mains on, no load.",spectrum vision,Valve rectifier supply
+"ptx|250-0-250 V, 6.3 V","250-0-250 V, 6.3 V",Primary voltage,vpri,V,,,Datasheet: the mains voltage it's wound for.,simulation,Valve rectifier supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V",Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Full-wave silicon power supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V",Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Full-wave silicon power supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V",Third harmonic of the stray field,h3,%,,,Measure the gaussmeter output on a spectrum analyser.,spectrum vision,Full-wave silicon power supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V",Fifth harmonic of the stray field,h5,%,,,Measure the gaussmeter output on a spectrum analyser.,spectrum vision,Full-wave silicon power supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V",Core loss at rated mains voltage,pcore,W,,,"Measure the primary power with no load (a wattmeter), less the primary copper loss.",spectrum vision,Full-wave silicon power supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V",Heater winding resistance,rht,Ω,,,"Datasheet, or an ohmmeter (four-wire for low values).",simulation,Full-wave silicon power supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V","High-voltage winding resistance, end to end",rhv,Ω,,,"Datasheet (DCR), or an ohmmeter.",simulation,Full-wave silicon power supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V",Primary resistance,rpri,Ω,,,"Datasheet, or an ohmmeter.",simulation,Full-wave silicon power supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V",Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Full-wave silicon power supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V","Stray field at 10 cm, idling",stray,µT,,,"Measure with a gaussmeter at 10 cm, mains on, no load.",spectrum vision,Full-wave silicon power supply
+"ptx|300-0-300 V, 6.3 V","300-0-300 V, 6.3 V",Primary voltage,vpri,V,,,Datasheet: the mains voltage it's wound for.,simulation,Full-wave silicon power supply
+res|1.5K,1.5k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Triode gain stage; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|1.5K,1.5k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Triode gain stage; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|1.5K,1.5k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Triode gain stage; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|1.5K,1.5k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Triode gain stage; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|1.5K,1.5k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Triode gain stage; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|1.5K,1.5k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Triode gain stage; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|100K,100k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Triode gain stage; Cathode follower; Long-tail pair phase inverter; Phase-shift oscillator
+res|100K,100k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Triode gain stage; Cathode follower; Long-tail pair phase inverter; Phase-shift oscillator
+res|100K,100k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Triode gain stage; Cathode follower; Long-tail pair phase inverter; Phase-shift oscillator
+res|100K,100k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Triode gain stage; Cathode follower; Long-tail pair phase inverter; Phase-shift oscillator
+res|100K,100k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Triode gain stage; Cathode follower; Long-tail pair phase inverter; Phase-shift oscillator
+res|100K,100k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Triode gain stage; Cathode follower; Long-tail pair phase inverter; Phase-shift oscillator
+res|10K,10k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Long-tail pair phase inverter
+res|10K,10k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Long-tail pair phase inverter
+res|10K,10k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Long-tail pair phase inverter
+res|10K,10k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Long-tail pair phase inverter
+res|10K,10k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Long-tail pair phase inverter
+res|10K,10k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Long-tail pair phase inverter
+res|10K 25W,10k 25W,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Full-wave silicon power supply
+res|10K 25W,10k 25W,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Full-wave silicon power supply
+res|10K 25W,10k 25W,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Full-wave silicon power supply
+res|10K 25W,10k 25W,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Full-wave silicon power supply
+res|10K 25W,10k 25W,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Full-wave silicon power supply
+res|130,130,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Push-pull EL84 power amp
+res|130,130,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Push-pull EL84 power amp
+res|130,130,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Push-pull EL84 power amp
+res|130,130,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Push-pull EL84 power amp
+res|130,130,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Push-pull EL84 power amp
+res|130,130,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Push-pull EL84 power amp
+res|150,150,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Single-ended EL84 output stage
+res|150,150,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Single-ended EL84 output stage
+res|150,150,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Single-ended EL84 output stage
+res|150,150,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Single-ended EL84 output stage
+res|150,150,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Single-ended EL84 output stage
+res|150,150,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Single-ended EL84 output stage
+res|15K 10W,15k 10W,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Valve rectifier supply
+res|15K 10W,15k 10W,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Valve rectifier supply
+res|15K 10W,15k 10W,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Valve rectifier supply
+res|15K 10W,15k 10W,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Valve rectifier supply
+res|15K 10W,15k 10W,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Valve rectifier supply
+res|1K,1k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp; Full-wave silicon power supply; Neon relaxation oscillator
+res|1K,1k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp; Full-wave silicon power supply; Neon relaxation oscillator
+res|1K,1k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Single-ended EL84 output stage; Push-pull EL84 power amp; Full-wave silicon power supply; Neon relaxation oscillator
+res|1K,1k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp; Full-wave silicon power supply; Neon relaxation oscillator
+res|1K,1k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Single-ended EL84 output stage; Push-pull EL84 power amp; Full-wave silicon power supply; Neon relaxation oscillator
+res|1K,1k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Single-ended EL84 output stage; Push-pull EL84 power amp; Full-wave silicon power supply; Neon relaxation oscillator
+res|1M,1M,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,"Triode gain stage; Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Treble, middle and bass tone stack; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Neon relaxation oscillator"
+res|1M,1M,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,"Triode gain stage; Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Treble, middle and bass tone stack; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Neon relaxation oscillator"
+res|1M,1M,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,"Triode gain stage; Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Treble, middle and bass tone stack; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Neon relaxation oscillator"
+res|1M,1M,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,"Triode gain stage; Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Treble, middle and bass tone stack; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Neon relaxation oscillator"
+res|1M,1M,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,"Triode gain stage; Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Treble, middle and bass tone stack; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Neon relaxation oscillator"
+res|1M,1M,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,"Triode gain stage; Cathode follower; Long-tail pair phase inverter; Split-load phase inverter; Treble, middle and bass tone stack; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Neon relaxation oscillator"
+res|2.2M,2.2M,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Regenerative detector
+res|2.2M,2.2M,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Regenerative detector
+res|2.2M,2.2M,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Regenerative detector
+res|2.2M,2.2M,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Regenerative detector
+res|2.2M,2.2M,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Regenerative detector
+res|2.2M,2.2M,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Regenerative detector
+res|220K,220k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Long-tail pair phase inverter; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|220K,220k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Long-tail pair phase inverter; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|220K,220k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Long-tail pair phase inverter; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|220K,220k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Long-tail pair phase inverter; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|220K,220k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Long-tail pair phase inverter; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|220K,220k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Long-tail pair phase inverter; Fixed-bias push-pull 6L6; Phase-shift oscillator
+res|22K,22k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Cathode follower; Fixed-bias push-pull 6L6
+res|22K,22k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Cathode follower; Fixed-bias push-pull 6L6
+res|22K,22k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Cathode follower; Fixed-bias push-pull 6L6
+res|22K,22k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Cathode follower; Fixed-bias push-pull 6L6
+res|22K,22k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Cathode follower; Fixed-bias push-pull 6L6
+res|22K,22k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Cathode follower; Fixed-bias push-pull 6L6
+res|39K,39k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,"Treble, middle and bass tone stack"
+res|39K,39k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,"Treble, middle and bass tone stack"
+res|39K,39k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,"Treble, middle and bass tone stack"
+res|39K,39k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,"Treble, middle and bass tone stack"
+res|39K,39k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,"Treble, middle and bass tone stack"
+res|39K,39k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,"Treble, middle and bass tone stack"
+res|470,470,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Long-tail pair phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+res|470,470,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Long-tail pair phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+res|470,470,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Long-tail pair phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+res|470,470,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Long-tail pair phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+res|470,470,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Long-tail pair phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+res|470,470,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Long-tail pair phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6
+res|470K,470k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Split-load phase inverter; Single-ended EL84 output stage; Push-pull EL84 power amp; Astable multivibrator
+res|470K,470k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Split-load phase inverter; Single-ended EL84 output stage; Push-pull EL84 power amp; Astable multivibrator
+res|470K,470k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Split-load phase inverter; Single-ended EL84 output stage; Push-pull EL84 power amp; Astable multivibrator
+res|470K,470k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Split-load phase inverter; Single-ended EL84 output stage; Push-pull EL84 power amp; Astable multivibrator
+res|470K,470k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Split-load phase inverter; Single-ended EL84 output stage; Push-pull EL84 power amp; Astable multivibrator
+res|470K,470k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Split-load phase inverter; Single-ended EL84 output stage; Push-pull EL84 power amp; Astable multivibrator
+res|47K,47k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+res|47K,47k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+res|47K,47k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+res|47K,47k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+res|47K,47k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+res|47K,47k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+res|56K,56k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,"Treble, middle and bass tone stack"
+res|56K,56k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,"Treble, middle and bass tone stack"
+res|56K,56k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,"Treble, middle and bass tone stack"
+res|56K,56k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,"Treble, middle and bass tone stack"
+res|56K,56k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,"Treble, middle and bass tone stack"
+res|56K,56k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,"Treble, middle and bass tone stack"
+res|68K,68k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Triode gain stage
+res|68K,68k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Triode gain stage
+res|68K,68k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Triode gain stage
+res|68K,68k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Triode gain stage
+res|68K,68k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Triode gain stage
+res|68K,68k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Triode gain stage
+res|82K,82k,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Long-tail pair phase inverter
+res|82K,82k,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Long-tail pair phase inverter
+res|82K,82k,Power rating,pmax,W,,,Datasheet or the body size code.,rating checks,Long-tail pair phase inverter
+res|82K,82k,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Long-tail pair phase inverter
+res|82K,82k,Tolerance of the value,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Long-tail pair phase inverter
+res|82K,82k,Maximum working voltage,vmax,V,,,Datasheet.,rating checks,Long-tail pair phase inverter
+sig|100MV 1KHZ,100mV 1kHz,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Triode gain stage
+sig|100MV 1KHZ,100mV 1kHz,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Triode gain stage
+sig|100MV 1KHZ,100mV 1kHz,Generator output impedance,rsrc,Ω,,,Your signal generator's manual (often 50 or 600 Ω).,simulation,Triode gain stage
+sig|1V 1KHZ,1V 1kHz,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Cathode follower; Split-load phase inverter
+sig|1V 1KHZ,1V 1kHz,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Cathode follower; Split-load phase inverter
+sig|1V 1KHZ,1V 1kHz,Generator output impedance,rsrc,Ω,,,Your signal generator's manual (often 50 or 600 Ω).,simulation,Cathode follower; Split-load phase inverter
+sig|1V 440HZ,1V 440Hz,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,"Treble, middle and bass tone stack; Push-pull EL84 power amp"
+sig|1V 440HZ,1V 440Hz,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,"Treble, middle and bass tone stack; Push-pull EL84 power amp"
+sig|1V 440HZ,1V 440Hz,Generator output impedance,rsrc,Ω,,,Your signal generator's manual (often 50 or 600 Ω).,simulation,"Treble, middle and bass tone stack; Push-pull EL84 power amp"
+sig|2V 440HZ,2V 440Hz,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Fixed-bias push-pull 6L6
+sig|2V 440HZ,2V 440Hz,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Fixed-bias push-pull 6L6
+sig|2V 440HZ,2V 440Hz,Generator output impedance,rsrc,Ω,,,Your signal generator's manual (often 50 or 600 Ω).,simulation,Fixed-bias push-pull 6L6
+sig|3V 440HZ,3V 440Hz,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Single-ended EL84 output stage
+sig|3V 440HZ,3V 440Hz,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Single-ended EL84 output stage
+sig|3V 440HZ,3V 440Hz,Generator output impedance,rsrc,Ω,,,Your signal generator's manual (often 50 or 600 Ω).,simulation,Single-ended EL84 output stage
+sig|500MV 1KHZ,500mV 1kHz,Surface area,area,cm²,,,From the part's dimensions.,spectrum vision,Long-tail pair phase inverter
+sig|500MV 1KHZ,500mV 1kHz,Surface emissivity,emis,0–1,,,Emissivity table for the material.,spectrum vision,Long-tail pair phase inverter
+sig|500MV 1KHZ,500mV 1kHz,Generator output impedance,rsrc,Ω,,,Your signal generator's manual (often 50 or 600 Ω).,simulation,Long-tail pair phase inverter
+spk|8Ω 10IN,8Ω 10in,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions (the cone and frame).,spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+spk|8Ω 10IN,8Ω 10in,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+spk|8Ω 10IN,8Ω 10in,Resonance (Fs),fs,Hz,,,"Thiele–Small parameters, or measure the impedance peak.",simulation,Single-ended EL84 output stage; Push-pull EL84 power amp
+spk|8Ω 10IN,8Ω 10in,Voice-coil inductance (Le),le,mH,,,"Thiele–Small parameters, or measure at 1 kHz.",simulation,Single-ended EL84 output stage; Push-pull EL84 power amp
+spk|8Ω 10IN,8Ω 10in,Electrical Q (Qes),qes,,,,"Thiele–Small parameters, or measure.",simulation,Single-ended EL84 output stage; Push-pull EL84 power amp
+spk|8Ω 10IN,8Ω 10in,Mechanical Q (Qms),qms,,,,"Thiele–Small parameters, or measure.",simulation,Single-ended EL84 output stage; Push-pull EL84 power amp
+spk|8Ω 10IN,8Ω 10in,Voice-coil resistance (Re),re,Ω,,,"Thiele–Small parameters on the datasheet, or an ohmmeter.",simulation,Single-ended EL84 output stage; Push-pull EL84 power amp
+spk|8Ω 10IN,8Ω 10in,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+spk|8Ω 10IN,8Ω 10in,"Stray field at 10 cm, per amp",stray,µT/A,,,"Measure with a gaussmeter at 10 cm, with a known current in the coil.",spectrum vision,Single-ended EL84 output stage; Push-pull EL84 power amp
+spk|8Ω 12IN,8Ω 12in,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions (the cone and frame).,spectrum vision,Fixed-bias push-pull 6L6
+spk|8Ω 12IN,8Ω 12in,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Fixed-bias push-pull 6L6
+spk|8Ω 12IN,8Ω 12in,Resonance (Fs),fs,Hz,,,"Thiele–Small parameters, or measure the impedance peak.",simulation,Fixed-bias push-pull 6L6
+spk|8Ω 12IN,8Ω 12in,Voice-coil inductance (Le),le,mH,,,"Thiele–Small parameters, or measure at 1 kHz.",simulation,Fixed-bias push-pull 6L6
+spk|8Ω 12IN,8Ω 12in,Electrical Q (Qes),qes,,,,"Thiele–Small parameters, or measure.",simulation,Fixed-bias push-pull 6L6
+spk|8Ω 12IN,8Ω 12in,Mechanical Q (Qms),qms,,,,"Thiele–Small parameters, or measure.",simulation,Fixed-bias push-pull 6L6
+spk|8Ω 12IN,8Ω 12in,Voice-coil resistance (Re),re,Ω,,,"Thiele–Small parameters on the datasheet, or an ohmmeter.",simulation,Fixed-bias push-pull 6L6
+spk|8Ω 12IN,8Ω 12in,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Fixed-bias push-pull 6L6
+spk|8Ω 12IN,8Ω 12in,"Stray field at 10 cm, per amp",stray,µT/A,,,"Measure with a gaussmeter at 10 cm, with a known current in the coil.",spectrum vision,Fixed-bias push-pull 6L6
+tdiode|5Y3GT,5Y3GT,"Cathode (or filament) radiating area, per section",ak,cm²,,,Measure the cathode sleeve or filament.,spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,"Plate area, both faces, per section",apl,cm²,,,"Measure the plate (both sides, fins included).",spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Bulb diameter,bulbd,mm,,,"Datasheet outline drawing (the bulb code, T-6½ = 6.5/8 in).",spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Bulb height above the base,bulbh,mm,,,Datasheet outline drawing.,spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Heater–grid capacitance,chg,pF,,,"Measure with a capacitance meter between heater and grid pins, tube cold, in its socket and wiring.",hum pickup,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Glass emissivity (far infrared),eg,0–1,,,Emissivity table for the glass.,spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Cathode emissivity,ek,0–1,,,"Oxide coating or tungsten, from an emissivity table at its temperature.",spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Plate emissivity,epl,0–1,,,"Plate material: carbonised nickel, graphite, aluminium-clad steel; from an emissivity table.",spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Flicker (1/f) noise corner,fc,Hz,,,Measure the noise spectrum: the frequency where it rises 3 dB above the flat part.,noise,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Glass infrared cut-off,gir,µm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,"Glass transmission, visible and near infrared",gt,%,,,Glass maker's data for the envelope glass.,spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Glass ultraviolet cut-off,guv,nm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,"Share of the cathode visible past the plate, per section",kvis,%,,,Look at the running tube: the share of the glowing cathode you can see.,spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Bulb temperature rise per watt,rbulb,K/W,,,Measure the bulb with a thermocouple at a known plate plus heater dissipation.,spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Equivalent noise resistance,req,Ω,,,"Datasheet (some list it), or measure the tube's noise against a known resistor.",noise,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Heater–cathode leakage resistance,rhk,MΩ,,,"Datasheet heater-cathode leakage at rated voltage, or a tube tester's leakage test.",hum pickup,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Cathode (or filament) temperature,tk,K,,,"Optical pyrometer through the glass, or the maker's design value.",spectrum vision,Valve rectifier supply
+tdiode|5Y3GT,5Y3GT,Plate current spread,tol,±%,,,"Datasheet minimum and maximum plate current at the test point, or your own matched set.",tolerance runs,Valve rectifier supply
+triode|12AT7,12AT7,"Cathode (or filament) radiating area, per section",ak,cm²,,,Measure the cathode sleeve or filament.,spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,"Plate area, both faces, per section",apl,cm²,,,"Measure the plate (both sides, fins included).",spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,Bulb diameter,bulbd,mm,,,"Datasheet outline drawing (the bulb code, T-6½ = 6.5/8 in).",spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,Bulb height above the base,bulbh,mm,,,Datasheet outline drawing.,spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,Heater–grid capacitance,chg,pF,,,"Measure with a capacitance meter between heater and grid pins, tube cold, in its socket and wiring.",hum pickup,Long-tail pair phase inverter
+triode|12AT7,12AT7,Glass emissivity (far infrared),eg,0–1,,,Emissivity table for the glass.,spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,Cathode emissivity,ek,0–1,,,"Oxide coating or tungsten, from an emissivity table at its temperature.",spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,Plate emissivity,epl,0–1,,,"Plate material: carbonised nickel, graphite, aluminium-clad steel; from an emissivity table.",spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,Flicker (1/f) noise corner,fc,Hz,,,Measure the noise spectrum: the frequency where it rises 3 dB above the flat part.,noise,Long-tail pair phase inverter
+triode|12AT7,12AT7,Glass infrared cut-off,gir,µm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,"Glass transmission, visible and near infrared",gt,%,,,Glass maker's data for the envelope glass.,spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,Glass ultraviolet cut-off,guv,nm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,"Share of the cathode visible past the plate, per section",kvis,%,,,Look at the running tube: the share of the glowing cathode you can see.,spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,Bulb temperature rise per watt,rbulb,K/W,,,Measure the bulb with a thermocouple at a known plate plus heater dissipation.,spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,Equivalent noise resistance,req,Ω,,,"Datasheet (some list it), or measure the tube's noise against a known resistor.",noise,Long-tail pair phase inverter
+triode|12AT7,12AT7,Heater–cathode leakage resistance,rhk,MΩ,,,"Datasheet heater-cathode leakage at rated voltage, or a tube tester's leakage test.",hum pickup,Long-tail pair phase inverter
+triode|12AT7,12AT7,Cathode (or filament) temperature,tk,K,,,"Optical pyrometer through the glass, or the maker's design value.",spectrum vision,Long-tail pair phase inverter
+triode|12AT7,12AT7,Plate current spread,tol,±%,,,"Datasheet minimum and maximum plate current at the test point, or your own matched set.",tolerance runs,Long-tail pair phase inverter
+triode|12AU7,12AU7,"Cathode (or filament) radiating area, per section",ak,cm²,,,Measure the cathode sleeve or filament.,spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,"Plate area, both faces, per section",apl,cm²,,,"Measure the plate (both sides, fins included).",spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Bulb diameter,bulbd,mm,,,"Datasheet outline drawing (the bulb code, T-6½ = 6.5/8 in).",spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Bulb height above the base,bulbh,mm,,,Datasheet outline drawing.,spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Heater–grid capacitance,chg,pF,,,"Measure with a capacitance meter between heater and grid pins, tube cold, in its socket and wiring.",hum pickup,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Glass emissivity (far infrared),eg,0–1,,,Emissivity table for the glass.,spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Cathode emissivity,ek,0–1,,,"Oxide coating or tungsten, from an emissivity table at its temperature.",spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Plate emissivity,epl,0–1,,,"Plate material: carbonised nickel, graphite, aluminium-clad steel; from an emissivity table.",spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Flicker (1/f) noise corner,fc,Hz,,,Measure the noise spectrum: the frequency where it rises 3 dB above the flat part.,noise,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Glass infrared cut-off,gir,µm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,"Glass transmission, visible and near infrared",gt,%,,,Glass maker's data for the envelope glass.,spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Glass ultraviolet cut-off,guv,nm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,"Share of the cathode visible past the plate, per section",kvis,%,,,Look at the running tube: the share of the glowing cathode you can see.,spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Bulb temperature rise per watt,rbulb,K/W,,,Measure the bulb with a thermocouple at a known plate plus heater dissipation.,spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Equivalent noise resistance,req,Ω,,,"Datasheet (some list it), or measure the tube's noise against a known resistor.",noise,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Heater–cathode leakage resistance,rhk,MΩ,,,"Datasheet heater-cathode leakage at rated voltage, or a tube tester's leakage test.",hum pickup,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Cathode (or filament) temperature,tk,K,,,"Optical pyrometer through the glass, or the maker's design value.",spectrum vision,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AU7,12AU7,Plate current spread,tol,±%,,,"Datasheet minimum and maximum plate current at the test point, or your own matched set.",tolerance runs,Cathode follower; Split-load phase inverter; Push-pull EL84 power amp; Fixed-bias push-pull 6L6; Astable multivibrator
+triode|12AX7,12AX7,"Cathode (or filament) radiating area, per section",ak,cm²,,,Measure the cathode sleeve or filament.,spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,"Plate area, both faces, per section",apl,cm²,,,"Measure the plate (both sides, fins included).",spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Bulb diameter,bulbd,mm,,,"Datasheet outline drawing (the bulb code, T-6½ = 6.5/8 in).",spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Bulb height above the base,bulbh,mm,,,Datasheet outline drawing.,spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Heater–grid capacitance,chg,pF,,,"Measure with a capacitance meter between heater and grid pins, tube cold, in its socket and wiring.",hum pickup,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Glass emissivity (far infrared),eg,0–1,,,Emissivity table for the glass.,spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Cathode emissivity,ek,0–1,,,"Oxide coating or tungsten, from an emissivity table at its temperature.",spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Plate emissivity,epl,0–1,,,"Plate material: carbonised nickel, graphite, aluminium-clad steel; from an emissivity table.",spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Flicker (1/f) noise corner,fc,Hz,,,Measure the noise spectrum: the frequency where it rises 3 dB above the flat part.,noise,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Glass infrared cut-off,gir,µm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,"Glass transmission, visible and near infrared",gt,%,,,Glass maker's data for the envelope glass.,spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Glass ultraviolet cut-off,guv,nm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,"Share of the cathode visible past the plate, per section",kvis,%,,,Look at the running tube: the share of the glowing cathode you can see.,spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Bulb temperature rise per watt,rbulb,K/W,,,Measure the bulb with a thermocouple at a known plate plus heater dissipation.,spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Equivalent noise resistance,req,Ω,,,"Datasheet (some list it), or measure the tube's noise against a known resistor.",noise,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Heater–cathode leakage resistance,rhk,MΩ,,,"Datasheet heater-cathode leakage at rated voltage, or a tube tester's leakage test.",hum pickup,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Cathode (or filament) temperature,tk,K,,,"Optical pyrometer through the glass, or the maker's design value.",spectrum vision,Triode gain stage; Phase-shift oscillator
+triode|12AX7,12AX7,Plate current spread,tol,±%,,,"Datasheet minimum and maximum plate current at the test point, or your own matched set.",tolerance runs,Triode gain stage; Phase-shift oscillator
+triode|6C4,6C4,"Cathode (or filament) radiating area, per section",ak,cm²,,,Measure the cathode sleeve or filament.,spectrum vision,Regenerative detector
+triode|6C4,6C4,"Plate area, both faces, per section",apl,cm²,,,"Measure the plate (both sides, fins included).",spectrum vision,Regenerative detector
+triode|6C4,6C4,Bulb diameter,bulbd,mm,,,"Datasheet outline drawing (the bulb code, T-6½ = 6.5/8 in).",spectrum vision,Regenerative detector
+triode|6C4,6C4,Bulb height above the base,bulbh,mm,,,Datasheet outline drawing.,spectrum vision,Regenerative detector
+triode|6C4,6C4,Grid–cathode capacitance,cgk,pF,,,"Datasheet, “direct interelectrode capacitances”.",simulation,Regenerative detector
+triode|6C4,6C4,Grid–plate capacitance,cgp,pF,,,"Datasheet, “direct interelectrode capacitances”.",simulation,Regenerative detector
+triode|6C4,6C4,Heater–grid capacitance,chg,pF,,,"Measure with a capacitance meter between heater and grid pins, tube cold, in its socket and wiring.",hum pickup,Regenerative detector
+triode|6C4,6C4,Plate–cathode capacitance,cpk,pF,,,"Datasheet, “direct interelectrode capacitances”.",simulation,Regenerative detector
+triode|6C4,6C4,Glass emissivity (far infrared),eg,0–1,,,Emissivity table for the glass.,spectrum vision,Regenerative detector
+triode|6C4,6C4,Cathode emissivity,ek,0–1,,,"Oxide coating or tungsten, from an emissivity table at its temperature.",spectrum vision,Regenerative detector
+triode|6C4,6C4,Plate emissivity,epl,0–1,,,"Plate material: carbonised nickel, graphite, aluminium-clad steel; from an emissivity table.",spectrum vision,Regenerative detector
+triode|6C4,6C4,Flicker (1/f) noise corner,fc,Hz,,,Measure the noise spectrum: the frequency where it rises 3 dB above the flat part.,noise,Regenerative detector
+triode|6C4,6C4,Glass infrared cut-off,gir,µm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Regenerative detector
+triode|6C4,6C4,"Glass transmission, visible and near infrared",gt,%,,,Glass maker's data for the envelope glass.,spectrum vision,Regenerative detector
+triode|6C4,6C4,Glass ultraviolet cut-off,guv,nm,,,Glass maker's transmission curve: where it falls to half.,spectrum vision,Regenerative detector
+triode|6C4,6C4,"Grid current at +1 V grid, rated plate voltage",ig1,mA,,,"Datasheet grid-current curves, or measure with a meter in the grid lead.",simulation,Regenerative detector
+triode|6C4,6C4,"Share of the cathode visible past the plate, per section",kvis,%,,,Look at the running tube: the share of the glowing cathode you can see.,spectrum vision,Regenerative detector
+triode|6C4,6C4,Bulb temperature rise per watt,rbulb,K/W,,,Measure the bulb with a thermocouple at a known plate plus heater dissipation.,spectrum vision,Regenerative detector
+triode|6C4,6C4,Equivalent noise resistance,req,Ω,,,"Datasheet (some list it), or measure the tube's noise against a known resistor.",noise,Regenerative detector
+triode|6C4,6C4,Heater–cathode leakage resistance,rhk,MΩ,,,"Datasheet heater-cathode leakage at rated voltage, or a tube tester's leakage test.",hum pickup,Regenerative detector
+triode|6C4,6C4,Cathode (or filament) temperature,tk,K,,,"Optical pyrometer through the glass, or the maker's design value.",spectrum vision,Regenerative detector
+triode|6C4,6C4,Plate current spread,tol,±%,,,"Datasheet minimum and maximum plate current at the test point, or your own matched set.",tolerance runs,Regenerative detector
+vcap|365P,365p,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Regenerative detector
+vcap|365P,365p,Minimum capacitance,cmin,pF,,,"Datasheet, or measure fully open.",simulation,Regenerative detector
+vcap|365P,365p,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Regenerative detector
+vcap|365P,365p,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Regenerative detector
+vcap|365P,365p,Tolerance of the maximum,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Regenerative detector
+xfmr|5K:8,5k:8,Surface area,area,cm²,,,Work it out from the datasheet's body dimensions.,spectrum vision,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Primary self-capacitance,cp,pF,,,Measure the primary's self-resonance with its inductance: C = 1/(4π²f²L).,simulation,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Surface emissivity,emis,0–1,,,"Emissivity table for the body material, or measure against a known-emissivity tape with an IR thermometer.",spectrum vision,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Lowest frequency at rated power,flow,Hz,,,Datasheet frequency response at full power.,core saturation,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Magnetizing current at zero flux (coercive),hc,mA,,,Measure the B-H loop: drive the primary at low frequency and read the current where the flux crosses zero.,core saturation,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Rated DC current,idc,mA,,,Datasheet (single-ended types).,core saturation,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,"Leakage inductance, primary side",llk,mH,,,Measure the primary with the secondary shorted.,simulation,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Primary inductance,lp,H,,,"Datasheet, or an inductance meter across the primary (secondary open).",simulation,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Rated power,pmax,W,,,Datasheet.,core saturation,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Primary resistance,rp,Ω,,,"Datasheet (DCR), or an ohmmeter.",simulation,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Secondary resistance,rs,Ω,,,"Datasheet (DCR), or an ohmmeter.",simulation,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Surface temperature rise per watt,rth,K/W,,,"Datasheet derating or surface-temperature curve, or measure: watts in, temperature rise at the surface.",spectrum vision,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,"Stray field at 10 cm, per amp of primary current",stray,µT/A,,,"Measure with a gaussmeter at 10 cm, with a known signal current in the primary.",spectrum vision,Single-ended EL84 output stage
+xfmr|5K:8,5k:8,Tolerance of the inductance,tol,±%,,,"Datasheet or the part's marking (colour band, letter code).",tolerance runs,Single-ended EL84 output stage

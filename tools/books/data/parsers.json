@@ -1,0 +1,43 @@
+{
+ "rca": [
+  "R10",
+  "RC-21",
+  "RC12",
+  "RC15",
+  "RC16",
+  "RC17",
+  "RC18",
+  "RC19",
+  "RC20",
+  "RC23",
+  "RC24",
+  "RC25",
+  "RC30",
+  "rc26"
+ ],
+ "generic": [
+  "Jager_1953_Data_and_Circuits_of_TV_Receiving_Valves",
+  "R10",
+  "RC12",
+  "RCA_REF_BOOK_1956",
+  "Raytheon_1937_Radio_Receiving_Tubes",
+  "Raytheon_Radio_and_Television_Recieving_Tube_Data_1957",
+  "STC_1947_Standard_Valves",
+  "TT3",
+  "TungSol",
+  "United_tubes",
+  "Western_Electric_Tube_Manual_1963",
+  "Western_Electric_Vacuum_Tube_Data_1941",
+  "brimar",
+  "mullard_tubes",
+  "sylvania_1951",
+  "tt4"
+ ],
+ "ge": [
+  "ge_essential_characteristics"
+ ],
+ "languages": {
+  "Katsnelson__Larionov_1981_Receiving_Tubes": "rus+eng",
+  "RCA_1960_RC-20_Valvulas_de_Recepcion_Manual": "spa+eng"
+ }
+}

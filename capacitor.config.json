@@ -1,0 +1,1 @@
+{ "appId": "app.cub.mobile", "appName": "FurForm", "webDir": "dist", "backgroundColor": "#dcefdc", "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false } }

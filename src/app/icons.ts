@@ -1,0 +1,85 @@
+const PATHS: Record<string, string> = {
+  slice: '<path d="M4 6h16v4H4zM4 15h16v4H4z"/><path d="M2 12.5h20" stroke-dasharray="2.5 2.5"/>',
+  shelf: '<path d="M3 20h18M5 20V8h4v12M9 20V5h4v15M14.5 8.5l3.800-1 3 11.600"/>',
+  magnet: '<path d="M5 4v8a7 7 0 0 0 14 0V4h-5v8a2 2 0 0 1-4 0V4z"/><path d="M5 8h5M14 8h5"/>',
+  picture:
+    '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m3 17 5-4 4 3 4-5 5 5"/>',
+  wand: '<path d="M4 20 14 10M15 3v4M13 5h4M19 9v3M17.5 10.5h3M8 4v2M7 5h2"/>',
+  sheet4:
+    '<path d="m6 4 13 3-2 13L4 17z"/><circle cx="6" cy="4" r="1.5"/><circle cx="19" cy="7" r="1.5"/><circle cx="17" cy="20" r="1.5"/><circle cx="4" cy="17" r="1.5"/>',
+  ruler: '<path d="M4 4v16h16v-6H10V4z"/><path d="M4 8h3M4 12h3M12 20v-3M16 20v-3"/>',
+  paw: '<g fill="currentColor" stroke="none"><path d="M12 11.5c3.2 0 6 2.8 6 5.7 0 2-1.5 3.3-3.3 3.3-1.2 0-1.7-.6-2.7-.6s-1.5.6-2.7.600C7.5 20.5 6 19.2 6 17.200c0-2.9 2.8-5.7 6-5.700z"/><ellipse cx="4.6" cy="11.5" rx="2" ry="2.6"/><ellipse cx="9" cy="6.3" rx="2.1" ry="2.9"/><ellipse cx="15" cy="6.3" rx="2.1" ry="2.9"/><ellipse cx="19.4" cy="11.5" rx="2" ry="2.6"/></g>',
+  needle: '<path d="M18.5 4.5 7 16M17 3.5l3.5 3.5M7 16l-2.5 4.500L9 18M5 10c3-4 8-1 4 3s-2 8 6 6"/>',
+  tie: '<path d="M9.5 14.5 14.5 9.500M8 11l-2.5 2.500a3.5 3.5 0 0 0 5 5L13 16M11 8l2.5-2.500a3.5 3.5 0 0 1 5 5L16 13"/>',
+  fluff:
+    '<path d="M4 20c-1-5 0-8 1-11 1 2 2 3 2 5 0-4 1-8 3-11 1 3 2 5 2 9 0-3 1-6 3-8 1 3 1.5 5 1 8 1-1.5 1.5-2.5 3-4 1 4 1 8-1 12z"/>',
+  badge:
+    '<path d="M6 8 5 3l5 3h4l5-3-1 5c1 1 2 3 2 5v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6c0-2 1-4 2-5z"/><path d="M8 16h8"/>',
+  sound: '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.500a8 8 0 0 1 0 11"/>',
+  undo: '<path d="M8 5 4 9l4 4"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/>',
+  redo: '<path d="m16 5 4 4-4 4"/><path d="M20 9h-9a6 6 0 0 0 0 12h3"/>',
+  sketch: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="m13 7 4 4"/>',
+  measure: '<path d="M3 16 16 3l5 5L8 21z"/><path d="m7 12 2 2m1-5 3 3m0-6 2 2"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  group: '<path d="M4 4h10v6h6v10H10v-6H4z"/>',
+  ungroup:
+    '<rect x="3" y="3" width="10" height="10"/><rect x="12" y="12" width="9" height="9" stroke-dasharray="2.5 2.5"/>',
+  cut: '<path d="M4 4h10v6h-4v4H4z"/><path d="M14 10h6v10H10v-6" stroke-dasharray="2.5 2.5"/>',
+  overlap:
+    '<rect x="3" y="3" width="12" height="12"/><rect x="9" y="9" width="12" height="12"/><path d="M9 9h6v6H9z" fill="currentColor"/>',
+  align: '<path d="M12 3v18"/><rect x="5" y="6" width="14" height="4"/><rect x="8" y="14" width="8" height="4"/>',
+  round: '<path d="M4 20V12a8 8 0 0 1 8-8h8"/><path d="M4 4h3M4 4v3" stroke-dasharray="2 2"/>',
+  bevel: '<path d="M4 20v-9l7-7h9"/><path d="M4 4h3M4 4v3" stroke-dasharray="2 2"/>',
+  push: '<path d="M4 20h16v-6H4z"/><path d="M12 11V3m0 0L9 6m3-3 3 3"/>',
+  hollow: '<path d="M4 5v15h16V5h-4v11H8V5z"/>',
+  grid: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
+  ring: '<circle cx="12" cy="5" r="2.2"/><circle cx="18" cy="9" r="2.2"/><circle cx="18" cy="15.5" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="6" cy="15.5" r="2.2"/><circle cx="6" cy="9" r="2.2"/>',
+  flip: '<path d="M12 3v18" stroke-dasharray="2.5 2.5"/><path d="M9 6v12H3zM15 6v12h6z"/>',
+  drop: '<path d="M12 3v11m0 0-4-4m4 4 4-4M4 20h16"/>',
+  hole: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>',
+  solid: '<circle cx="12" cy="12" r="8" fill="currentColor"/>',
+  file: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  flat: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9z"/><path d="m4 7.5 8 4.5 8-4.500M12 12v9"/>',
+  line: '<path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="5" r="1.8"/>',
+  rect: '<rect x="4" y="6" width="16" height="12"/>',
+  circle: '<circle cx="12" cy="12" r="8"/>',
+  arc: '<path d="M4 18a10 10 0 0 1 16 0"/><circle cx="4" cy="18" r="1.8"/><circle cx="20" cy="18" r="1.8"/>',
+  pick: '<path d="m6 3 13 8-6 1.500L10 19z"/>',
+  tube: '<path d="M8 20V9a4 4 0 0 1 8 0v11z"/><path d="M6 20h12M10 20v2M14 20v2M10 15h4M12 15v-4"/>',
+  coil: '<path d="M3 12h2c0-5 3-5 3 0s3 5 3 0 3-5 3 0 3 5 3 0h4"/>',
+  circuit: '<path d="M2 12h4l2-4 3 8 3-8 2 4h6"/><circle cx="20" cy="6" r="1.5"/><path d="M20 7.5V12"/>',
+  revolve:
+    '<path d="M12 3v18" stroke-dasharray="2.5 2.5"/><ellipse cx="12" cy="12" rx="8" ry="3.5"/><path d="m17 13 3-1 .5 3"/>',
+  loft: '<ellipse cx="12" cy="19" rx="8" ry="2.5"/><rect x="8" y="3" width="8" height="4" rx=".5"/><path d="M4 19 8 7m12 12L16 7"/>',
+  sweep:
+    '<path d="M4 20c0-9 6-15 16-15" stroke-dasharray="2.5 2.5"/><circle cx="4" cy="20" r="2.5"/><path d="M20 2v6"/><circle cx="20" cy="5" r="2.5"/>',
+  section: '<path d="M3 21 21 3"/><path d="M5 9h10v10"/><path d="M9 5h10v10" stroke-dasharray="2.5 2.5"/>',
+  film: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 5v14M17 5v14M3 9h4m10 0h4M3 15h4m10 0h4"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  x: '<path d="m6 6 12 12M18 6 6 18"/>',
+  ok: '<path d="m5 12 5 5L20 6"/>',
+  play: '<path d="M7 5v14l12-7z"/>',
+  volts: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  scope: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M5 13c2 0 2-5 4-5s2 8 4 8 2-5 4-5h2"/>',
+  tools: '<path d="M14.5 6.5a4 4 0 0 1 5-5l-2.6 2.6.5 2 2 .5L22 4a4 4 0 0 1-5 5L8 18a2.1 2.1 0 0 1-3-3z"/>',
+  print: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>',
+  camera: '<path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/>',
+  turn: '<path d="M19 12a7 7 0 1 1-2.5-5.4"/><path d="M17 2v5h-5"/>',
+  lift: '<path d="M12 4l5 8H7zM7 16h10"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.500a2.5 2.5 0 1 1 3.5 2.300c-.7.3-1 .8-1 1.700M12 17h.01"/>',
+  sheet: '<rect x="3" y="4" width="18" height="16"/><path d="M6 8h5v4H6zM6 15h5M14 8h4M14 12h4v5h-4z"/>',
+  dxf: '<path d="M4 4h16v16H4z" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="3.5"/>',
+  back: '<path d="M20 12H5m0 0 6-6m-6 6 6 6"/>',
+  up: '<path d="M12 20V5m0 0-6 6m6-6 6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+};
+/** An icon by name as inline SVG, drawn in the current text colour. */
+export const icon = (n: string) =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[n] || ''}</svg>`;
+/** The app's logo as inline SVG. */
+export const LOGO =
+  '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="7.5" cy="8" r="4.5" fill="#c43f10"/><circle cx="24.5" cy="8" r="4.5" fill="#c43f10"/><path d="M16 4 28 10.5 16 17 4 10.500z" fill="#ff9a6b"/><path d="M4 10.5 16 17v13L4 23.500z" fill="#ff5a1f"/><path d="M28 10.5 16 17v13l12-6.500z" fill="#d9470f"/><circle cx="9" cy="19.5" r="1.5" fill="#10231f"/><circle cx="23" cy="19.5" r="1.5" fill="#10231f"/></svg>';

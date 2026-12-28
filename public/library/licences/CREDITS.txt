@@ -1,0 +1,93 @@
+Everything in the fursuit library was made and shared by someone. Meshes over 8,000 triangles were thinned
+(surface kept to within 0.1 mm) and repacked for this app in December 2026; a few were mended to close gaps.
+Each one stays under its maker's licence, and the originals are at the links.
+
+Feline head base
+  by TheTridentGuy
+  licence: Free to share (feline-head.txt)
+  from https://github.com/TheTridentGuy/biblically-accurate-fursuit-head
+
+Skull Cat head
+  by kytulendu
+  licence: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/)
+  from https://github.com/kytulendu/openfur
+
+Sigma protogen head
+  by Coela Can't!
+  licence: GPL-3.0 (GPL-3.0.txt)
+  from https://github.com/coelacant1/Protogen-3D-Prints
+
+Epsilon protogen head
+  by Coela Can't!
+  licence: GPL-3.0 (GPL-3.0.txt)
+  from https://github.com/coelacant1/Protogen-3D-Prints
+
+Delta protogen head
+  by Coela Can't!
+  licence: GPL-3.0 (GPL-3.0.txt)
+  from https://github.com/coelacant1/Protogen-3D-Prints
+
+Beta protogen head
+  by Coela Can't!
+  licence: GPL-3.0 (GPL-3.0.txt)
+  from https://github.com/coelacant1/Protogen-3D-Prints
+
+Wolfy protogen helmet
+  by Ricky (Freimor)
+  licence: MIT (wolfy.txt)
+  from https://github.com/Freimor/Protogen_Helmet_1
+
+P3 Matrix protogen
+  by pario
+  licence: CC BY-NC (https://creativecommons.org/licenses/by-nc/4.0/)
+  from https://www.thingiverse.com/thing:5941201
+
+Panel protogen head
+  by WW92030
+  licence: AGPL-3.0 (AGPL-3.0.txt)
+  from https://github.com/WW92030-STORAGE/PROTOGEN
+
+Protogen body armour
+  by Jared Tamana
+  licence: MIT (body-armor.txt)
+  from https://github.com/OpenSourceProtogenCollection/flexOS
+
+Handpaw claw
+  by kytulendu
+  licence: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/)
+  from https://github.com/kytulendu/openfur
+
+Silent moving ears
+  by SabrCat
+  licence: GPL-3.0 (GPL-3.0.txt)
+  from https://github.com/SabrCat/FOC_Ears
+
+Rechargeable head fan
+  by Redstone1024
+  licence: CC BY 4.0 (CC-BY-4.0.txt)
+  from https://github.com/Redstone1024/Fursuit-CylinderFan
+
+USB-C head fan
+  by RAnders00
+  licence: CC BY-SA 4.0 (CC-BY-SA-4.0.txt)
+  from https://github.com/RAnders00/usbc-fursuit-fan
+
+Handpaw remote
+  by NCPlyn
+  licence: GPL-3.0 (GPL-3.0.txt)
+  from https://github.com/NCPlyn/ProtogenHelmet-ESP32
+
+SynthPass boop shell
+  by JackToaster
+  licence: GPL-3.0 (GPL-3.0.txt)
+  from https://github.com/JackToaster/SynthPass
+
+Con-venience badge
+  by Qinghuan Liu
+  licence: MIT (con-badge.txt)
+  from https://github.com/HuanYitiao/con-venience
+
+LED eyes and fan wiring
+  by kytulendu
+  licence: CC0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  from https://github.com/kytulendu/openfur

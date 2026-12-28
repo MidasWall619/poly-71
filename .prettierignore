@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-web
+release
+scratch
+test/out
+ios
+public
+src/app/partlib-seed.json
+src/app/partlib-seed.csv
+src/shared/elements.json
+*.md

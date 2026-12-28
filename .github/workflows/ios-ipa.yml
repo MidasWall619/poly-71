@@ -1,0 +1,33 @@
+# Builds an unsigned FurForm .ipa on one of GitHub's Mac machines, for sideloading (Sideloadly, AltStore).
+# Run it from the Actions tab (Run workflow); the .ipa is attached to the run as "FurForm-ipa".
+name: iOS .ipa
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    branches: [furform-ipa]
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Use the newest Xcode on the machine
+        run: |
+          x="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          echo "Using $x"
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npx vite build
+      - run: npx cap sync ios
+      - run: bash ios/make-ipa.command
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FurForm-ipa
+          path: ios/FurForm-*.ipa
+          if-no-files-found: error
