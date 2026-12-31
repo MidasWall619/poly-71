@@ -18,8 +18,12 @@ A digital synthesizer modelled on the Con Brio ADS 200 (Pasadena, 1980). It is a
   four parts holds up to four voices. The small white tick above a keyboard is its split point; drag it, or press KEYBD SPLIT and a key.
 - The keys do not feel how hard you play, because the original's did not. It answers to how long you hold: a tap and a held note can sound
   quite different.
-- Type a two-digit number to hear a voice on the whole instrument. "?" lists them; press it again for the next page, or use the arrows.
-- To build a setup: VOICE, two digits, then touch a key. The voice goes to the part that key belongs to, and further ones stack on it.
+- Pick a voice the way the original does it: type its number, press an arrow, press VOICE. Up is the upper keyboard, down the lower one, and
+  left or right takes only that half. So 7, up, VOICE puts CELLO on the upper keyboard. Another one on the same keys stacks on top. Without
+  an arrow, the voice replaces everything and plays on all keys; that shortcut is ours.
+- 3 and PLAY (in ENSEMBLE) loads ensemble 3. CLEAR KEYBDS empties both keyboards. A number, an arrow and DELETE VOICE takes one voice off.
+- "?" and then VOICE, PLAY or NEW TUNING lists what there is. The arrows turn the page.
+- The lights show which buttons make sense next. RESET lets them play by themselves until you press one.
 - SET (in ENSEMBLE) switches between working on all keys at once and on one part.
 - SYN MODE shows the envelopes. Drag the points, or drag the letters D and S. Double-click makes a point and takes one out. The top line shows
   the oscillators: an arrow stands behind each one that modulates. Shift and SYN MODE shows them as a drawing you can rewire.

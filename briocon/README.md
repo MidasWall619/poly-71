@@ -20,6 +20,8 @@ of those names contained is not known, except where noted in `Presets.h`.
   older ADS 100 says 35.2 kHz, which does not fit the recordings.
 - The oscillators are not band limited: that folding is loud and clear. BrioCon does the same.
 - Screen and button colours, and part of the screen's wording, from stills of the same videos.
+- From stills of the instructional videos: the order of the buttons for voices, stacking, ensembles and lists, which buttons light up in each
+  of these states, the layout of the main page, the light show before the system is loaded, and 61 keys on a keyboard.
 
 The recordings were made with a camera in a room, so the output filter, the transformer, the noise floor and envelope shapes could not be
 measured. They were used for comparison and are not in this repository.
@@ -27,6 +29,7 @@ measured. They were used for comparison and are not in this repository.
 ## Inferred (`src/dsp/Guesses.h`, and as switches on the SERVICE page)
 - Size of the waveform table and how it is read, how far full modulation reaches, pitch step, how noise is made, steepness of the output
   filter, amount of transformer colour, width of the pulse wave, level of one oscillator at the converter.
+- The bar on the main page: taken for the oscillators in use. On the original RECORD/PLAYBACK PLAY loads a numbered file; here the number is a track.
 - What several buttons did exactly. Where no text or video explains one, its job here follows from its name.
 - The uncaptioned buttons, the settings and service pages and the drawing of the oscillators are ours. The page with the voices of the four
   parts, the envelope page, the voice list and the score follow the brochure and the videos.
