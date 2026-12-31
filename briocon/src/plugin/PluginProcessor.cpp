@@ -89,6 +89,7 @@ void BrioConProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffe
     engine.perf.bpm = bpm; engine.hostRuns = host; if (panic.exchange(false)) engine.allOff(false); keys.processNextMidiBuffer(in, 0, total, true);
     const juce::SpinLock::ScopedLockType tl(tapeLock); tape.repeat = values[Repeat]->load() > .5f; tape.meter = juce::roundToInt(values[Meter]->load());
     if (const int s = sequence; s != sequenceWas) { sequenceWas = s; tape.stop(toEngine); player.stop(engine); } player.repeat = tape.repeat; engine.bandSilence(bandMute);
+    if (const double to = bandSeek.exchange(-1); to >= 0 && sequenceWas && playedBand) { if (player.state == ads::BandPlayer::Stopped) bandTempo = bpm; player.seek(*playedBand, to, engine); }
     if (sequenceWas && playedBand) switch (tapeCommand.exchange(0)) { case 1: if (player.state == ads::BandPlayer::Stopped) bandTempo = bpm; player.play(*playedBand, engine); break; case 2: player.pause(engine); break; case 3: player.stop(engine); break; default: break; }
     else switch (tapeCommand.exchange(0)) { case 1: tape.play(toEngine); lastBeat = -1; break; case 2: tape.pause(toEngine); break; case 3: tape.stop(toEngine); break; case 4: tape.record(toEngine); lastBeat = -1; break; default: break; }
     const bool click = values[Metro]->load() > .5f; int at = 0;
@@ -106,10 +107,12 @@ void BrioConProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffe
 }
 
 void BrioConProcessor::setBand(std::shared_ptr<const Band> b) { band = b; bandMute = 0; const juce::SpinLock::ScopedLockType l(handover); waitingBand.swap(b); freshBand = true; }
-static std::shared_ptr<const Band> ownBand() {
+static std::shared_ptr<const Band> readOwnBand() {
     const auto file = [](const String& n) -> juce::MemoryBlock { for (int i = 0; i < DemoData::namedResourceListSize; ++i) if (n.equalsIgnoreCase(DemoData::originalFilenames[i])) { int size = 0; const char* d = DemoData::getNamedResource(DemoData::namedResourceList[i], size); return { d, (size_t) size }; } return {}; };
-    const auto m = file("1812.mid"); if (m.isEmpty()) return nullptr; juce::MemoryInputStream in(m, false); return readBand("1812", in, file("parts.txt").toString(), [&](const String& n) { return file(n + ".briocon").toString(); });
+    const auto m = file("1812.mid"); if (m.isEmpty()) return nullptr; juce::MemoryInputStream in(m, false); auto b = readBand("1812", in, file("parts.txt").toString(), [&](const String& n) { return file(n + ".briocon").toString(); }); if (!b) return nullptr;
+    auto c = std::make_shared<Band>(*b); juce::StringArray l; l.addLines(file("marks.txt").toString()); for (auto& x : l) if (const auto at = x.getDoubleValue(); x.containsChar(' ') && at < c->length) c->marks.emplace_back(at, x.fromFirstOccurrenceOf(" ", false, false).trim().toStdString()); return c;
 }
+static std::shared_ptr<const Band> ownBand() { static const auto b = readOwnBand(); return b; }        // read once, however many BrioCons are open
 
 // ---- editing
 void BrioConProcessor::sent() {

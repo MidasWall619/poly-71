@@ -25,7 +25,8 @@ A digital synthesizer modelled on the Con Brio ADS 200 (Pasadena, 1980). It is a
 - "?" and then VOICE, PLAY or NEW TUNING lists what there is. The arrows turn the page.
 - The lights show which buttons make sense next. RESET lets them play by themselves until you press one.
 - The 1812 Overture is on board: 1, then PLAY under RECORD / PLAYBACK, then PLAY again. The screen lists the sections of the orchestra. Click one
-  to turn it on or off, hold Shift and click to hear it alone, or press TRACK to go through them one by one. The TEMPO knobs change the speed.
+  to turn it on or off, hold Shift and click to hear it alone, or press TRACK to go through them one by one. The arrows jump: left and right by ten seconds, up and down
+  between the main sections. You can also click the line at the bottom. The TEMPO knobs change the speed.
   0 and PLAY brings your own four tracks back.
 - SET (in ENSEMBLE) switches between working on all keys at once and on one part.
 - SYN MODE shows the envelopes. Drag the points, or drag the letters D and S. Double-click makes a point and takes one out. The top line shows
