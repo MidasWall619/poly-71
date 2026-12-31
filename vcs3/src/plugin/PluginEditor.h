@@ -13,19 +13,19 @@ inline Pt socketAt(int s) { return { 104.f + 140.f * (float) s, 862 }; }
 
 struct Look : juce::LookAndFeel_V4 { Look(); juce::Typeface::Ptr getTypefaceForFont(const juce::Font&) override; juce::Font getPopupMenuFont() override; };
 
-struct Knob : juce::Slider {
+struct Knob : learn::Slider {
     enum Style { Vernier, Cap, Small };
     void bind(DeodarProcessor&, int index, Style, juce::Colour); void paint(juce::Graphics&) override; void mouseDown(const juce::MouseEvent&) override; void mouseEnter(const juce::MouseEvent&) override; void mouseExit(const juce::MouseEvent&) override; void mouseDoubleClick(const juce::MouseEvent&) override; bool hitTest(int, int) override;
     int index = 0; Style style = Cap; juce::Colour colour; std::function<void(int)> onHover; std::function<void()> onReset; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> att;
 };
-struct Push : juce::Button { Push() : juce::Button({}) {} void paintButton(juce::Graphics&, bool, bool) override; void mouseEnter(const juce::MouseEvent& e) override { Button::mouseEnter(e); if (onHover) onHover(hint); } void mouseExit(const juce::MouseEvent& e) override { Button::mouseExit(e); if (onHover) onHover({}); } juce::String caption, hint; bool lit = false, list = false; std::function<void(const juce::String&)> onHover; };
+struct Push : learn::Button { void paintButton(juce::Graphics&, bool, bool) override; void mouseEnter(const juce::MouseEvent& e) override { juce::Button::mouseEnter(e); if (onHover) onHover(hint); } void mouseExit(const juce::MouseEvent& e) override { juce::Button::mouseExit(e); if (onHover) onHover({}); } juce::String caption, hint; bool lit = false, list = false; std::function<void(const juce::String&)> onHover; };
 struct Backdrop : juce::Component { Backdrop() { setInterceptsMouseClicks(false, false); setBufferedToImage(true); } void paint(juce::Graphics&) override; };
 struct Meter : juce::Component { void paint(juce::Graphics&) override; void set(float target); void mouseDown(const juce::MouseEvent&) override { if (onFlip) onFlip(); } float at = 0, speed = 0, drawn = 9; bool signal = false; std::function<void()> onFlip; };
 struct Stick : juce::Component {                                // stays where you leave it; hold Shift and it springs back
     explicit Stick(DeodarProcessor& p) : proc(p) {} void paint(juce::Graphics&) override; void mouseDown(const juce::MouseEvent&) override; void mouseDrag(const juce::MouseEvent&) override; void mouseUp(const juce::MouseEvent&) override; void mouseDoubleClick(const juce::MouseEvent&) override; void mouseEnter(const juce::MouseEvent&) override { if (onHover) onHover(true); } void mouseExit(const juce::MouseEvent&) override { if (onHover) onHover(false); }
     void tick(); void move(Pt); DeodarProcessor& proc; Pt start, shown { 9, 9 }; bool held = false, spring = false; std::function<void(bool)> onHover;
 };
-struct Button : juce::Component { void paint(juce::Graphics&) override; void mouseDown(const juce::MouseEvent&) override { press(true); } void mouseUp(const juce::MouseEvent&) override { press(false); } void press(bool d) { down = d; if (onPress) onPress(d); repaint(); } bool down = false, lamp = false; std::function<void(bool)> onPress; };
+struct Button : juce::Component { void paint(juce::Graphics&) override; void mouseDown(const juce::MouseEvent& e) override { if (!e.mods.isPopupMenu()) press(true); } void mouseUp(const juce::MouseEvent& e) override { if (!e.mods.isPopupMenu()) press(false); } void press(bool d) { down = d; if (onPress) onPress(d); repaint(); } bool down = false, lamp = false; std::function<void(bool)> onPress; };
 
 // Everything you can pick up: pins and cables. It lies over the whole panel, but only takes the mouse where there is something to grab.
 struct Bench : juce::Component {
@@ -37,7 +37,7 @@ struct Bench : juce::Component {
     void tick(); void sync();
     static bool holeAt(Pt, int& row, int& col, float reach); static int bowlAt(Pt), plugNear(Pt, float), socketNear(Pt, float);
     juce::String text() const;                                   // what is under the hand
-    DeodarProcessor& proc; Board shown; int version = -1;
+    DeodarProcessor& proc; Board shown; int version = -1; std::function<void(juce::Rectangle<int>, const juce::String&, juce::PopupMenu, std::function<void(int)>)> onMenu;
 private:
     enum Carry { Nothing, PinInHand, CableInHand }; void hover(Pt); void aim(Pt); void setPin(int row, int col, int kind, bool step); void toss(Pt, int kind, Pt speed); void menu(int row, int col); Rope makeRope(int plug, int socket, Pt a, Pt b) const; bool moveRope(Rope&); void drawRope(juce::Graphics&, const Rope&, bool inHand) const;
     Pt endOf(const Rope& r, int end) const { return end ? socketAt(r.socket) : plugAt(r.plug); }
@@ -50,6 +50,7 @@ struct Panel : juce::Component, juce::Timer {
     void timerCallback() override; void paintOverChildren(juce::Graphics&) override; void list(); void say(const juce::String& s) { note = s; hold = 200; } juce::String knobText(int) const, line() const;
     DeodarProcessor& proc; Backdrop back; std::vector<std::unique_ptr<Knob>> knobs; Meter meter; Stick stick; Button attack; Push preset, previous, next, tune, undo, clear, quality; juce::MidiKeyboardComponent keyboard; Bench bench;
     juce::String note, hovered, shownLine; int knob = -1, hold = 0, beat = 0; bool onStick = false;
+    learn::Links links { *this, proc.learned };
 };
 }
 class DeodarEditor : public juce::AudioProcessorEditor {

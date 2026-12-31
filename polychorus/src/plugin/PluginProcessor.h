@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "dsp/Polychorus.h"
+#include "Learning.h"
 
 struct Preset { const char* name; float rate, width, tune, feedback; int mode; bool filter; };
 const std::vector<Preset>& presets();
@@ -16,7 +17,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }
-    bool acceptsMidi() const override { return false; }
+    bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 5.0; }
     juce::AudioProcessorParameter* getBypassParameter() const override { return bypass; }
@@ -29,6 +30,7 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState apvts;
+    learn::Map learned{apvts};
     pc::Engine engine;
 private:
     void pull();

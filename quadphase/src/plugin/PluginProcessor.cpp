@@ -44,6 +44,8 @@ QuadPhaseProcessor::QuadPhaseProcessor()
     quad = r("quad"); rateCtl = r("ratectl"); pedal = r("pedal"); spread = r("spread"); input = r("input"); output = r("output"); bypass = r("bypass");
     for (int i = 0; i < 4; ++i) { gen[i].rate = r("rate" + num(i)); gen[i].shape = r("shape" + num(i)); }
     for (int p = 0; p < 4; ++p) { const auto s = letter(p); ph[p].depth = r("depth" + s); ph[p].fb = r("fb" + s); ph[p].src = r("src" + s); ph[p].sync = r("sync" + s); ph[p].in = p ? r("in" + s) : nullptr; ph[p].on = r("on" + s); }
+    learned.sounds("preset", [this] { return getNumPrograms(); }, [this] { return getCurrentProgram(); }, [this](int i) { setCurrentProgram(i); });
+    learned.standing("Quad-Phase");
 }
 
 bool QuadPhaseProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
@@ -61,8 +63,8 @@ qp::Settings QuadPhaseProcessor::read() const {
 
 void QuadPhaseProcessor::prepareToPlay(double sampleRate, int) { engine.s = read(); engine.prepare(sampleRate); setLatencySamples(engine.latency()); }
 
-void QuadPhaseProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer&) {
-    juce::ScopedNoDenormals noDenormals;
+void QuadPhaseProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& midi) {
+    juce::ScopedNoDenormals noDenormals; learned.process(midi);
     engine.s = read();
     const int n = b.getNumSamples(), ins = getTotalNumInputChannels(), outs = getTotalNumOutputChannels();
     if (ins < 1 || outs < 1) return;
@@ -93,6 +95,7 @@ void QuadPhaseProcessor::setCurrentProgram(int i) {                // leaves the
 void QuadPhaseProcessor::getStateInformation(juce::MemoryBlock& dest) {
     auto state = apvts.copyState();
     state.setProperty("program", program.load(), nullptr);
+    learned.save(state);
     if (auto xml = state.createXml()) copyXmlToBinary(*xml, dest);
 }
 
@@ -101,6 +104,7 @@ void QuadPhaseProcessor::setStateInformation(const void* data, int size) {
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
     auto state = juce::ValueTree::fromXml(*xml);
     program = juce::jlimit(0, getNumPrograms() - 1, (int)state.getProperty("program", 0));
+    learned.load(state);
     apvts.replaceState(state);
     // Hosts may have left a switch between positions; snap each control onto its stored value.
     for (auto* p : getParameters()) if (auto* q = dynamic_cast<juce::RangedAudioParameter*>(p)) setParam(q->paramID, *apvts.getRawParameterValue(q->paramID));

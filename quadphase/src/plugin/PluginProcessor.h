@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "dsp/Presets.h"
+#include "Learning.h"
 
 class QuadPhaseProcessor : public juce::AudioProcessor {
 public:
@@ -13,7 +14,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }
-    bool acceptsMidi() const override { return false; }
+    bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 1.0; }
     juce::AudioProcessorParameter* getBypassParameter() const override { return apvts.getParameter("bypass"); }
@@ -30,6 +31,7 @@ public:
     float get(const char* id) const { return apvts.getRawParameterValue(id)->load(); }
 
     juce::AudioProcessorValueTreeState apvts;
+    learn::Map learned{apvts};
     qp::Engine engine;
 private:
     using Raw = std::atomic<float>*;

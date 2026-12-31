@@ -23,9 +23,21 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout() {
 ZwanzigerProcessor::ZwanzigerProcessor() : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)), apvts(*this, nullptr, "ZWANZIGER", layout()) {
     for (int i = 0; i < kParams; ++i) raw[(size_t) i] = apvts.getRawParameterValue(kIds[i]);
     patch = presets().front(); patchChanged();
+    // The sliders of a sound are not parameters: each one is known by its layer and setting.
+    using namespace learn; for (int l = 0; l < 4; ++l) for (auto& s : ui::settings()) if (s.perLayer() || l == 0) {
+        const bool two = s.whole && s.high - s.low == 1; const auto* q = &s; const auto name = s.name.toLowerCase();
+        learned.action(s.perLayer() ? "L" + juce::String(l + 1) + "_" + s.id : "S_" + s.id, s.perLayer() ? "Layer " + juce::String(l + 1) + " " + name : name.substring(0, 1).toUpperCase() + name.substring(1), two ? Switch : Turn, [this, q, l](float x) {
+            if (bankIndex >= 0) return; const float v = q->low < 0 && q->high > 0 ? (centred(x) < 0 ? -centred(x) * q->low : centred(x) * q->high) : q->low + (q->high - q->low) * std::pow(x, q->curve), to = q->whole ? std::round(v) : v;
+            const juce::ScopedLock k(patchLock); if (juce::approximatelyEqual(to, q->get(patch, l))) return; q->set(patch, l, to); patchChanged(); }, false, [this, q, l] { return q->get(patch, l) > .5f; });
+    }
+    learned.sounds("sound", [this] { return choices(); }, [this] { return chosen(); }, [this](int i) { choose(i); });
+    for (int i = 0; i < 200; ++i) learned.action("@sound" + juce::String(i), "Sound " + juce::String(i + 1), Press, [this, i](float) { if (i < choices()) choose(i); });
+    static const char* const keys_[14] = { "Layer 1 key", "Layer 2 key", "Layer 3 key", "Layer 4 key", "Harmonics page", "Voice page", "Envelope page", "Filter page", "Output page", "Play page", nullptr, "Init", nullptr, nullptr };
+    for (int i = 0; i < 12; ++i) if (keys_[i]) learned.action("!key" + juce::String(i), keys_[i], Press, {});
+    learned.action("!earlier", "Earlier sounds", Press, {}); learned.action("!later", "More sounds", Press, {}); learned.action("!load", "Load voices", Press, {}); learned.action("!save", "Save this sound", Press, {}); learned.standing("Zwanziger");
 }
 void ZwanzigerProcessor::prepareToPlay(double rate, int) {
-    readControls(); engine.prepare(rate); keys.reset(); setLatencySamples(rate < 70000 ? 16 : 8);
+    learned.prepare(); readControls(); engine.prepare(rate); keys.reset(); setLatencySamples(rate < 70000 ? 16 : 8);
 }
 void ZwanzigerProcessor::readControls() {
     auto v = [&](P p) { return raw[(size_t) p]->load(); }; auto on = [&](P p) { return v(p) > .5f; }; auto& c = engine.perf;
@@ -42,7 +54,7 @@ void ZwanzigerProcessor::midi(const juce::MidiMessage& m) {
     else if (m.isAllSoundOff()) engine.allOff(true); else if (m.isAllNotesOff()) engine.allOff(false);
 }
 void ZwanzigerProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& in) {
-    juce::ScopedNoDenormals nd; const int total = b.getNumSamples(); readControls();
+    juce::ScopedNoDenormals nd; const int total = b.getNumSamples(); learned.process(in); readControls();
     { const juce::SpinLock::ScopedTryLockType l(handover); if (l.isLocked() && fresh) { auto old = engine.swapSound(waiting); waiting.swap(old); fresh = false; } }
     keys.processNextMidiBuffer(in, 0, total, true); int at = 0; auto run = [&](int to) { if (to > at) engine.process(b.getWritePointer(0) + at, b.getWritePointer(1) + at, to - at); at = juce::jmax(at, to); };
     for (const auto e : in) { run(juce::jlimit(at, total, e.samplePosition)); midi(e.getMessage()); }
@@ -83,14 +95,14 @@ void ZwanzigerProcessor::getStateInformation(juce::MemoryBlock& mb) {
     const juce::ScopedLock l(patchLock); auto s = apvts.copyState(); s.setProperty("program", program, nullptr); s.setProperty("scale", editorScale.load(), nullptr); s.setProperty("bankIndex", bankIndex, nullptr);
     s.removeChild(s.getChildWithName("PATCH"), nullptr); s.appendChild(patchToTree(patch), nullptr);
     juce::StringArray b; for (auto& x : bank) { const auto d = writeSysex(x); b.add(juce::Base64::toBase64(d.data(), d.size())); } s.setProperty("bank", b.joinIntoString(" "), nullptr);
-    if (auto x = s.createXml()) copyXmlToBinary(*x, mb);
+    learned.save(s); if (auto x = s.createXml()) copyXmlToBinary(*x, mb);
 }
 void ZwanzigerProcessor::setStateInformation(const void* d, int n) {
     auto x = getXmlFromBinary(d, n); if (!x || !x->hasTagName(apvts.state.getType())) return;
     const juce::ScopedLock l(patchLock); auto t = juce::ValueTree::fromXml(*x); program = juce::jlimit(0, getNumPrograms() - 1, (int) t.getProperty("program", 0)); editorScale = juce::jlimit(.5f, 2.f, (float) t.getProperty("scale", 1.f));
     bank.clear(); for (auto& w : juce::StringArray::fromTokens(t.getProperty("bank").toString(), " ", "")) { juce::MemoryOutputStream o; if (juce::Base64::convertFromBase64(o, w)) for (auto& s : readSysex((const u8*) o.getData(), o.getDataSize())) bank.push_back(s); }
     auto p = t.getChildWithName("PATCH"); if (p.isValid()) { patch = treeToPatch(p); t.removeChild(p, nullptr); } const int bi = (int) t.getProperty("bankIndex", -1);
-    apvts.replaceState(t); if (juce::isPositiveAndBelow(bi, (int) bank.size())) { bankIndex = bi; send(bank[(size_t) bi]); } else patchChanged();
+    learned.load(t); apvts.replaceState(t); if (juce::isPositiveAndBelow(bi, (int) bank.size())) { bankIndex = bi; send(bank[(size_t) bi]); } else patchChanged();
 }
 juce::AudioProcessorEditor* ZwanzigerProcessor::createEditor() { return new ZwanzigerEditor(*this); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new ZwanzigerProcessor(); }

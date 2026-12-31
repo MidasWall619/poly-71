@@ -27,3 +27,10 @@ A pin-matrix synthesizer modelled on the EMS VCS 3 of 1969. It is an instrument,
 - A positive voltage lowers the pitch of oscillators and filter, also as on the original.
 - To treat another track in Ableton Live, choose that track as the plugin's side-chain. It arrives at HOST LEFT and HOST RIGHT. The presets under "Treat a sound" are ready for it.
 - Turn the volume down before you wire outputs back into inputs.
+
+## Your own knobs and pads (MIDI learn)
+- Right-click any control and choose "Link to a MIDI control", then move a knob or fader on your controller. The control blinks pink while it waits, and keeps a pink dot once it is linked.
+- Buttons and switches can be linked too, and they also take pads.
+- One knob can move several controls. A linked knob, wheel or pedal does its new job only.
+- The same menu removes a link and lists all of them. Every new Deodar you open knows your links, and a song keeps its own.
+- Pins can be linked too: right-click a hole in the pin board, and a pad then puts the pin in and pulls it out. The cables between the sockets stay with the mouse.

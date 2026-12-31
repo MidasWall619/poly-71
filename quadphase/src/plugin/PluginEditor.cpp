@@ -61,7 +61,12 @@ bool Selector::keyPressed(const juce::KeyPress& k) {
     if (k == juce::KeyPress::leftKey || k == juce::KeyPress::downKey) { choose(index() - 1); return true; }
     return false;
 }
+std::vector<learn::Spot> Selector::spots(const juce::String& id) const {
+    if (style != Row || options.size() < 3) return {{getLocalBounds(), {id}}};
+    std::vector<learn::Spot> v; const int n = (int)options.size(); for (int i = 0; i < n; ++i) { const int x = i * getWidth() / n; v.push_back({{x, 0, (i + 1) * getWidth() / n - x, getHeight()}, {id + "=" + juce::String(options[(size_t)i].value), id}}); } return v;
+}
 void Selector::mouseDown(const juce::MouseEvent& e) {
+    if (e.mods.isPopupMenu()) return;
     const int n = (int)options.size();
     if (style == Rocker) { choose(1 - index()); return; }
     if (style == Row) { choose(e.x * n / juce::jmax(1, getWidth())); return; }
@@ -92,11 +97,11 @@ void Selector::paint(juce::Graphics& g) {
 }
 
 juce::Slider& Panel::knob(const juce::String& id, const juce::String& tip) {
-    auto* s = sliders.add(new juce::Slider(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox)); s->setTitle(proc.apvts.getParameter(id)->getName(64)); s->setTooltip(tip); s->setPopupDisplayEnabled(true, true, this);
-    s->setRotaryParameters(juce::MathConstants<float>::pi * 1.17f, juce::MathConstants<float>::pi * 2.83f, true); addAndMakeVisible(s); atts.add(new juce::AudioProcessorValueTreeState::SliderAttachment(proc.apvts, id, *s)); return *s;
+    auto* s = sliders.add(new learn::Slider(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox)); s->setTitle(proc.apvts.getParameter(id)->getName(64)); s->setTooltip(tip); s->setPopupDisplayEnabled(true, true, this);
+    s->setRotaryParameters(juce::MathConstants<float>::pi * 1.17f, juce::MathConstants<float>::pi * 2.83f, true); addAndMakeVisible(s); links.add(*s, {id}); atts.add(new juce::AudioProcessorValueTreeState::SliderAttachment(proc.apvts, id, *s)); return *s;
 }
 Selector& Panel::pick(const juce::String& id, Selector::Style st, std::vector<Selector::Option> o, const juce::String& title, const juce::String& tip) {
-    auto* s = selectors.add(new Selector(*proc.apvts.getParameter(id), st, std::move(o), title)); s->setTooltip(tip); addAndMakeVisible(s); return *s;
+    auto* s = selectors.add(new Selector(*proc.apvts.getParameter(id), st, std::move(o), title)); s->setTooltip(tip); addAndMakeVisible(s); links.add(*s, [s, id] { return s->spots(id); }); return *s;
 }
 
 Panel::Panel(QuadPhaseProcessor& p) : proc(p), quadAtt(*p.apvts.getParameter("quad"), [this](float v) { quad = v > .5f; arrange(); }) {
@@ -127,7 +132,7 @@ Panel::Panel(QuadPhaseProcessor& p) : proc(p), quadAtt(*p.apvts.getParameter("qu
     pedal->setBounds(150, 700, 300, 34); spread->setBounds(560, 688, 54, 54); input->setBounds(690, 688, 54, 54); output->setBounds(820, 688, 54, 54); bypass->setBounds(966, 703, 190, 28);
     mode->setBounds(400, 15, 250, 28); int i = 1; bool wasQuad = false; presetBox.getRootMenu()->addSectionHeader("BI-PHASE");
     for (auto& pr : qp::presets()) { const juce::String s = pr.name; if (s.startsWith("Quad") && !wasQuad) { presetBox.getRootMenu()->addSectionHeader("QUAD-PHASE"); wasQuad = true; } presetBox.addItem(s, i++); }
-    presetBox.setSelectedId(proc.getCurrentProgram() + 1, juce::dontSendNotification); presetBox.setTitle("Preset"); presetBox.setBounds(850, 15, 306, 28); presetBox.onChange = [this] { proc.setCurrentProgram(presetBox.getSelectedId() - 1); }; addAndMakeVisible(presetBox);
+    presetBox.setSelectedId(proc.getCurrentProgram() + 1, juce::dontSendNotification); presetBox.setTitle("Preset"); presetBox.setBounds(850, 15, 306, 28); presetBox.onChange = [this] { proc.setCurrentProgram(presetBox.getSelectedId() - 1); }; addAndMakeVisible(presetBox); links.add(presetBox, {"@sound", "@back", "@next"});
     setSize(W, H); quadAtt.sendInitialUpdate(); startTimerHz(30); timerCallback();
 }
 Panel::~Panel() { setLookAndFeel(nullptr); }

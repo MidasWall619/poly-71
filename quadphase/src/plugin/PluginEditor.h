@@ -24,6 +24,9 @@ public:
     void focusLost(FocusChangeType) override { repaint(); }
 private:
     void choose(int index);
+public:
+    std::vector<learn::Spot> spots(const juce::String& id) const;      // each button of a row can have its own pad
+private:
     int index() const;                      // which option the current value belongs to
     Style style; std::vector<Option> options; int value = 0;
     juce::ParameterAttachment att;
@@ -47,9 +50,10 @@ private:
     juce::Slider *rate[4], *depth[4], *fb[4], *pedal, *spread, *input, *output;
     Selector *shape[4], *foot[4], *rateCtl, *mode, *bypass;
     Selector *biSrcA, *biSrcB, *biSync, *biIn, *qSrc[4], *qSync[4], *qIn[4];
-    juce::ComboBox presetBox;
+    learn::ComboBox presetBox;
     bool quad = true; float glow[4] {}; juce::String route[4]; bool on[4] {};
     juce::ParameterAttachment quadAtt;
+    learn::Links links{*this, proc.learned};
 };
 
 class QuadPhaseEditor : public juce::AudioProcessorEditor {

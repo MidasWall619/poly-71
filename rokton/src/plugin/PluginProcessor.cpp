@@ -69,6 +69,23 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout() {
     return l;
 }
 
+// Everything on the panels that is not a parameter, for MIDI learn.
+static void actions(RoktonProcessor& p, learn::Map& m) {
+    using namespace learn; using S = juce::String;
+    m.sounds("kit", [&p] { return p.getNumPrograms(); }, [&p] { return p.getCurrentProgram(); }, [&p](int i) { p.setCurrentProgram(i); });
+    for (int v = 0; v < rk::kVoices; ++v) m.action("@hit" + S(v), S("Play ") + kDrumNames[v], Press, [&p, v](float) { p.strike(v); }, true);
+    auto pick = [&p](int row, int col) { const int now = juce::roundToInt(p.get("rhythm")); p.setParam("rhythm", (float)((row < 0 ? now / 4 : row) * 4 + (col < 0 ? now % 4 : col))); };
+    for (int i = 0; i < 4; ++i) { m.action("@row" + S(i), "Rhythm row " + S(i + 1), Press, [pick, i](float) { pick(i, -1); }); m.action("@col" + S(i), "Rhythm column " + S(i + 1), Press, [pick, i](float) { pick(-1, i); }); }
+    for (int i = 0; i < rk::kSlots; ++i) m.action("@slot" + S(i), "Pattern " + S::charToString((juce::juce_wchar)('A' + i)), Press, [&p, i](float) { p.slot = i; });
+    m.action("@stock", "All mods off", Press, [&p](float) { for (auto& k : kMods) p.setParam(S(k.id) + "_on", 0); });
+    auto now = [&p]() -> auto& { return p.bank[(size_t)p.slot.load()]; };
+    m.action("@rate", "Step length", Turn, [now](float x) { now().rate = juce::roundToInt(x * (float)(rk::kRates - 1)); }); m.action("@length", "Pattern length", Turn, [now](float x) { now().length = 1 + juce::roundToInt(x * (float)(rk::kSteps - 1)); });
+    static const char* const rows[rk::kRows] = {"Snare", "Small Tom", "Middle Tom", "Big Tom", "Bass Drum", "Cymbal", "Closed Hi-Hat", "Open Hi-Hat"};
+    for (int r = 0; r < rk::kRows; ++r) for (int s = 0; s < rk::kSteps; ++s) m.action("@step" + S(r) + "_" + S(s), S(rows[r]) + " step " + S(s + 1), Switch, [now, r, s](float x) { now().vel[(size_t)r][(size_t)s] = x > .5f ? 104 : 0; }, false, [now, r, s] { return now().vel[(size_t)r][(size_t)s] > 0; });
+    for (auto& b : std::initializer_list<std::pair<const char*, const char*>>{{"!language", "Language"}, {"!sequencer", "Show the sequencer"}, {"!mods", "Show the mods"}, {"!copy", "Copy factory rhythm"}, {"!clear", "Clear pattern"}, {"!undo", "Undo"}}) m.action(b.first, b.second, Press, {});
+    m.standing("Kachkanar");
+}
+
 RoktonProcessor::RoktonProcessor()
     : AudioProcessor([] {
           BusesProperties b; const auto st = juce::AudioChannelSet::stereo();
@@ -86,6 +103,7 @@ RoktonProcessor::RoktonProcessor()
     // A pattern to start from.
     static const char* start[rk::kRows] = {"....x.......x..-", "..........x.....", "...........x....", "..............x.", "x.....x.x.......", "................", "x-x-x-x-x-x-x-..", "..............x."};
     for (size_t row = 0; row < rk::kRows; ++row) for (size_t s = 0; s < rk::kSteps; ++s) bank[0].vel[row][s] = start[row][s] == 'x' ? 104 : start[row][s] == '-' ? 50 : 0;
+    actions(*this, learned);
 }
 
 bool RoktonProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
@@ -113,7 +131,7 @@ void RoktonProcessor::pull() {
     engine.update();
 }
 
-void RoktonProcessor::prepareToPlay(double sampleRate, int) { rate = sampleRate; engine = {}; pull(); engine.prepare(sampleRate); rhythmClock = {}; seqClock = {}; hostWasPlaying = false; }
+void RoktonProcessor::prepareToPlay(double sampleRate, int) { rate = sampleRate; learned.prepare(); engine = {}; pull(); engine.prepare(sampleRate); rhythmClock = {}; seqClock = {}; hostWasPlaying = false; }
 
 // Both rhythm machines share one rule. With "follow host" on they lock to the host's song position while it plays, and
 // stop with it. Started while the host is stopped (or with it off), they run on their own.
@@ -160,6 +178,7 @@ void RoktonProcessor::transport(int n) {
 void RoktonProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& midi) {
     juce::ScopedNoDenormals noDenormals;
     const int n = b.getNumSamples(); b.clear(); if (n < 1) return;
+    learned.process(midi);
     pull(); count = 0;
     for (int v = 0; v < rk::kVoices; ++v) if (pending[(size_t)v].exchange(0)) add(0, v, rk::Engine::padVolts(.8), false);
     for (const auto m : midi) {
@@ -266,6 +285,7 @@ void RoktonProcessor::getStateInformation(juce::MemoryBlock& dest) {
         for (auto& row : p.vel) for (auto& v : row) s << juce::String::toHexString((int)v.load()).paddedLeft('0', 2);
         state.setProperty("pattern" + juce::String(i), juce::String(p.length.load()) + " " + juce::String(p.rate.load()) + " " + s, nullptr);
     }
+    learned.save(state);
     if (auto xml = state.createXml()) copyXmlToBinary(*xml, dest);
 }
 
@@ -281,6 +301,7 @@ void RoktonProcessor::setStateInformation(const void* data, int size) {
         auto& p = bank[(size_t)i]; p.length = juce::jlimit(1, rk::kSteps, t[0].getIntValue()); p.rate = juce::jlimit(0, rk::kRates - 1, t[1].getIntValue());
         int c = 0; for (auto& row : p.vel) for (auto& v : row) { v = (uint8_t)juce::jlimit(0, 127, t[2].substring(c, c + 2).getHexValue32()); c += 2; }
     }
+    learned.load(state);
     apvts.replaceState(state);
     // Hosts may have left a switch between positions; snap each control onto its stored value.
     for (auto* p : getParameters()) if (auto* q = dynamic_cast<juce::RangedAudioParameter*>(p)) { const float x = q->convertTo0to1(*apvts.getRawParameterValue(q->paramID)); if (std::abs(x - q->getValue()) > 1e-6f) q->setValueNotifyingHost(x); }

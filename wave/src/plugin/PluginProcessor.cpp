@@ -14,8 +14,12 @@ BrandungProcessor::BrandungProcessor() : AudioProcessor(BusesProperties().withOu
     for (int i = 0; i < kShared; ++i) rawS[(size_t) i] = apvts.getRawParameterValue(sharedId(i));
     for (int g = 0; g < 2; ++g) for (int i = 0; i < kGroup; ++i) rawG[(size_t) g][(size_t) i] = apvts.getRawParameterValue(groupId(g, i));
     setCurrentProgram(0);
+    using namespace learn; learned.sounds("program", [this] { return total(); }, [this] { return chosen(); }, [this](int i) { choose(i); });
+    static const char* const p[3] = { "Program page", "Digital page", "Tuning page" }; for (int i = 0; i < 3; ++i) learned.action("!page" + juce::String(i), p[i], Press, {});
+    static const char* const k[12] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "0", "+" }; for (int i = 0; i < 12; ++i) learned.action("!key" + juce::String(i), juce::String("Key ") + k[i], Press, {});
+    learned.action("!group0", "Group A", Press, {}); learned.action("!group1", "Group B", Press, {}); learned.action("!copy", "Copy to other group", Press, {}); learned.action("!load", "Load PPG programs or waves", Press, {}); learned.standing("Brandung");
 }
-void BrandungProcessor::prepareToPlay(double rate, int) { readControls(); engine.prepare(rate); keys.reset(); setLatencySamples(engine.latency()); }
+void BrandungProcessor::prepareToPlay(double rate, int) { learned.prepare(); readControls(); engine.prepare(rate); keys.reset(); setLatencySamples(engine.latency()); }
 void BrandungProcessor::readControls() {
     for (size_t i = 0; i < kShared; ++i) engine.prog.s[i] = juce::roundToInt(rawS[i]->load(std::memory_order_relaxed));
     for (size_t g = 0; g < 2; ++g) for (size_t i = 0; i < kGroup; ++i) engine.prog.g[g][i] = juce::roundToInt(rawG[g][i]->load(std::memory_order_relaxed));
@@ -30,7 +34,7 @@ void BrandungProcessor::midi(const juce::MidiMessage& m) {
     else if (m.isAllSoundOff()) engine.allOff(true); else if (m.isAllNotesOff()) engine.allOff(false);
 }
 void BrandungProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& in) {
-    juce::ScopedNoDenormals nd; const int total = b.getNumSamples(); readControls();
+    juce::ScopedNoDenormals nd; const int total = b.getNumSamples(); learned.process(in); readControls();
     { const juce::SpinLock::ScopedTryLockType l(handover); if (l.isLocked() && fresh) { engine.swapTables(waiting); fresh = false; } }   // the old set is freed later, on the message thread
     keys.processNextMidiBuffer(in, 0, total, true); int at = 0; auto run = [&](int to) { if (to > at) engine.process(b.getWritePointer(0) + at, b.getWritePointer(1) + at, to - at); at = juce::jmax(at, to); };
     for (const auto e : in) { run(juce::jlimit(at, total, e.samplePosition)); midi(e.getMessage()); }
@@ -77,14 +81,14 @@ juce::String BrandungProcessor::loadRecording(const juce::File& f) {
 }
 void BrandungProcessor::getStateInformation(juce::MemoryBlock& mb) {
     auto s = apvts.copyState(); s.setProperty("program", program, nullptr); s.setProperty("scale", editorScale.load(), nullptr); s.setProperty("own", own, nullptr); s.setProperty("dump", dump.toBase64Encoding(), nullptr); s.setProperty("chips", chips.toBase64Encoding(), nullptr); s.setProperty("user", user.toBase64Encoding(), nullptr);
-    if (auto x = s.createXml()) copyXmlToBinary(*x, mb);
+    learned.save(s); if (auto x = s.createXml()) copyXmlToBinary(*x, mb);
 }
 void BrandungProcessor::setStateInformation(const void* d, int n) {
     auto x = getXmlFromBinary(d, n); if (!x || !x->hasTagName(apvts.state.getType())) return; auto t = juce::ValueTree::fromXml(*x);
     program = juce::jlimit(0, getNumPrograms() - 1, (int) t.getProperty("program", 0)); editorScale = juce::jlimit(.5f, 2.f, (float) t.getProperty("scale", 1.f));
     mine.clear(); dump.reset(); dump.fromBase64Encoding(t.getProperty("dump").toString()); if (dump.getSize() == kDumpBytes) { const auto* d0 = (const uint8_t*) dump.getData(); mine = readPrograms(Bytes(d0, d0 + kDumpBytes)); }
     own = juce::jlimit(-1, (int) mine.size() - 1, (int) t.getProperty("own", -1)); t.removeProperty("dump", nullptr);
-    chips.reset(); user.reset(); chips.fromBase64Encoding(t.getProperty("chips").toString()); user.fromBase64Encoding(t.getProperty("user").toString()); t.removeProperty("chips", nullptr); t.removeProperty("user", nullptr); apvts.replaceState(t); rebuild();
+    chips.reset(); user.reset(); chips.fromBase64Encoding(t.getProperty("chips").toString()); user.fromBase64Encoding(t.getProperty("user").toString()); t.removeProperty("chips", nullptr); t.removeProperty("user", nullptr); learned.load(t); apvts.replaceState(t); rebuild();
 }
 juce::AudioProcessorEditor* BrandungProcessor::createEditor() { return new BrandungEditor(*this); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new BrandungProcessor(); }

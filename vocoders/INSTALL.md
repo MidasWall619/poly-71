@@ -32,3 +32,11 @@ Chorale 330 is the synth (an instrument). Chorale 350 is the rack (an audio effe
 - HOLD freezes the current vowel. On the synth, a sustain pedal does the same, as the original's pedal jack did.
 - On the synth, the mod wheel adds vibrato. Double-click any control to return it to its default.
 - The keyboard splits into Lower and Upper at middle C.
+
+## Your own knobs and pads (MIDI learn)
+- Right-click any control and choose "Link to a MIDI control", then move a knob or fader on your controller. The control blinks pink while it waits, and keeps a pink dot once it is linked.
+- Buttons and switches can be linked too, and they also take pads.
+- One knob can move several controls. A linked knob, wheel or pedal does its new job only.
+- The same menu removes a link and lists all of them. Every new Chorale you open knows your links, and a song keeps its own.
+- Chorale 350 is an audio effect, so Ableton Live does not send it your controller by itself. Add an empty MIDI track, set its "MIDI From" to your controller
+  and its monitor to "In", set "MIDI To" to the track Chorale 350 is on, and choose Chorale 350 in the box below that. Chorale 330 needs none of this.

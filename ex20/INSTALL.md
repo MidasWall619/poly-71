@@ -23,3 +23,9 @@ instrument. It is not made or endorsed by Wersi.
 - The ensemble is about 5 dB louder on the right, because the drawings have a 12k resistor there and 22k on the left.
   The host parameter "Ensemble Balance" centres it.
 - LOAD VOICES reads .syx files saved from a real MK1 or EX20. They play on the same engine but cannot be edited on the sliders.
+
+## Your own knobs and pads (MIDI learn)
+- Right-click any control and choose "Link to a MIDI control", then move a knob or fader on your controller. The control blinks pink while it waits, and keeps a pink dot once it is linked.
+- Buttons and switches can be linked too, and they also take pads.
+- One knob can move several controls. A linked knob, wheel or pedal does its new job only.
+- The same menu removes a link and lists all of them. Every new Zwanziger you open knows your links, and a song keeps its own.

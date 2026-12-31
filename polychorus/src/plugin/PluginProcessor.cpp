@@ -49,6 +49,8 @@ ShoalProcessor::ShoalProcessor()
     auto r = [&](const char* id) { return apvts.getRawParameterValue(id); };
     rate = r("rate"); width = r("width"); tune = r("tune"); feedback = r("feedback"); mode = r("mode"); filter = r("filter"); byp = r("bypass"); inGain = r("input"); outGain = r("output"); output = r("outs");
     bypass = apvts.getParameter("bypass");
+    learned.sounds("preset", [this] { return getNumPrograms(); }, [this] { return getCurrentProgram(); }, [this](int i) { setCurrentProgram(i); });
+    learned.standing("Shoal");
 }
 
 bool ShoalProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
@@ -66,8 +68,8 @@ void ShoalProcessor::pull() {
 
 void ShoalProcessor::prepareToPlay(double sampleRate, int) { pull(); engine.prepare(sampleRate); setLatencySamples(engine.latency()); }
 
-void ShoalProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer&) {
-    juce::ScopedNoDenormals noDenormals;
+void ShoalProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& midi) {
+    juce::ScopedNoDenormals noDenormals; learned.process(midi);
     pull();
     const int n = b.getNumSamples(), ins = getTotalNumInputChannels(), outs = getTotalNumOutputChannels();
     if (ins < 1 || outs < 1) return;
@@ -96,6 +98,7 @@ void ShoalProcessor::setCurrentProgram(int i) {
 void ShoalProcessor::getStateInformation(juce::MemoryBlock& dest) {
     auto state = apvts.copyState();
     state.setProperty("program", program.load(), nullptr);
+    learned.save(state);
     if (auto xml = state.createXml()) copyXmlToBinary(*xml, dest);
 }
 
@@ -104,6 +107,7 @@ void ShoalProcessor::setStateInformation(const void* data, int size) {
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
     auto state = juce::ValueTree::fromXml(*xml);
     program = juce::jlimit(0, getNumPrograms() - 1, (int)state.getProperty("program", 0));
+    learned.load(state);
     apvts.replaceState(state);
     // Hosts may have left a switch between positions; snap each control onto its stored value.
     for (auto* id : {"rate", "width", "tune", "feedback", "mode", "filter", "bypass", "input", "output", "outs"}) setParam(id, *apvts.getRawParameterValue(id));

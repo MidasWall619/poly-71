@@ -52,9 +52,10 @@ private:
     juce::OwnedArray<juce::AudioProcessorValueTreeState::SliderAttachment> sa;
     juce::OwnedArray<juce::AudioProcessorValueTreeState::ButtonAttachment> ba;
     juce::OwnedArray<juce::AudioProcessorValueTreeState::ComboBoxAttachment> ca;
-    juce::ComboBox presetBox;
+    learn::ComboBox presetBox;
     Lamps micLamp{10}, carLamp{10}; juce::OwnedArray<Lamps> bandLamps;
     std::unique_ptr<juce::MidiKeyboardComponent> keys;
+    learn::Links links{*this, proc.learned};
 };
 
 class VocEditor : public juce::AudioProcessorEditor {

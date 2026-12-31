@@ -18,14 +18,14 @@ struct Look : juce::LookAndFeel_V4 { Look(); juce::Typeface::Ptr getTypefaceForF
 
 struct Display : juce::Component {                           // two lines of forty characters
     void paint(juce::Graphics&) override; void show(const juce::String& a, const juce::String& b) { if (a != top || b != bottom) { top = a; bottom = b; repaint(); } }
-    void mouseDown(const juce::MouseEvent&) override { if (onClick) onClick(); }
+    void mouseDown(const juce::MouseEvent& e) override { if (onClick && !e.mods.isPopupMenu()) onClick(); }
     std::function<void()> onClick; juce::String top, bottom;
 };
-struct Push : juce::Button {                                 // square key with a lamp above
-    Push() : juce::Button({}) {} void paintButton(juce::Graphics&, bool, bool) override;
+struct Push : learn::Button {                                 // square key with a lamp above
+    void paintButton(juce::Graphics&, bool, bool) override;
     juce::String caption; bool lamp = false, chosen = false, hasLamp = true; void set(bool l, bool c = false) { if (l != lamp || c != chosen) { lamp = l; chosen = c; repaint(); } }
 };
-struct Fader : juce::Slider {
+struct Fader : learn::Slider {
     void attach(ZwanzigerProcessor&, const char* id); void paint(juce::Graphics&) override; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> att;
 };
 struct Bank : juce::Component {                              // the sixteen sliders
@@ -42,7 +42,8 @@ struct Panel : juce::Component, juce::Timer {
     void timerCallback() override; void refresh(); void select(int page, int layer); void moved(int slot, float pos); void reset(int slot); void menu(); void message(const juce::String&, int ticks = 45);
     juce::String describe(int slot); void showBank(int first);
     ZwanzigerProcessor& proc; Artwork art; Display display; Bank bank; std::array<Fader, 4> faders; std::array<Push, 12> matrix; std::array<Push, 20> voices; Push back, next, load, save; juce::MidiKeyboardComponent keyboard;
-    int page = Harmonics, layer = 0, version = -1, hold = 0, first = 0, focus = -1; juce::String note; std::unique_ptr<juce::FileChooser> chooser; std::vector<const Setting*> shown;
+    int page = Harmonics, layer = 0, version = -1, hold = 0, first = 0, focus = -1; juce::String note; std::unique_ptr<juce::FileChooser> chooser; std::vector<const Setting*> shown; juce::String slotId(int slot) const;
+    learn::Links links { *this, proc.learned };
 };
 }
 

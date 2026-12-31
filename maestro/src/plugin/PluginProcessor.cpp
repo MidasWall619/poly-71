@@ -40,10 +40,14 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout() {
 MaestroProcessor::MaestroProcessor() : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)), apvts(*this, nullptr, "DIRIZHOR", layout()) {
     for (int i = 0; i < kParams; ++i) raw[(size_t)i] = apvts.getRawParameterValue(kIds[i]);
     for (size_t i = 0; i < ms::kMods; ++i) { const juce::String id = kModInfo[i].id; modOn[i] = apvts.getRawParameterValue(id + "_on"); modAmount[i] = apvts.getRawParameterValue(id + "_a"); }
+    using namespace learn; learned.action("@bend", "Joystick: pitch", Turn, [this](float x) { uiBend = centred(x); }, true); learned.action("@vibrato", "Joystick: vibrato", Turn, [this](float x) { uiStick = x; }, true);
+    for (int i = 0; i < 20; ++i) learned.action("@timbre" + juce::String(i), juce::String("Timbre ") + kTimbres[i / 5][i % 5].en, Press, [this, i](float) { setCurrentProgram(i); });
+    learned.action("@stock", "All mods off", Press, [this](float) { for (auto& m : kModInfo) if (get((juce::String(m.id) + "_on").toRawUTF8()) > .5f) setParam(juce::String(m.id) + "_on", 0); });
+    learned.action("!language", "Language", Press, {}); learned.action("!mods", "Show the mods", Press, {}); learned.standing("Dirizhor");
 }
 
 void MaestroProcessor::prepareToPlay(double rate, int) {
-    readControls(); engine.prepare(rate); engine.update(); keys.reset(); sustained.fill(false); pedal = false;
+    learned.prepare(); readControls(); engine.prepare(rate); engine.update(); keys.reset(); sustained.fill(false); pedal = false;
     setLatencySamples(rate < 60000 ? 12 : 1);
 }
 
@@ -69,7 +73,7 @@ void MaestroProcessor::midi(const juce::MidiMessage& m) {
 
 void MaestroProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& in) {
     juce::ScopedNoDenormals nd; const int total = b.getNumSamples();
-    readControls(); engine.update(); keys.processNextMidiBuffer(in, 0, total, true);
+    learned.process(in); readControls(); engine.update(); keys.processNextMidiBuffer(in, 0, total, true);
     float* out = b.getWritePointer(0); int at = 0;
     auto run = [&](int end) { for (; at < end; ++at) out[at] = (float)engine.process(); };
     for (const auto e : in) { run(juce::jlimit(at, total, e.samplePosition)); midi(e.getMessage()); }
@@ -82,10 +86,10 @@ void MaestroProcessor::setCurrentProgram(int i) { if (juce::isPositiveAndBelow(i
 
 void MaestroProcessor::getStateInformation(juce::MemoryBlock& mb) {
     auto s = apvts.copyState(); s.setProperty("english", english.load(), nullptr); s.setProperty("mods_open", modsOpen.load(), nullptr); s.setProperty("scale", editorScale.load(), nullptr);
-    if (auto x = s.createXml()) copyXmlToBinary(*x, mb);
+    learned.save(s); if (auto x = s.createXml()) copyXmlToBinary(*x, mb);
 }
 void MaestroProcessor::setStateInformation(const void* d, int n) {
-    if (auto x = getXmlFromBinary(d, n)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); english = (bool)t.getProperty("english", false); modsOpen = (bool)t.getProperty("mods_open", false); editorScale = juce::jlimit(.5f, 2.f, (float)t.getProperty("scale", 1.f)); apvts.replaceState(t); }
+    if (auto x = getXmlFromBinary(d, n)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); english = (bool)t.getProperty("english", false); modsOpen = (bool)t.getProperty("mods_open", false); editorScale = juce::jlimit(.5f, 2.f, (float)t.getProperty("scale", 1.f)); learned.load(t); apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor* MaestroProcessor::createEditor() { return new MaestroEditor(*this); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new MaestroProcessor(); }

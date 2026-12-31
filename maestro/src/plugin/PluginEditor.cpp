@@ -135,10 +135,10 @@ void Stick::mouseDown(const juce::MouseEvent& e) {
     if (!e.mods.isPopupMenu()) return;
     juce::PopupMenu m; m.addSectionHeader("Pitch bend range"); const juce::StringArray n{"Original (3.3 semitones)", "2 semitones", "5 semitones", "7 semitones", "12 semitones"}; const int now = (int)proc.get("bend_range");
     for (int i = 0; i < n.size(); ++i) m.addItem(i + 1, n[i], true, i == now);
-    juce::Component::SafePointer<Stick> safe(this); m.setLookAndFeel(&getLookAndFeel()); m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [safe](int r) { if (safe && r > 0) safe->proc.setParam("bend_range", (float)(r - 1)); });
+    juce::Component::SafePointer<Stick> safe(this); onMenu(m, [safe](int r) { if (safe && r > 0) safe->proc.setParam("bend_range", (float)(r - 1)); });
 }
 void Stick::mouseDrag(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; proc.uiBend = juce::jlimit(-1.f, 1.f, -(float)e.getDistanceFromDragStartY() / 45.f); proc.uiStick = juce::jlimit(0.f, 1.f, -(float)e.getDistanceFromDragStartX() / 80.f); show(proc.uiBend, proc.uiStick); }
-void Stick::mouseUp(const juce::MouseEvent&) { proc.uiBend = 0; proc.uiStick = 0; }
+void Stick::mouseUp(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; proc.uiBend = 0; proc.uiStick = 0; }
 
 // ---- Keyboard: 36 keys, F to E ----------------------------------------------------------------------------------------------------------
 Rectangle<float> Keyboard::area(int key) const {
@@ -282,6 +282,10 @@ Panel::Panel(MaestroProcessor& p) : proc(p), art(p), stick(p), keyboard(p), mods
     addAndMakeVisible(language); language.setBounds(24, 26, 92, 26); language.setTooltip("Panel printing in Russian or English"); language.onClick = [this] { proc.english = !proc.english; relabel(); };
     addChildComponent(mods); for (auto& k : mods.knobs) k.setPopupDisplayEnabled(true, false, this);
     addAndMakeVisible(modsButton); modsButton.setBounds(24, 60, 92, 26); modsButton.onClick = [this] { proc.modsOpen = !proc.modsOpen; placeMods(); }; addAndMakeVisible(modsLamp); modsLamp.setBounds(120, 60, 26, 26);
+    const auto id = [](const char* s, size_t i) { return s + juce::String((int)i); };
+    for (size_t i = 0; i < 9; ++i) links.add(knobs[i], {kKnobs[i].id}); for (size_t i = 0; i < 5; ++i) { links.add(arpKeys[i], {kArp[i].id}); links.add(regKeys[i], {id("reg=", i), "reg"}); } for (size_t i = 0; i < 4; ++i) links.add(groupKeys[i], {id("group=", i), "group"}); for (size_t i = 0; i < 20; ++i) links.add(cells[i], {id("@timbre", i)});
+    for (size_t i = 0; i < ms::kMods; ++i) { const juce::String m = kModInfo[i].id; links.add(mods.switches[i], {m + "_on"}); links.add(mods.knobs[i], {m + "_a"}); } links.add(mods.stock, {"@stock"}); links.add(language, {"!language"}); links.add(modsButton, {"!mods"});
+    const juce::StringArray both{"@bend", "@vibrato", "bend_range"}; links.add(stick, [this, both] { return std::vector<learn::Spot>{{stick.getLocalBounds(), both}}; }, true); stick.onMenu = [this, both](juce::PopupMenu m, std::function<void(int)> f) { links.show(stick.getScreenBounds(), both, m, f); };
     placeMods(); relabel(); timerCallback(); startTimerHz(30);
 }
 void Panel::placeMods() {                                    // the box covers the back of the keys; what is left stays a whole, shorter keyboard

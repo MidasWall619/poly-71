@@ -94,3 +94,9 @@ jobs:
           for n in 330 350; do
             "$PV" --strictness-level 8 --skip-gui-tests --validate-in-process --validate "$PWD/build/Chorale${n}_artefacts/Release/VST3/Chorale $n.vst3"
           done
+
+      - name: Host checks (MIDI learn, saved state)
+        if: runner.os == 'Windows'
+        run: |
+          cmake --build build --config Release --parallel 4 --target hosttest330 hosttest350
+          for n in 330 350; do "$(find build -name hosttest$n.exe | head -1)"; done

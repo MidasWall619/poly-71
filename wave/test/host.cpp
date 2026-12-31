@@ -1,4 +1,5 @@
 // Drives the plugin like a host would.   hosttest [folder for panel pictures]
+#include "LearnChecks.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/PluginEditor.h"
 #include <cstdio>
@@ -28,5 +29,6 @@ int main(int argc, char** argv) {
         Rig r; r.p.setCurrentProgram(k == 0 ? 0 : k == 1 ? 1 : 6); for (int n : { 48, 55, 60, 64 }) r.note(n, true); r.run(110); std::unique_ptr<juce::AudioProcessorEditor> ed(r.p.createEditor()); ed->setSize(ui::kW, ui::kH); auto& pn = dynamic_cast<BrandungEditor*>(ed.get())->panel; pn.setPage(k); pn.choose(k == 1 ? 3 : k); pn.timerCallback();
         const auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 2.f); juce::FileOutputStream out(juce::File(juce::String(argv[1])).getChildFile(juce::String("panel-") + (k == 0 ? "program" : k == 1 ? "digital" : "tuning") + ".png")); out.setPosition(0); out.truncate(); juce::PNGImageFormat().writeImageToStream(img, out);
     }
+    bad += learnChecks<BrandungProcessor>("Brandung", argc > 1 ? juce::File(juce::String(argv[1])) : juce::File());
     std::printf(bad ? "%d FAILED\n" : "all checks passed\n", bad); return bad;
 }

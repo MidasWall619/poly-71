@@ -70,10 +70,11 @@ private:
     std::vector<Section> sections;
     juce::MidiKeyboardComponent keyboard;
     PatchBay bay;
-    juce::TextButton panelBtn { "PANEL" }, patchBtn { "PATCH & MODS" }, clearBtn { "PULL ALL CABLES" };
+    learn::TextButton panelBtn { "PANEL" }, patchBtn { "PATCH & MODS" }, clearBtn { "PULL ALL CABLES" };
     juce::TooltipWindow tips { this, 400 };
     juce::Rectangle<int> helpBox;
     int page = 0, rows = 1;
+    learn::Links links { *this, proc.learned };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PolyEmuEditor)
 };

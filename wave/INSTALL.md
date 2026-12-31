@@ -23,3 +23,9 @@ An eight-voice wavetable synthesizer with analog-style filters, modelled on the 
 - The steps you hear in slow sweeps and vibrato are the original's: its processor renews each voice 26 times a second. CPU on the PROGRAM page makes it smoother.
 - EMPHASIS thins out the bass as it goes up, and never quite whistles by itself. That is also how the original was set.
 - Envelope attacks above 52 carry on after you let go of the key.
+
+## Your own knobs and pads (MIDI learn)
+- Right-click any control and choose "Link to a MIDI control", then move a knob or fader on your controller. The control blinks pink while it waits, and keeps a pink dot once it is linked.
+- Buttons and switches can be linked too, and they also take pads.
+- One knob can move several controls. A linked knob, wheel or pedal does its new job only.
+- The same menu removes a link and lists all of them. Every new Brandung you open knows your links, and a song keeps its own.

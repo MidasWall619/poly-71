@@ -21,3 +21,11 @@ An analog flanger, chorus and slapback echo, modelled on the Electro-Harmonix Po
 - OUTPUTS: "Main left, Stereo right" gives the pedal's two jacks and sums the track to mono first, like the pedal.
   "Two pedals" keeps a stereo track stereo.
 - INPUT TRIM sets how hard the track drives the pedal. If the OVERLOAD lamp stays on, turn it down.
+
+## Your own knobs and pads (MIDI learn)
+- Right-click any control and choose "Link to a MIDI control", then move a knob or fader on your controller. The control blinks pink while it waits, and keeps a pink dot once it is linked.
+- Buttons and switches can be linked too, and they also take pads.
+- One knob can move several controls. A linked knob, wheel or pedal does its new job only.
+- The same menu removes a link and lists all of them. Every new Shoal you open knows your links, and a song keeps its own.
+- Shoal is an audio effect, so Ableton Live does not send it your controller by itself. Add an empty MIDI track, set its "MIDI From" to your controller and its
+  monitor to "In", set "MIDI To" to the track Shoal is on, and choose Shoal in the box below that.

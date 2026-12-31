@@ -91,7 +91,7 @@ Panel::Panel(VocProcessor& p) : proc(p) {
     presetBox.setTooltip("Factory presets. Each one resets the whole panel.");
     presetBox.setTitle("Preset");
     presetBox.onChange = [this] { proc.setCurrentProgram(presetBox.getSelectedId() - 1); };
-    addAndMakeVisible(presetBox);
+    addAndMakeVisible(presetBox); links.add(presetBox, {"@sound", "@back", "@next"});
     if (VOC_RACK) buildRack(); else buildSynth();
     addAndMakeVisible(micLamp); addAndMakeVisible(carLamp);
     setSize(designW, designH);
@@ -108,8 +108,8 @@ void Panel::timerCallback() {
 }
 
 juce::Slider& Panel::slider(const juce::String& id, juce::Slider::SliderStyle style, R r) {
-    auto* s = new juce::Slider(style, juce::Slider::NoTextBox);
-    controls.add(s); addAndMakeVisible(s); s->setBounds(r);
+    auto* s = new learn::Slider(style, juce::Slider::NoTextBox);
+    controls.add(s); addAndMakeVisible(s); s->setBounds(r); links.add(*s, {id});
     s->setPopupDisplayEnabled(true, true, this);
     if (auto* p = proc.apvts.getParameter(id)) { s->setTitle(p->getName(64)); s->setTooltip(p->getName(64)); }
     sa.add(new juce::AudioProcessorValueTreeState::SliderAttachment(proc.apvts, id, *s));
@@ -124,14 +124,14 @@ void Panel::knob(const juce::String& id, const juce::String& label, int cx, int 
     if (label.isNotEmpty()) text(label, {cx - 40, y + size, 80, 14});
 }
 void Panel::tablet(const juce::String& id, const juce::String& label, int x, int y, int w, int h, juce::Colour c) {
-    auto* b = new juce::TextButton(); controls.add(b); addAndMakeVisible(b); b->setBounds(x, y, w, h);
+    auto* b = new learn::TextButton(); controls.add(b); addAndMakeVisible(b); b->setBounds(x, y, w, h); links.add(*b, {id});
     b->setClickingTogglesState(true); b->setColour(juce::TextButton::buttonColourId, c);
     if (auto* p = proc.apvts.getParameter(id)) { b->setTitle(p->getName(64)); b->setTooltip(p->getName(64)); }
     ba.add(new juce::AudioProcessorValueTreeState::ButtonAttachment(proc.apvts, id, *b));
     text(label, {x - 8, y + h + 2, w + 16, 26});
 }
 void Panel::choice(const juce::String& id, const juce::String& label, R r) {
-    auto* c = new juce::ComboBox(); controls.add(c); addAndMakeVisible(c); c->setBounds(r);
+    auto* c = new learn::ComboBox(); controls.add(c); addAndMakeVisible(c); c->setBounds(r); links.add(*c, {id});
     if (auto* p = dynamic_cast<juce::AudioParameterChoice*>(proc.apvts.getParameter(id))) { c->addItemList(p->choices, 1); c->setTitle(p->getName(64)); c->setTooltip(p->getName(64)); }
     ca.add(new juce::AudioProcessorValueTreeState::ComboBoxAttachment(proc.apvts, id, *c));
     text(label, {r.getX(), r.getBottom() + 1, r.getWidth(), 14});

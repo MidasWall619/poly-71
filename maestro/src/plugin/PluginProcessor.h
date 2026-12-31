@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "dsp/Maestro.h"
+#include "Learning.h"
 
 struct Name { const char* ru; const char* en; };
 // Rows as on the panel; columns 32' 16' 8' 4' 2'.
@@ -39,6 +40,7 @@ public:
     float get(const char* id) const { return apvts.getRawParameterValue(id)->load(); }
     void setParam(const juce::String& id, float value);      // in the parameter's own units
     juce::AudioProcessorValueTreeState apvts;
+    learn::Map learned{apvts};
     juce::MidiKeyboardState keys;                            // the on-screen keyboard, lit by incoming MIDI too
     std::atomic<float> uiBend{0}, uiStick{0};                // joystick on the panel
     std::atomic<float> shownBend{0}, shownStick{0};          // joystick including the wheels

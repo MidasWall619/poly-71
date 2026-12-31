@@ -35,7 +35,7 @@ Knob::Knob() { setSliderStyle(RotaryHorizontalVerticalDrag); setTextBoxStyle(NoT
 void Knob::bind(BrandungProcessor& p, const String& i) { id = i; att.reset(); att = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.apvts, id, *this); setTitle(p.apvts.getParameter(id)->getName(64)); setDoubleClickReturnValue(false, 0); repaint(); }
 void Knob::mouseEnter(const juce::MouseEvent& e) { Slider::mouseEnter(e); if (onTouch) onTouch(id); repaint(); }
 void Knob::mouseExit(const juce::MouseEvent& e) { Slider::mouseExit(e); if (onTouch) onTouch({}); repaint(); }
-void Knob::mouseDoubleClick(const juce::MouseEvent&) { if (onReset) onReset(); }
+void Knob::mouseDoubleClick(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; if (onReset) onReset(); }
 void Knob::paint(Graphics& g) {
     const auto c = getLocalBounds().toFloat().getCentre(); const float r = 21, a = -2.4f + 4.8f * (float) valueToProportionOfLength(getValue());
     for (int i = 0; i <= 10; ++i) { const float t = -2.4f + .48f * (float) i; g.setColour(kPrint.withAlpha(i % 5 ? .55f : .95f)); g.drawLine({ c.getPointOnCircumference(r + 4, t), c.getPointOnCircumference(r + (i % 5 ? 7.f : 9.f), t) }, 1.3f); }
@@ -63,10 +63,10 @@ void Display::paint(Graphics& g) {
         for (int i = 0; i < 5; ++i) for (int j = 0; j < 7; ++j) { const bool on = d[i] >> j & 1; if (!on && inv) continue; g.setColour(ink.withAlpha(on ? .94f : .04f)); g.fillRect(a.getX() + 1 + (float) i * dx, a.getY() + dy * 1.1f + (float) j * dy, dx * .9f, dy * .9f); } } }
 }
 int Display::find(juce::Point<float> p) const { for (int i = 0; i < (int) cells.size(); ++i) { const auto& c = cells[(size_t) i]; if (area(c.row, c.col, c.width).contains(p)) return i; } return -1; }
-void Display::mouseDown(const juce::MouseEvent& e) { start = 0; const int c = find(e.position); if (c >= 0) onPick(c); else if (area(0, 0, 40).contains(e.position)) onTitle(); if (c >= 0 && e.mods.isPopupMenu()) onList(c); }
+void Display::mouseDown(const juce::MouseEvent& e) { start = 0; const int c = find(e.position); if (c >= 0) onPick(c); else if (area(0, 0, 40).contains(e.position) && !e.mods.isPopupMenu()) onTitle(); if (c >= 0 && e.mods.isPopupMenu()) onList(c); }
 void Display::mouseDrag(const juce::MouseEvent& e) { if (chosen < 0 || e.mods.isPopupMenu() || find(e.mouseDownPosition) != chosen) return; const int n = -e.getDistanceFromDragStartY() / 9; if (n != start) { onStep(chosen, n - start); start = n; } }
 void Display::mouseUp(const juce::MouseEvent&) {}
-void Display::mouseDoubleClick(const juce::MouseEvent& e) { const int c = find(e.position); if (c >= 0) onList(c); }
+void Display::mouseDoubleClick(const juce::MouseEvent& e) { const int c = find(e.position); if (c >= 0 && !e.mods.isPopupMenu()) onList(c); }
 void Display::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& d) { const int c = find(e.position); if (c < 0) return; wheel += (d.isReversed ? -d.deltaY : d.deltaY) * 6; const int n = (int) wheel; if (n) { wheel -= (float) n; onPick(c); onStep(c, n); } }
 
 void Screen::paint(Graphics& g) {
@@ -103,6 +103,11 @@ Panel::Panel(BrandungProcessor& p) : proc(p), keyboard(p.keys, juce::MidiKeyboar
     button(back, "< PROG", { 772, 374, 92, 46 }, "Previous program", [this] { proc.choose((proc.chosen() + proc.total() - 1) % proc.total()); }); button(next, "PROG >", { 870, 374, 92, 46 }, "Next program", [this] { proc.choose((proc.chosen() + 1) % proc.total()); });
     button(load, "LOAD PPG PROGRAMS OR WAVES", { 1176, 434, 280, 28 }, "PPG Wave 2.2 and 2.3 programs, your own wavetable, or the wave chips of your own instrument", [this] { waves(); });
     addAndMakeVisible(keyboard); keyboard.setAvailableRange(24, 108); keyboard.setKeyWidth((float) kW / 50); keyboard.setBounds(0, 484, kW, 116); keyboard.setScrollButtonsVisible(false); keyboard.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, kBlue.withAlpha(.55f));
+    for (auto& k : knobs) links.add(k, [&k] { return std::vector<learn::Spot> { { k.getLocalBounds(), { k.id } } }; });
+    links.resetFor = [this](const String& id) -> std::function<void()> { for (auto& k : knobs) if (k.id == id) return k.onReset; return {}; };
+    links.add(display, [this] { std::vector<learn::Spot> v; for (auto& c : display.cells) v.push_back({ display.area(c.row, c.col, c.width).toNearestInt(), { c.id } }); return v; }, true);
+    for (size_t i = 0; i < 3; ++i) links.add(pages[i], { "!page" + String((int) i) }); for (size_t i = 0; i < 2; ++i) links.add(groups[i], { "!group" + String((int) i) }); for (size_t i = 0; i < 12; ++i) links.add(pad[i], { "!key" + String((int) i) });
+    links.add(copy, { "!copy" }); links.add(back, { "@back", "@sound" }); links.add(next, { "@next", "@sound" }); links.add(load, { "!load" });
     setGroup(proc.get("keyb") == 0 ? proc.get("sound") : 0); setPage(Programs); timerCallback(); startTimerHz(30);
 }
 void Panel::setGroup(int g) { group = g; if (proc.get("keyb") == 0 && proc.get("sound") != g) proc.set("sound", g); for (size_t i = 0; i < 24; ++i) knobs[i].bind(proc, kPlaces[i].shared ? proc.sharedId(kPlaces[i].param) : proc.groupId(group, kPlaces[i].param)); const int c = display.chosen; setPage(page); display.chosen = c; }
@@ -118,8 +123,8 @@ void Panel::put(int c, int v) { const auto r = param(c).getNormalisableRange(); 
 void Panel::step(int c, int by) { if (c >= 0) put(c, proc.get(display.cells[(size_t) c].id) + by); }
 void Panel::digit(int d) { const int c = display.chosen; if (c < 0) return; const int top = (int) param(c).getNormalisableRange().end, places = top > 99 ? 3 : top > 9 ? 2 : 1; typed = typing > 0 ? typed * 10 + d : d; if (typed >= (places == 3 ? 1000 : places == 2 ? 100 : 10)) typed = d; typing = 60; if (places < 3 || typed > 99) put(c, typed); }
 void Panel::list(int c) {
-    auto& q = param(c); const auto r = q.getNormalisableRange(); if (r.end - r.start > 40) return; const auto id = display.cells[(size_t) c].id; juce::PopupMenu m; m.addSectionHeader(q.getName(40)); const auto t = proc.tables();
-    for (int i = (int) r.start; i <= (int) r.end; ++i) m.addItem(i + 1, id == "table" ? two(i) + "  " + String(t->name[(size_t) i]) : id == "keyb" ? String(i) + "  " + kKeyb[i] : String(i), true, i == proc.get(id)); m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(display.localAreaToGlobal(display.area(display.cells[(size_t) c].row, display.cells[(size_t) c].col, 5).toNearestInt())), [this, id](int v) { if (v > 0) proc.set(id, v - 1); });
+    auto& q = param(c); const auto r = q.getNormalisableRange(); const auto id = display.cells[(size_t) c].id; const auto box = display.localAreaToGlobal(display.area(display.cells[(size_t) c].row, display.cells[(size_t) c].col, 5).toNearestInt()); if (r.end - r.start > 40) { links.show(box, { id }); return; } juce::PopupMenu m; m.addSectionHeader(q.getName(40)); const auto t = proc.tables();
+    for (int i = (int) r.start; i <= (int) r.end; ++i) m.addItem(i + 1, id == "table" ? two(i) + "  " + String(t->name[(size_t) i]) : id == "keyb" ? String(i) + "  " + kKeyb[i] : String(i), true, i == proc.get(id)); links.show(box, { id }, m, [this, id](int v) { if (v > 0) proc.set(id, v - 1); });
 }
 void Panel::programs() { juce::PopupMenu m; const int now = proc.chosen(); auto all = banks(); if (proc.total() > proc.getNumPrograms()) all.push_back({ "Your PPG file", proc.getNumPrograms(), proc.total() - proc.getNumPrograms() }); for (auto& b : all) { juce::PopupMenu s; for (int i = b.first; i < b.first + b.count; ++i) (b.count > 1 ? s : m).addItem(i + 1, two(i) + "  " + String(proc.at(i).name), true, i == now); if (b.count > 1) { m.addSubMenu(String(b.name) + "  (" + String(b.count) + ")", s, true, nullptr, now >= b.first && now < b.first + b.count); } } m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(display).withMaximumNumColumns(2), [this](int r) { if (r > 0) proc.choose(r - 1); }); }
 void Panel::waves() {

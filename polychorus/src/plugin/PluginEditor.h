@@ -22,14 +22,15 @@ private:
     void showMode();
     ShoalProcessor& proc;
     Look look;
-    juce::Slider rate, width, tune, feedback, input, output;
-    juce::TextButton modes[4], filter, foot;
-    juce::ComboBox presetBox, outs;
+    learn::Slider rate, width, tune, feedback, input, output;
+    learn::TextButton modes[4], filter, foot;
+    learn::ComboBox presetBox, outs;
     juce::OwnedArray<juce::AudioProcessorValueTreeState::SliderAttachment> sa;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> filterAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> outsAtt;
     juce::ParameterAttachment modeAtt, bypassAtt;
     juce::String readout; float lamp = 0; int mode = 0;
+    learn::Links links{*this, proc.learned};
 };
 
 class ShoalEditor : public juce::AudioProcessorEditor {

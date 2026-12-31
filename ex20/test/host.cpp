@@ -1,4 +1,5 @@
 // Drives the plugin like a host would.   hosttest [folder for panel pictures]
+#include "LearnChecks.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/PluginEditor.h"
 #include <cstdio>
@@ -22,5 +23,6 @@ int main(int argc, char** argv) {
         Rig r; r.p.setCurrentProgram(k == 0 ? 0 : k == 1 ? 6 : 2); for (int n : { 48, 55, 60, 64 }) r.note(n, true); r.run(4); std::unique_ptr<juce::AudioProcessorEditor> ed(r.p.createEditor()); ed->setSize(ui::kW, ui::kH); auto& pn = dynamic_cast<ZwanzigerEditor*>(ed.get())->panel; pn.select(k == 0 ? ui::Harmonics : k == 1 ? ui::FilterPage : ui::Play, 0); pn.hold = 0; pn.note = {}; if (k == 1) { pn.bank.hover = 1; } pn.timerCallback();
         const auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 2.f); juce::FileOutputStream out(juce::File(juce::String(argv[1])).getChildFile("panel-" + juce::String(k == 0 ? "harmonics" : k == 1 ? "filter" : "play") + ".png")); out.setPosition(0); out.truncate(); juce::PNGImageFormat().writeImageToStream(img, out);
     }
+    bad += learnChecks<ZwanzigerProcessor>("Zwanziger", argc > 1 ? juce::File(juce::String(argv[1])) : juce::File());
     std::printf(bad ? "%d FAILED\n" : "all checks passed\n", bad); return bad;
 }

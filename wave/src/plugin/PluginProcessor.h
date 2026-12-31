@@ -3,6 +3,7 @@
 #include "dsp/Engine.h"
 #include "dsp/Presets.h"
 #include "dsp/Dump.h"
+#include "Learning.h"
 
 class BrandungProcessor : public juce::AudioProcessor {
 public:
@@ -44,6 +45,7 @@ public:
     std::atomic<int> tablesVersion { 0 };
 
     juce::AudioProcessorValueTreeState apvts;
+    learn::Map learned { apvts };
     juce::MidiKeyboardState keys;
     std::atomic<float> editorScale { 1.f }; std::atomic<int> voicesOn { 0 }, places[2] { { -1 }, { -1 } };
 private:

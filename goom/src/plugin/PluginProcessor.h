@@ -3,6 +3,7 @@
 #include <unordered_map>
 #include "dsp/PolyEngine.h"
 #include "ParamDefs.h"
+#include "Learning.h"
 
 class PolyEmuProcessor : public juce::AudioProcessor {
 public:
@@ -35,6 +36,7 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     juce::MidiKeyboardState keyboardState;
+    learn::Map learned { apvts };
 
     // Patch bay: for each input jack, the output plugged into it (-1 = normal).
     int getPatch(int dst) const { return patch[dst].load(); }

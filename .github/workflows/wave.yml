@@ -5,7 +5,7 @@ name: Build wave plugin
 # previous one never got a machine, so real build errors are not repeated.
 on:
   push:
-    paths: ["wave/**", ".github/workflows/wave*.yml"]
+    paths: ["wave/**", "common/**", ".github/workflows/wave*.yml"]
   workflow_dispatch:
 
 permissions:

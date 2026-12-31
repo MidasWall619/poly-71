@@ -34,3 +34,10 @@ while the unit is hidden, and the lamp on the button shows that one is on. With 
 - Drop a .mid file anywhere on the plugin to load it. One bar goes into the pattern you see, and longer files fill A to D (four bars at most).
 - HOST TEMPO on: once the song plays, the pattern locks to it and stops with it. With the song stopped, START plays it on its own.
 - COPY FACTORY RHYTHM puts the chosen autorhythm on the grid so you can edit it. UNDO brings back the previous patterns.
+
+## Your own knobs and pads (MIDI learn)
+- Right-click any control and choose "Link to a MIDI control", then move a knob or fader on your controller. The control blinks pink while it waits, and keeps a pink dot once it is linked.
+- Buttons and switches can be linked too, and they also take pads.
+- One knob can move several controls. A linked knob, wheel or pedal does its new job only.
+- The same menu removes a link and lists all of them. Every new Kachkanar you open knows your links, and a song keeps its own.
+- The drum pads and the steps of the pattern can be linked as well.

@@ -7,12 +7,12 @@ enum Page { Programs, Digital, Tuning };
 
 struct Look : juce::LookAndFeel_V4 { Look(); juce::Typeface::Ptr getTypefaceForFont(const juce::Font&) override; juce::Font getPopupMenuFont() override; };
 
-struct Knob : juce::Slider {                                  // reads 0 to 63 in the display, like the instrument
+struct Knob : learn::Slider {                                  // reads 0 to 63 in the display, like the instrument
     Knob(); void paint(juce::Graphics&) override; void bind(BrandungProcessor&, const juce::String& id); void mouseEnter(const juce::MouseEvent&) override; void mouseExit(const juce::MouseEvent&) override; void mouseDoubleClick(const juce::MouseEvent&) override;
     juce::String id; bool large = false; std::function<void(const juce::String&)> onTouch; std::function<void()> onReset; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> att;
 };
-struct Push : juce::Button {
-    Push() : juce::Button({}) {} void paintButton(juce::Graphics&, bool, bool) override; juce::String caption; bool lamp = false, hasLamp = false; void set(bool l) { if (l != lamp) { lamp = l; repaint(); } }
+struct Push : learn::Button {
+    void paintButton(juce::Graphics&, bool, bool) override; juce::String caption; bool lamp = false, hasLamp = false; void set(bool l) { if (l != lamp) { lamp = l; repaint(); } }
 };
 struct Cell { juce::String id; int row, col, width; };
 struct Display : juce::Component, juce::SettableTooltipClient { // four lines of forty characters
@@ -32,6 +32,7 @@ struct Panel : juce::Component, juce::Timer {
     juce::String cellText(const Cell&) const, explain(const juce::String& id) const;
     BrandungProcessor& proc; Artwork art; std::array<Knob, 24> knobs; Display display; Screen screen; std::array<Push, 3> pages; std::array<Push, 2> groups; std::array<Push, 12> pad; Push copy, back, next, load; juce::MidiKeyboardComponent keyboard;
     int page = Programs, group = 0, hold = 0, typed = 0, typing = 0; juce::String note, touched; std::unique_ptr<juce::FileChooser> chooser;
+    learn::Links links { *this, proc.learned };
 };
 }
 class BrandungEditor : public juce::AudioProcessorEditor {

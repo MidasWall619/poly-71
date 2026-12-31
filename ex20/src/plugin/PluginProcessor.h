@@ -2,6 +2,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "dsp/Engine.h"
 #include "dsp/Presets.h"
+#include "Learning.h"
 
 class ZwanzigerProcessor : public juce::AudioProcessor {
 public:
@@ -39,6 +40,7 @@ public:
     void setParam(const juce::String& id, float value);
     float get(const char* id) const { return apvts.getRawParameterValue(id)->load(); }
     juce::AudioProcessorValueTreeState apvts;
+    learn::Map learned { apvts };
     juce::MidiKeyboardState keys;
     std::atomic<float> editorScale { 1.f }; std::atomic<int> voicesOn { 0 };
 

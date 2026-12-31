@@ -280,25 +280,26 @@ PolyEmuEditor::PolyEmuEditor(PolyEmuProcessor& p)
             c.label->setJustificationType(juce::Justification::centred);
             c.label->setFont(juce::FontOptions(10.5f, juce::Font::bold));
             if (d.kind == pdefs::Kind::Slider) {
-                auto sl = std::make_unique<juce::Slider>(juce::Slider::LinearVertical, juce::Slider::NoTextBox);
+                auto sl = std::make_unique<learn::Slider>(juce::Slider::LinearVertical, juce::Slider::NoTextBox);
                 sl->setPopupDisplayEnabled(true, true, this);
                 sl->setTooltip(d.name);
                 c.sa = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(proc.apvts, d.id, *sl);
                 c.comp = std::move(sl);
             } else if (d.kind == pdefs::Kind::Toggle) {
-                auto b = std::make_unique<juce::TextButton>();
+                auto b = std::make_unique<learn::TextButton>();
                 b->setClickingTogglesState(true);
                 b->setTooltip(d.name);
                 c.ba = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(proc.apvts, d.id, *b);
                 c.comp = std::move(b);
             } else {
-                auto cb = std::make_unique<juce::ComboBox>();
+                auto cb = std::make_unique<learn::ComboBox>();
                 cb->addItemList(juce::StringArray::fromTokens(d.choices, "|", ""), 1);
                 cb->setTooltip(d.name);
                 c.ca = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(proc.apvts, d.id, *cb);
                 c.comp = std::move(cb);
             }
             addChildComponent(*c.comp);
+            links.add(*c.comp, { d.id });
             addChildComponent(*c.label);
             s.controls.push_back(std::move(c));
         }
@@ -313,7 +314,7 @@ PolyEmuEditor::PolyEmuEditor(PolyEmuProcessor& p)
     addAndMakeVisible(keyboard);
     addChildComponent(bay);
 
-    for (auto* b : { &panelBtn, &patchBtn }) {
+    for (auto* b : std::initializer_list<juce::TextButton*> { &panelBtn, &patchBtn }) {
         b->setClickingTogglesState(true);
         b->setColour(juce::TextButton::textColourOnId, juce::Colour(0xff111113));
         b->setRadioGroupId(71);
@@ -323,6 +324,7 @@ PolyEmuEditor::PolyEmuEditor(PolyEmuProcessor& p)
     patchBtn.onClick = [this] { if (patchBtn.getToggleState()) showPage(1); };
     clearBtn.onClick = [this] { bay.clearAll(); };
     addChildComponent(clearBtn);
+    links.add(panelBtn, { "!panel" }); links.add(patchBtn, { "!patch" }); links.add(clearBtn, { "@cables" });
 
     // lay page-1 sections into rows to find the height
     int x = kMargin;

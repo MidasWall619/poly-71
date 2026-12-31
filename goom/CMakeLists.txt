@@ -19,6 +19,8 @@ else()
   FetchContent_MakeAvailable(JUCE)
 endif()
 
+option(QUICK "Skip link-time optimisation while developing" OFF)
+
 set(FORMATS VST3 Standalone)
 if(APPLE)
   list(APPEND FORMATS AU)
@@ -43,7 +45,7 @@ target_sources(PolyEmu PRIVATE
   src/plugin/PluginProcessor.cpp
   src/plugin/PluginEditor.cpp)
 
-target_include_directories(PolyEmu PRIVATE src)
+target_include_directories(PolyEmu PRIVATE src ../common)
 
 target_compile_definitions(PolyEmu PUBLIC
   JUCE_WEB_BROWSER=0
@@ -53,8 +55,17 @@ target_compile_definitions(PolyEmu PUBLIC
 
 target_link_libraries(PolyEmu
   PRIVATE juce::juce_audio_utils juce::juce_dsp
-  PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
+  PUBLIC juce::juce_recommended_config_flags $<$<NOT:$<BOOL:${QUICK}>>:juce::juce_recommended_lto_flags> juce::juce_recommended_warning_flags)
 
 # Offline DSP render test (no JUCE)
 add_executable(render_test test/render.cpp)
 target_include_directories(render_test PRIVATE src)
+
+# The plugin itself, driven by a pretend host.
+juce_add_console_app(hosttest)
+target_sources(hosttest PRIVATE test/host.cpp)
+target_include_directories(hosttest PRIVATE src ../common)
+target_link_libraries(hosttest PRIVATE PolyEmu juce::juce_audio_utils)
+if(MSVC)
+  target_compile_options(hosttest PRIVATE /utf-8)
+endif()

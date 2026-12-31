@@ -29,7 +29,7 @@ juce_add_plugin(QuadPhase
   PLUGIN_MANUFACTURER_CODE Plem
   PLUGIN_CODE Qdph
   PRODUCT_NAME "Quad-Phase"
-  IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
+  IS_SYNTH FALSE NEEDS_MIDI_INPUT TRUE
   VST3_CATEGORIES Fx Modulation
   AU_MAIN_TYPE kAudioUnitType_Effect
   MICROPHONE_PERMISSION_ENABLED TRUE
@@ -38,7 +38,7 @@ juce_add_plugin(QuadPhase
   FORMATS ${FORMATS})
 juce_add_binary_data(QuadPhaseFonts SOURCES fonts/Montserrat-SemiBold.ttf)
 target_sources(QuadPhase PRIVATE src/plugin/PluginProcessor.cpp src/plugin/PluginEditor.cpp)
-target_include_directories(QuadPhase PRIVATE src)
+target_include_directories(QuadPhase PRIVATE src ../common)
 if(MSVC)
   add_compile_options(/utf-8)
   target_compile_options(QuadPhase PRIVATE /utf-8)
@@ -57,7 +57,7 @@ target_include_directories(render PRIVATE src)
 # The plugin itself, driven by a pretend host: saved state, and pictures of the panel.
 juce_add_console_app(hosttest)
 target_sources(hosttest PRIVATE test/host.cpp)
-target_include_directories(hosttest PRIVATE src)
+target_include_directories(hosttest PRIVATE src ../common)
 target_link_libraries(hosttest PRIVATE QuadPhase juce::juce_audio_utils)
 if(MSVC)
   target_compile_options(hosttest PRIVATE /utf-8)

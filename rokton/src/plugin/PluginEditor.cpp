@@ -289,7 +289,12 @@ void Grid::paint(Graphics& g) {
     }
 }
 void Grid::refresh() { const int q = proc.seqPosition; const int now = q >= 0 && q / rk::kSteps == proc.slot ? q % rk::kSteps : -1; if (now != playing) { playing = now; repaint(); } }
+std::vector<learn::Spot> Grid::spots() const {
+    std::vector<learn::Spot> v; v.push_back({{kLabel, 0, rk::kSteps * kCell, kTop}, {"@length"}});
+    for (int l = 0; l < rk::kRows; ++l) { const int row = rowAt(l), y = kTop + l * kRowH; v.push_back({{0, y, kLabel, kRowH}, {"@hit" + juce::String(juce::jmin(row, (int)rk::HiHat))}}); for (int s = 0; s < rk::kSteps; ++s) v.push_back({{kLabel + s * kCell, y, kCell, kRowH}, {"@step" + juce::String(row) + "_" + juce::String(s)}}); } return v;
+}
 void Grid::mouseDown(const juce::MouseEvent& e) {
+    if (e.mods.isPopupMenu()) { mode = None; return; }
     mode = None; auto& p = proc.bank[(size_t)proc.slot.load()];
     line = e.y < kTop ? -1 : (e.y - kTop) / kRowH; step = e.x < kLabel ? -1 : juce::jlimit(0, rk::kSteps - 1, (e.x - kLabel) / kCell);
     if (line < 0) { if (step >= 0) { p.length = step + 1; repaint(); } return; }
@@ -333,7 +338,7 @@ void Panel::addKey(Key& k, Rectangle<int> r, KeyStyle s, std::function<void()> f
 
 Panel::Panel(RoktonProcessor& p) : proc(p), art(p), grid(p), chip(p) {
     setLookAndFeel(&look); addAndMakeVisible(art);
-    auto knob = [&](const juce::String& id, int cx, int cy, Cap c, int size = kKnob) { auto* k = knobs.add(new Knob); k->attach(proc, id, c); k->setBounds(Rectangle<int>(size, size).withCentre({cx, kTopY + cy})); k->setPopupDisplayEnabled(true, true, this); k->setMouseClickGrabsKeyboardFocus(false); k->setComponentID(id); addAndMakeVisible(k); };
+    auto knob = [&](const juce::String& id, int cx, int cy, Cap c, int size = kKnob) { auto* k = knobs.add(new Knob); k->attach(proc, id, c); k->setBounds(Rectangle<int>(size, size).withCentre({cx, kTopY + cy})); k->setPopupDisplayEnabled(true, true, this); k->setMouseClickGrabsKeyboardFocus(false); k->setComponentID(id); addAndMakeVisible(k); links.add(*k, {id}); };
     static const char* ids[8] = {"sens", "tone", "dur", "range", "bal", "filt", "acc", "vol"};
     for (int c = 0; c < 5; ++c) for (int k = 0; k < 8; ++k) knob(juce::String(kDrumIds[c]) + "_" + ids[k], kCol[c], kRow[k], k == 0 ? Cap::Cream : k == 7 ? Cap::Red : Cap::Green);
     knob("cy_sens", kCol[5], kRow[0], Cap::Cream); knob("cy_dur", kCol[5], kRow[1], Cap::Green); knob("cy_vol", kCol[5], kRow[2], Cap::Red);
@@ -351,6 +356,12 @@ Panel::Panel(RoktonProcessor& p) : proc(p), art(p), grid(p), chip(p) {
     for (int i = 0; i < 4; ++i) { addKey(rowKey[(size_t)i], at(333, 616 + i * 37, 28, 28), KeyStyle::Ivory, [pick, i] { pick(i, -1); }); addKey(colKey[(size_t)i], at(392 + i * 83, 778, 30, 30), KeyStyle::Ivory, [pick, i] { pick(-1, i); }); }
     for (int v = 0; v < 7; ++v) { auto& b = pads[(size_t)v]; b.setBounds(padArea(v)); b.setAlpha(0.f); b.setMouseCursor(juce::MouseCursor::PointingHandCursor); b.setTriggeredOnMouseDown(true); b.setMouseClickGrabsKeyboardFocus(false); b.onClick = [this, v] { proc.strike(v); }; addAndMakeVisible(b); }
 
+    for (int c = 0; c < 5; ++c) links.add(drumKey[(size_t)c], [this, c] { const juce::String a = juce::String(kDrumIds[c]) + "_syn", b = "auto" + juce::String(c); return std::vector<learn::Spot>{{drumKey[(size_t)c].getLocalBounds(), proc.get("mode") > .5f ? juce::StringArray{b, a} : juce::StringArray{a, b}}}; });
+    links.add(hatKey, {"auto" + juce::String((int)rk::HiHat)}); links.add(cymKey, {"auto" + juce::String((int)rk::Cymbal)}); links.add(synthKey, {"synth_on"}); links.add(outKey, {"out_on"}); links.add(modeKey, {"mode"}); links.add(runKey, {"run"});
+    for (int i = 0; i < 4; ++i) { const juce::String n(i); links.add(rowKey[(size_t)i], {"@row" + n, "rhythm"}); links.add(colKey[(size_t)i], {"@col" + n, "rhythm"}); links.add(slotKey[(size_t)i], {"@slot" + n}); }
+    for (int v = 0; v < 7; ++v) links.add(pads[(size_t)v], {"@hit" + juce::String(v)});
+    links.add(lang, {"!language"}); links.add(boxKey, {"!sequencer"}); links.add(modsKey, {"!mods"}); links.add(stockKey, {"@stock"}); links.add(kit, {"@sound", "@back", "@next"}); links.add(grid, [this] { return grid.spots(); });
+    links.add(chainBox, {"chain"}); links.add(rateBox, {"@rate"}); links.add(playKey, {"seq_run"}); links.add(syncKey, {"sync"}); links.add(copyKey, {"!copy"}); links.add(clearKey, {"!clear"}); links.add(undoKey, {"!undo"});
     lang.lamp = false;
     addKey(lang, {596, 8, 84, 28}, KeyStyle::Grey, [this] { proc.english = !proc.english; language(); });
     auto show = [this](int u) { proc.unit = proc.unit == u ? (int)RoktonProcessor::NoUnit : u; if (onUnit) onUnit(); };
@@ -358,9 +369,9 @@ Panel::Panel(RoktonProcessor& p) : proc(p), art(p), grid(p), chip(p) {
     addKey(modsKey, {816, 8, 100, 28}, KeyStyle::Grey, [show] { show(RoktonProcessor::ModsUnit); });
     for (int i = 0; i < 8; ++i) {
         const auto c = modCell(i); auto& sw = modSwitch[(size_t)i]; const bool two = kMods[i].knob[1].id != nullptr;
-        sw.setBounds(c.getX() + 42, c.getY() + 78, 44, 66); sw.setTitle(kMods[i].name); sw.setMouseClickGrabsKeyboardFocus(false); addAndMakeVisible(sw); sw.onStateChange = [this, c] { repaint(c); };
+        sw.setBounds(c.getX() + 42, c.getY() + 78, 44, 66); sw.setTitle(kMods[i].name); sw.setMouseClickGrabsKeyboardFocus(false); addAndMakeVisible(sw); links.add(sw, {juce::String(kMods[i].id) + "_on"}); sw.onStateChange = [this, c] { repaint(c); };
         modAtt.add(new juce::AudioProcessorValueTreeState::ButtonAttachment(proc.apvts, juce::String(kMods[i].id) + "_on", sw));
-        for (int k = 0; k < (two ? 2 : 1); ++k) { auto* q = modKnobs.add(new Knob); q->darkTicks = true; q->attach(proc, kMods[i].knob[k].id, k ? Cap::Cream : Cap::Red); q->setBounds(Rectangle<int>(64, 64).withCentre({c.getX() + (two ? 132 + k * 84 : 172), c.getY() + 110})); q->setPopupDisplayEnabled(true, true, this); q->setMouseClickGrabsKeyboardFocus(false); addAndMakeVisible(q); }
+        for (int k = 0; k < (two ? 2 : 1); ++k) { auto* q = modKnobs.add(new Knob); q->darkTicks = true; q->attach(proc, kMods[i].knob[k].id, k ? Cap::Cream : Cap::Red); q->setBounds(Rectangle<int>(64, 64).withCentre({c.getX() + (two ? 132 + k * 84 : 172), c.getY() + 110})); q->setPopupDisplayEnabled(true, true, this); q->setMouseClickGrabsKeyboardFocus(false); addAndMakeVisible(q); links.add(*q, {kMods[i].knob[k].id}); }
     }
     stockKey.lamp = false; addKey(stockKey, {kBx + 392, kTopY + 14, 160, 36}, KeyStyle::Ivory, [this] { for (auto& m : kMods) proc.setParam(juce::String(m.id) + "_on", 0); });
     kit.setBounds(300, 8, 280, 28); kit.onChange = [this] { if (kit.getSelectedId() > 0) proc.setCurrentProgram(kit.getSelectedId() - 1); }; addAndMakeVisible(kit);

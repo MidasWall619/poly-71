@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "dsp/Presets.h"
+#include "Learning.h"
 
 // The things you wire by hand: pins in the matrix, cables between the sockets.
 struct Board {
@@ -42,9 +43,11 @@ public:
     double get(int knob) const { return raw[(size_t) knob]->load(); }
     void set(int knob, double value);
     vcs::Patch patch() const;                                                // the panel as it stands
+    static juce::String pinId(int row, int col) { return "@pin" + juce::String(row) + "_" + juce::String(col); }
     static juce::String id(int knob) { return vcs::defs()[(size_t) knob].id; }
 
     juce::AudioProcessorValueTreeState apvts;
+    learn::Map learned { apvts };
     juce::MidiKeyboardState keys;
     std::atomic<float> editorScale { 1.f }, meterDc { 0.f }, meterAc { 0.f }, bend { 0.f }, wheel { 0.f }; std::atomic<bool> lamp { false }, meterSignal { false }; std::atomic<int> boardVersion { 0 };
 private:

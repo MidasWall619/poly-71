@@ -1,4 +1,5 @@
 // Drives the plugin like a host and a hand would.   hosttest [folder for panel pictures]
+#include "LearnChecks.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/PluginEditor.h"
 #include <cstdio>
@@ -35,5 +36,6 @@ int main(int argc, char** argv) {
             r.p.choose(16); settle(); h.grab(ui::plugAt(pOut2)); h.carry(ui::plugAt(pOut2), { 330, 830 }); for (int i = 0; i < 6; ++i) pn.timerCallback(); pn.stick.move({ -.6f, .7f }); for (int i = 0; i < 6; ++i) pn.timerCallback(); picture(*ed, argv[1], "panel-cable.png"); h.drop(ui::plugAt(pOut2), ui::socketAt(sIn1));
         }
     }
+    bad += learnChecks<DeodarProcessor>("Deodar", argc > 1 ? juce::File(juce::String(argv[1])) : juce::File());
     std::printf(bad ? "%d FAILED\n" : "all checks passed\n", bad); return bad;
 }

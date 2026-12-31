@@ -73,10 +73,10 @@ void Knob::bind(DeodarProcessor& p, int i, Style s, Colour c) {
     att = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(p.apvts, DeodarProcessor::id(i), *this); setTitle(defs()[(size_t) i].name); setDoubleClickReturnValue(false, 0);
 }
 bool Knob::hitTest(int x, int y) { return Pt((float) x, (float) y).getDistanceFrom(getLocalBounds().toFloat().getCentre()) < (float) getWidth() * .5f; }
-void Knob::mouseDown(const juce::MouseEvent& e) { setMouseDragSensitivity((style == Vernier ? 900 : 260) * (e.mods.isShiftDown() ? 10 : 1)); Slider::mouseDown(e); }
+void Knob::mouseDown(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; setMouseDragSensitivity((style == Vernier ? 900 : 260) * (e.mods.isShiftDown() ? 10 : 1)); Slider::mouseDown(e); }
 void Knob::mouseEnter(const juce::MouseEvent& e) { Slider::mouseEnter(e); if (onHover) onHover(index); repaint(); }
 void Knob::mouseExit(const juce::MouseEvent& e) { Slider::mouseExit(e); if (onHover) onHover(-1); repaint(); }
-void Knob::mouseDoubleClick(const juce::MouseEvent&) { if (onReset) onReset(); }
+void Knob::mouseDoubleClick(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; if (onReset) onReset(); }
 void Knob::paint(Graphics& g) {
     const auto c = getLocalBounds().toFloat().getCentre(); const float a = juce::jmap((float) valueToProportionOfLength(getValue()), -kTurn, kTurn), r = (float) getWidth() * .5f - 6; const bool warm = isMouseOverOrDragging();
     g.setColour(juce::Colours::black.withAlpha(.42f)); g.fillEllipse(around(c + Pt(2.5f, 4.5f), r));
@@ -153,10 +153,10 @@ void Meter::paint(Graphics& g) {
 
 // ---- joystick and attack button ----
 void Stick::move(Pt p) { for (int i = 0; i < 2; ++i) { const int id = i ? StickY : StickX; const float v = juce::jlimit(-1.f, 1.f, i ? p.y : p.x); if (std::abs(v - (float) proc.get(id)) > 1e-5f) { auto* q = proc.apvts.getParameter(DeodarProcessor::id(id)); q->setValueNotifyingHost(q->convertTo0to1(v)); } } }
-void Stick::mouseDown(const juce::MouseEvent&) { held = true; spring = false; start = { (float) proc.get(StickX), (float) proc.get(StickY) }; for (auto id : { StickX, StickY }) proc.apvts.getParameter(DeodarProcessor::id(id))->beginChangeGesture(); repaint(); }
-void Stick::mouseDrag(const juce::MouseEvent& e) { move({ start.x + (float) e.getDistanceFromDragStartX() / 55, start.y - (float) e.getDistanceFromDragStartY() / 55 }); }
-void Stick::mouseUp(const juce::MouseEvent& e) { held = false; spring = e.mods.isShiftDown(); for (auto id : { StickX, StickY }) proc.apvts.getParameter(DeodarProcessor::id(id))->endChangeGesture(); repaint(); }
-void Stick::mouseDoubleClick(const juce::MouseEvent&) { spring = true; }
+void Stick::mouseDown(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; held = true; spring = false; start = { (float) proc.get(StickX), (float) proc.get(StickY) }; for (auto id : { StickX, StickY }) proc.apvts.getParameter(DeodarProcessor::id(id))->beginChangeGesture(); repaint(); }
+void Stick::mouseDrag(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; move({ start.x + (float) e.getDistanceFromDragStartX() / 55, start.y - (float) e.getDistanceFromDragStartY() / 55 }); }
+void Stick::mouseUp(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; held = false; spring = e.mods.isShiftDown(); for (auto id : { StickX, StickY }) proc.apvts.getParameter(DeodarProcessor::id(id))->endChangeGesture(); repaint(); }
+void Stick::mouseDoubleClick(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; spring = true; }
 void Stick::tick() { if (spring && !held) { const Pt p { (float) proc.get(StickX) * .72f, (float) proc.get(StickY) * .72f }; move(p.getDistanceFromOrigin() < .01f ? Pt() : p); if (p.getDistanceFromOrigin() < .01f) spring = false; } const Pt n { juce::jlimit(-1.f, 1.f, (float) proc.get(StickX) + proc.bend.load()), juce::jlimit(-1.f, 1.f, (float) proc.get(StickY) + proc.wheel.load()) }; if (n.getDistanceFrom(shown) > .002f) { shown = n; repaint(); } }
 void Stick::paint(Graphics& g) {
     const auto r = getLocalBounds().toFloat().reduced(4); const auto c = r.getCentre(); g.setColour(juce::Colours::black.withAlpha(.4f)); g.fillRoundedRectangle(r.translated(1, 3), 16); g.setGradientFill(ColourGradient(Colour(0xffc9cdd0), r.getX(), r.getY(), Colour(0xff777d82), r.getRight(), r.getBottom(), false)); g.fillRoundedRectangle(r, 16); for (auto q : { Pt(14, 14), Pt(-14, 14), Pt(14, -14), Pt(-14, -14) }) screw(g, { q.x > 0 ? r.getX() + q.x : r.getRight() + q.x, q.y > 0 ? r.getY() + q.y : r.getBottom() + q.y }, q.x * .1f + q.y * .03f);
@@ -208,7 +208,7 @@ void Bench::mouseExit(const juce::MouseEvent&) { if (carry == Nothing) hover({ -
 void Bench::aim(Pt p) { mouse = p; hover(p); }
 void Bench::menu(int r, int c) {
     juce::PopupMenu m; m.addSectionHeader(String(kRows[r]) + " to " + kCols[c]); const int now = shown.pin[(size_t) r][(size_t) c]; for (int k = 1; k < 4; ++k) m.addItem(k, kPinName[k], true, k == now); if (now) { m.addSeparator(); m.addItem(9, "Pull the pin out"); }
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(around(hole(r, c), 9).toNearestInt())), [safe = juce::Component::SafePointer<Bench>(this), r, c, now](int k) { if (!safe || !k) return; if (k == 9) { safe->tilt = 0; safe->toss(hole(r, c), now, { 2.5f, -7 }); } else safe->kind = k; safe->setPin(r, c, k == 9 ? 0 : k, true); });
+    onMenu(localAreaToGlobal(around(hole(r, c), 9).toNearestInt()), DeodarProcessor::pinId(r, c), m, [safe = juce::Component::SafePointer<Bench>(this), r, c, now](int k) { if (!safe || !k) return; if (k == 9) { safe->tilt = 0; safe->toss(hole(r, c), now, { 2.5f, -7 }); } else safe->kind = k; safe->setPin(r, c, k == 9 ? 0 : k, true); });
 }
 void Bench::mouseDown(const juce::MouseEvent& e) {
     moved = false; aim(e.position); handAt = handWas = mouse; tilt = tiltSpeed = 0; lift = 0; int r, c;
@@ -269,7 +269,13 @@ Panel::Panel(DeodarProcessor& p) : proc(p), stick(p), keyboard(p.keys, juce::Mid
     push(preset, "", { 176, 11, 250, 32 }, "Choose a preset. Undo brings your own patch back.", [this] { list(); }); preset.list = true; push(previous, "<", { 432, 11, 36, 32 }, "Previous preset", [this] { proc.choose((proc.getCurrentProgram() + proc.getNumPrograms() - 1) % proc.getNumPrograms()); hold = 0; }); push(next, ">", { 472, 11, 36, 32 }, "Next preset", [this] { proc.choose((proc.getCurrentProgram() + 1) % proc.getNumPrograms()); hold = 0; });
     push(tune, "TUNE", { 1076, 11, 62, 32 }, "Sets the input level so the keyboard plays true octaves, and brings oscillators 1 and 2 to the nearest note", [this] { say(proc.tune() ? "Keyboard and oscillators are in tune" : "Oscillators tuned. No pin takes the keyboard pitch to an oscillator or the filter"); });
     push(undo, "UNDO", { 1142, 11, 62, 32 }, "Takes back the last pin, cable, preset or tuning", [this] { proc.undo(); }); push(clear, "PINS OUT", { 1208, 11, 76, 32 }, "Pulls every pin. Undo puts them back.", [this] { auto b = proc.board(); b.pin = {}; proc.rewire(b); }); push(quality, "HIGH QUALITY", { 1496, 11, 92, 32 }, "Eight times oversampling instead of four. Uses about twice the processor.", [this] { proc.set(Quality, proc.get(Quality) > .5 ? 0 : 1); });
-    addAndMakeVisible(bench); bench.setBounds(0, 0, kW, kH); timerCallback(); startTimerHz(60);
+    addAndMakeVisible(bench); bench.setBounds(0, 0, kW, kH);
+    for (auto& k : knobs) links.add(*k, { DeodarProcessor::id(k->index) }); links.resetFor = [this](const String& s) -> std::function<void()> { for (auto& k : knobs) if (DeodarProcessor::id(k->index) == s) return k->onReset; return {}; };
+    links.add(stick, { "stickx", "sticky" }); links.add(attack, { "button" }); links.add(preset, { "@sound", "@back", "@next" }); links.add(previous, { "@back" }); links.add(next, { "@next" }); links.add(tune, { "@tune" }); links.add(undo, { "@undo" }); links.add(clear, { "@clear" }); links.add(quality, { DeodarProcessor::id(Quality) });
+    for (int r = 0; r < 16; ++r) for (int c = 0; c < 16; ++c) proc.learned.rename(DeodarProcessor::pinId(r, c), "Pin: " + String(kRows[r]) + " to " + kCols[c]);
+    links.add(bench, [] { std::vector<learn::Spot> v; for (int r = 0; r < 16; ++r) for (int c = 0; c < 16; ++c) v.push_back({ around(hole(r, c), 11).toNearestInt(), { DeodarProcessor::pinId(r, c) } }); return v; }, true);
+    bench.onMenu = [this](Rectangle<int> a, const String& pin, juce::PopupMenu m, std::function<void(int)> f) { links.show(a, { pin }, m, f); };
+    timerCallback(); startTimerHz(60);
 }
 void Panel::list() { juce::PopupMenu m; String group; const auto& a = presets(); for (size_t i = 0; i < a.size(); ++i) { if (group != String(a[i].group)) { group = a[i].group; m.addSectionHeader(group); } m.addItem((int) i + 1, a[i].name, true, (int) i == proc.getCurrentProgram()); } m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(preset).withMaximumNumColumns(1), [this](int r) { if (r > 0) { proc.choose(r - 1); hold = 0; } }); }
 String Panel::knobText(int i) const {

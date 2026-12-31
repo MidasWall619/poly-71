@@ -59,7 +59,7 @@ void Look::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, bool) {
 void Panel::knob(juce::Slider& s, const char* id, juce::Rectangle<int> r) {
     s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag); s.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
     s.setBounds(r); s.setPopupDisplayEnabled(true, true, this); s.setTitle(proc.apvts.getParameter(id)->getName(64));
-    addAndMakeVisible(s);
+    addAndMakeVisible(s); links.add(s, {id});
     sa.add(new juce::AudioProcessorValueTreeState::SliderAttachment(proc.apvts, id, s));
 }
 
@@ -77,24 +77,24 @@ Panel::Panel(ShoalProcessor& p) : proc(p),
     for (int i = 0; i < 4; ++i) {
         const int pos = 3 - i;
         modes[i].setButtonText(names[i]); modes[i].setTooltip(help[i]); modes[i].setBounds(592, 86 + pos * 28, 128, 25);
-        modes[i].onClick = [this, i] { modeAtt.setValueAsCompleteGesture((float)i); }; addAndMakeVisible(modes[i]);
+        modes[i].onClick = [this, i] { modeAtt.setValueAsCompleteGesture((float)i); }; addAndMakeVisible(modes[i]); links.add(modes[i], {"mode=" + juce::String(i), "mode"});
     }
     filter.setButtonText("SWEEP FILTER"); filter.setClickingTogglesState(true); filter.setBounds(748, 86, 120, 25);
-    filter.setTooltip("Rounds off the sweep for a liquid feel. It also narrows fast sweeps, as on the pedal."); addAndMakeVisible(filter);
+    filter.setTooltip("Rounds off the sweep for a liquid feel. It also narrows fast sweeps, as on the pedal."); addAndMakeVisible(filter); links.add(filter, {"filter"});
     filterAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(proc.apvts, "filter", filter);
     foot.setName("foot"); foot.setTitle("Effect on or bypassed"); foot.setTooltip("Footswitch: effect or bypass"); foot.setBounds(774, 128, 68, 68);
-    foot.onClick = [this] { bypassAtt.setValueAsCompleteGesture(foot.getToggleState() ? 1.f : 0.f); }; addAndMakeVisible(foot);
+    foot.onClick = [this] { bypassAtt.setValueAsCompleteGesture(foot.getToggleState() ? 1.f : 0.f); }; addAndMakeVisible(foot); links.add(foot, {"bypass"});
 
     knob(input, "input", {318, 312, 56, 56}); knob(output, "output", {410, 312, 56, 56});
     input.setTooltip("How hard the track drives the pedal. At 0 dB, a -20 dBFS signal is the level the factory tested with."); output.setTooltip("Output level");
     if (auto* c = dynamic_cast<juce::AudioParameterChoice*>(proc.apvts.getParameter("outs"))) outs.addItemList(c->choices, 1);
-    outs.setTitle("Outputs"); outs.setBounds(508, 326, 210, 26); addAndMakeVisible(outs);
+    outs.setTitle("Outputs"); outs.setBounds(508, 326, 210, 26); addAndMakeVisible(outs); links.add(outs, {"outs"});
     outs.setTooltip("Main left, Stereo right: the pedal's two jacks, dry minus wet and dry plus wet. Two pedals: one on each side, keeping a stereo track stereo.");
     outsAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(proc.apvts, "outs", outs);
     int i = 1; for (auto& pr : presets()) presetBox.addItem(pr.name, i++);
     presetBox.setSelectedId(proc.getCurrentProgram() + 1, juce::dontSendNotification); presetBox.setTitle("Preset");
     presetBox.onChange = [this] { proc.setCurrentProgram(presetBox.getSelectedId() - 1); };
-    presetBox.setBounds(28, 326, 250, 26); addAndMakeVisible(presetBox);
+    presetBox.setBounds(28, 326, 250, 26); addAndMakeVisible(presetBox); links.add(presetBox, {"@sound", "@back", "@next"});
     modeAtt.sendInitialUpdate(); bypassAtt.sendInitialUpdate();
     setSize(W, H); startTimerHz(24); timerCallback();
 }

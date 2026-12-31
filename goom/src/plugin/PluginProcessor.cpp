@@ -12,6 +12,9 @@ PolyEmuProcessor::PolyEmuProcessor()
         for (auto& d : sec.second)
             raw[d.id] = apvts.getRawParameterValue(d.id);
     for (auto& p : patch) p.store(-1);
+    learned.action("!panel", "Panel page", learn::Press, {}); learned.action("!patch", "Patch and mods page", learn::Press, {});
+    learned.action("@cables", "Pull all cables", learn::Press, [this](float) { for (auto& p : patch) p.store(-1); updateHostDisplay(); });
+    learned.standing("Goom");
 }
 
 bool PolyEmuProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
@@ -22,6 +25,7 @@ bool PolyEmuProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const 
 void PolyEmuProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     engine.prepare(sampleRate);
     mono.setSize(1, samplesPerBlock);
+    learned.prepare();
     keyboardState.reset();
 }
 
@@ -99,6 +103,7 @@ void PolyEmuProcessor::handleMidi(const juce::MidiMessage& m) {
 
 void PolyEmuProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
     juce::ScopedNoDenormals noDenormals;
+    learned.process(midi);
     keyboardState.processNextMidiBuffer(midi, 0, buffer.getNumSamples(), true);
     pullParams();
     const int n = buffer.getNumSamples();
@@ -128,6 +133,7 @@ void PolyEmuProcessor::getStateInformation(juce::MemoryBlock& destData) {
         }
     state.removeChild(state.getChildWithName("PATCH"), nullptr);
     state.appendChild(cables, nullptr);
+    learned.save(state);
     if (auto xml = state.createXml()) copyXmlToBinary(*xml, destData);
 }
 
@@ -146,6 +152,7 @@ void PolyEmuProcessor::setStateInformation(const void* data, int sizeInBytes) {
         if (d >= 0 && s >= 0) patch[d].store(s);
     }
     state.removeChild(cables, nullptr);
+    learned.load(state);
     apvts.replaceState(state);
 }
 

@@ -12,6 +12,8 @@ juce::AudioProcessor::BusesProperties VocProcessor::buses() {
 
 VocProcessor::VocProcessor() : AudioProcessor(buses()), apvts(*this, nullptr, "PARAMS", params::layout()) {
     for (auto& d : params::defs()) raw.push_back(apvts.getRawParameterValue(d.id));
+    learned.sounds("preset", [this] { return getNumPrograms(); }, [this] { return getCurrentProgram(); }, [this](int i) { setCurrentProgram(i); });
+    learned.standing(VOC_RACK ? "Chorale 350" : "Chorale 330");
 }
 
 bool VocProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
@@ -24,7 +26,7 @@ bool VocProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
 void VocProcessor::prepareToPlay(double sampleRate, int) {
     engine.prepare(sampleRate);
     setLatencySamples(engine.latency());
-    keyboardState.reset();
+    keyboardState.reset(); learned.prepare();
     pedalHold = false;
 }
 
@@ -44,6 +46,7 @@ void VocProcessor::handleMidi(const juce::MidiMessage& m) {
 void VocProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples();
+    learned.process(midi);
     keyboardState.processNextMidiBuffer(midi, 0, n, true);
     size_t k = 0;
     for (auto& d : params::defs()) d.set(engine.p, raw[k++]->load());
@@ -89,6 +92,7 @@ void VocProcessor::setCurrentProgram(int index) {
 void VocProcessor::getStateInformation(juce::MemoryBlock& dest) {
     auto state = apvts.copyState();
     state.setProperty("program", program.load(), nullptr);
+    learned.save(state);
     if (auto xml = state.createXml()) copyXmlToBinary(*xml, dest);
 }
 
@@ -97,6 +101,7 @@ void VocProcessor::setStateInformation(const void* data, int size) {
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
     auto state = juce::ValueTree::fromXml(*xml);
     program = juce::jlimit(0, getNumPrograms() - 1, (int)state.getProperty("program", 0));
+    learned.load(state);
     apvts.replaceState(state);
     // Hosts may have left a switch between its two positions; snap every control onto its stored value.
     for (auto& d : params::defs()) if (auto* p = apvts.getParameter(d.id)) {

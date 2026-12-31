@@ -12,24 +12,22 @@ struct Look : juce::LookAndFeel_V4 {
     void drawRotarySlider(juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override;
 };
 
-struct Knob : juce::Slider {
+struct Knob : learn::Slider {
     void attach(MaestroProcessor&, const char* id);
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> att;
 };
 
-struct Key : juce::Button {                                  // the cream push-buttons
-    Key() : juce::Button({}) {}
+struct Key : learn::Button {                                  // the cream push-buttons
     void paintButton(juce::Graphics&, bool, bool) override;
 };
 
-struct Cell : juce::Button {                                 // one name on the timbre field; clicking it presses both buttons
-    Cell() : juce::Button({}) {}
+struct Cell : learn::Button {                                 // one name on the timbre field; clicking it presses both buttons
     void paintButton(juce::Graphics&, bool, bool) override;
     juce::String text; bool lit = false;
 };
 
-struct Toggle : juce::Button {                               // the bat switches of the mods unit
-    Toggle() : juce::Button({}) { setClickingTogglesState(true); }
+struct Toggle : learn::Button {                               // the bat switches of the mods unit
+    Toggle() { setClickingTogglesState(true); }
     void paintButton(juce::Graphics&, bool, bool) override;
 };
 
@@ -40,7 +38,7 @@ struct Stick : juce::Component, juce::SettableTooltipClient {
     void paint(juce::Graphics&) override;
     void mouseDown(const juce::MouseEvent&) override; void mouseDrag(const juce::MouseEvent&) override; void mouseUp(const juce::MouseEvent&) override;
     void show(float b, float v) { if (std::abs(b - bend) + std::abs(v - vib) > .002f) { bend = b; vib = v; repaint(); } }
-    MaestroProcessor& proc; float bend = 0, vib = 0;
+    MaestroProcessor& proc; float bend = 0, vib = 0; std::function<void(juce::PopupMenu, std::function<void(int)>)> onMenu;
 };
 
 struct Keyboard : juce::Component {
@@ -62,16 +60,17 @@ struct ModBox : juce::Component {
     explicit ModBox(MaestroProcessor&);
     void paint(juce::Graphics&) override; void relabel(); void refresh();
     static juce::Rectangle<int> cell(int i) { return {17 + i * 151, 36, 147, 154}; }
-    MaestroProcessor& proc; std::array<Toggle, ms::kMods> switches; std::array<Knob, ms::kMods> knobs; std::array<Lamp, ms::kMods> lamps; juce::TextButton stock;
+    MaestroProcessor& proc; std::array<Toggle, ms::kMods> switches; std::array<Knob, ms::kMods> knobs; std::array<Lamp, ms::kMods> lamps; learn::TextButton stock;
     juce::OwnedArray<juce::AudioProcessorValueTreeState::ButtonAttachment> links;
 };
 
 struct Panel : juce::Component, juce::Timer {
     explicit Panel(MaestroProcessor&);
     void timerCallback() override; void relabel(); void placeMods();
-    MaestroProcessor& proc; Artwork art; Stick stick; Keyboard keyboard; ModBox mods; juce::TextButton modsButton; Lamp modsLamp;
+    MaestroProcessor& proc; Artwork art; Stick stick; Keyboard keyboard; ModBox mods; learn::TextButton modsButton; Lamp modsLamp;
     std::array<Knob, 9> knobs; std::array<Key, 5> arpKeys; std::array<Key, 4> groupKeys; std::array<Key, 5> regKeys;
-    std::array<Lamp, 9> arpLamps; std::array<Lamp, 4> groupLamps; std::array<Lamp, 5> regLamps; std::array<Cell, 20> cells; juce::TextButton language;
+    std::array<Lamp, 9> arpLamps; std::array<Lamp, 4> groupLamps; std::array<Lamp, 5> regLamps; std::array<Cell, 20> cells; learn::TextButton language;
+    learn::Links links{*this, proc.learned};
 };
 }
 

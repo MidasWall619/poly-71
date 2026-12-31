@@ -1,4 +1,5 @@
 // Drives the plugin like a host would.   hosttest [folder for panel pictures]
+#include "LearnChecks.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/PluginEditor.h"
 #include <cstdio>
@@ -58,5 +59,6 @@ int main(int argc, char** argv) {
         const bool en = view & 1, mods = view & 2; RoktonProcessor s; s.english = en; if (mods) { s.unit = RoktonProcessor::ModsUnit; for (int i : {0, 5, 6}) s.setParam(juce::String(kMods[i].id) + "_on", 1); } s.setRateAndBufferSizeDetails(48000, 512); s.prepareToPlay(48000, 512); std::unique_ptr<juce::AudioProcessorEditor> ed(s.createEditor()); ed->setSize(1600, 890);
         const auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 2.f); juce::FileOutputStream out(juce::File(juce::String(argv[1])).getChildFile(juce::String(mods ? "mods" : "panel") + (en ? "-english.png" : "-russian.png"))); out.setPosition(0); out.truncate(); juce::PNGImageFormat().writeImageToStream(img, out);
     }
+    bad += learnChecks<RoktonProcessor>("Kachkanar", argc > 1 ? juce::File(juce::String(argv[1])) : juce::File());
     std::printf(bad ? "%d FAILED\n" : "all checks passed\n", bad); return bad;
 }

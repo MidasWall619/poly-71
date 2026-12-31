@@ -22,3 +22,11 @@ A phaser modelled on the Mu-Tron Bi-Phase circuit, with a second mode that has f
 - PEDAL stands in for the foot pedal and works wherever a switch says PED. Automate it.
 - SPREAD sets how unevenly matched the photocells are. 0 is a perfect unit.
 - If loud, resonant settings distort, turn INPUT down.
+
+## Your own knobs and pads (MIDI learn)
+- Right-click any control and choose "Link to a MIDI control", then move a knob or fader on your controller. The control blinks pink while it waits, and keeps a pink dot once it is linked.
+- Buttons and switches can be linked too, and they also take pads.
+- One knob can move several controls. A linked knob, wheel or pedal does its new job only.
+- The same menu removes a link and lists all of them. Every new Quad-Phase you open knows your links, and a song keeps its own.
+- Quad-Phase is an audio effect, so Ableton Live does not send it your controller by itself. Add an empty MIDI track, set its "MIDI From" to your controller and its
+  monitor to "In", set "MIDI To" to the track Quad-Phase is on, and choose Quad-Phase in the box below that.

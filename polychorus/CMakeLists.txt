@@ -29,7 +29,7 @@ juce_add_plugin(Shoal
   PLUGIN_MANUFACTURER_CODE Plem
   PLUGIN_CODE Shol
   PRODUCT_NAME "Shoal"
-  IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
+  IS_SYNTH FALSE NEEDS_MIDI_INPUT TRUE
   VST3_CATEGORIES Fx Modulation Delay
   AU_MAIN_TYPE kAudioUnitType_Effect
   MICROPHONE_PERMISSION_ENABLED TRUE
@@ -37,7 +37,7 @@ juce_add_plugin(Shoal
   COPY_PLUGIN_AFTER_BUILD FALSE
   FORMATS ${FORMATS})
 target_sources(Shoal PRIVATE src/plugin/PluginProcessor.cpp src/plugin/PluginEditor.cpp)
-target_include_directories(Shoal PRIVATE src)
+target_include_directories(Shoal PRIVATE src ../common)
 target_compile_definitions(Shoal PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(Shoal
   PRIVATE juce::juce_audio_utils
@@ -48,3 +48,12 @@ add_executable(checks test/checks.cpp)
 target_include_directories(checks PRIVATE src)
 add_executable(render test/render.cpp)
 target_include_directories(render PRIVATE src)
+
+# The plugin itself, driven by a pretend host.
+juce_add_console_app(hosttest)
+target_sources(hosttest PRIVATE test/host.cpp)
+target_include_directories(hosttest PRIVATE src ../common)
+target_link_libraries(hosttest PRIVATE Shoal juce::juce_audio_utils)
+if(MSVC)
+  target_compile_options(hosttest PRIVATE /utf-8)
+endif()

@@ -2,6 +2,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "dsp/Rokton.h"
 #include "dsp/Sequencer.h"
+#include "Learning.h"
 
 struct Kit { const char* ru; const char* en; std::array<rk::DrumKnobs, 5> drum; float cymDur; };
 const std::vector<Kit>& kits();
@@ -32,6 +33,7 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState apvts;
+    learn::Map learned{apvts};
     rk::Bank bank;
     std::atomic<bool> english{false};
     enum Unit { NoUnit, SequencerUnit, ModsUnit }; std::atomic<int> unit{SequencerUnit};   // which box stands beside the panel

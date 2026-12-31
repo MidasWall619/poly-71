@@ -17,22 +17,21 @@ public:
 };
 
 // A square push button with an optional lamp behind its window.
-class Key : public juce::Button {
+class Key : public learn::Button {
 public:
-    Key() : juce::Button({}) {}
     void paintButton(juce::Graphics&, bool over, bool down) override;
     void setLit(bool b) { if (b != lit) { lit = b; repaint(); } }
     KeyStyle style = KeyStyle::Black; bool lamp = true, lit = false; juce::String text;
 };
 
 // A metal bat switch on a hexagonal nut.
-class Toggle : public juce::Button {
+class Toggle : public learn::Button {
 public:
-    Toggle() : juce::Button({}) { setClickingTogglesState(true); }
+    Toggle() { setClickingTogglesState(true); }
     void paintButton(juce::Graphics&, bool over, bool down) override;
 };
 
-class Knob : public juce::Slider {
+class Knob : public learn::Slider {
 public:
     void attach(RoktonProcessor&, const juce::String& id, Cap, bool dot = true);
     Cap cap = Cap::Cream; bool darkTicks = false;
@@ -58,7 +57,7 @@ public:
     void mouseDown(const juce::MouseEvent&) override;
     void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
-    void refresh();
+    void refresh(); std::vector<learn::Spot> spots() const;
     std::function<void(juce::String)> say;
 private:
     static int rowAt(int line);
@@ -101,18 +100,19 @@ private:
     juce::OwnedArray<Knob> knobs;
     std::array<Key, 5> drumKey; Key cymKey, hatKey, synthKey, outKey, modeKey, runKey;
     std::array<Key, 4> rowKey, colKey;
-    std::array<juce::TextButton, 7> pads;           // invisible buttons over the channel names
+    std::array<learn::TextButton, 7> pads;           // invisible buttons over the channel names
     Key lang, boxKey, modsKey;
     std::array<Toggle, 8> modSwitch; juce::OwnedArray<juce::AudioProcessorValueTreeState::ButtonAttachment> modAtt; juce::OwnedArray<Knob> modKnobs; Key stockKey; int shownUnit = -1;
-    juce::ComboBox kit;
+    learn::ComboBox kit;
     // the sequencer box
     Grid grid; MidiChip chip; std::array<Key, 4> slotKey; Key playKey, syncKey, copyKey, clearKey, undoKey;
-    juce::ComboBox rateBox, chainBox; std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> chainAtt;
+    learn::ComboBox rateBox, chainBox; std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> chainAtt;
     juce::Component display;                        // only its bounds are used
     juce::String message, line1, line2; int messageTicks = 0;
     std::array<int, rk::kVoices> seen{}; std::array<float, rk::kVoices> glow{}; float tempoLamp = 0; int lastBeat = 0; bool wasPlaying = false;
     struct Snapshot { std::array<std::array<uint8_t, rk::kRows * rk::kSteps>, rk::kSlots> v; std::array<int, rk::kSlots> len, rate; int slot, chain; }; std::unique_ptr<Snapshot> undo;
     bool shownEnglish = false;
+    learn::Links links{*this, proc.learned};
 };
 } // namespace ui
 

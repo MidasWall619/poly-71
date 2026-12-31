@@ -1,4 +1,5 @@
 // Drives the plugin like a host would.   hosttest [folder for panel pictures]
+#include "LearnChecks.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/PluginEditor.h"
 #include <cstdio>
@@ -28,5 +29,6 @@ int main(int argc, char** argv) {
         std::unique_ptr<juce::AudioProcessorEditor> ed(r.p.createEditor()); ed->setSize(ui::kW, ui::kH); const auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 2.f);
         juce::FileOutputStream out(juce::File(juce::String(argv[1])).getChildFile(juce::String(mods ? "mods-" : "panel-") + (en & 1 ? "english.png" : "russian.png"))); out.setPosition(0); out.truncate(); juce::PNGImageFormat().writeImageToStream(img, out);
     }
+    bad += learnChecks<MaestroProcessor>("Dirizhor", argc > 1 ? juce::File(juce::String(argv[1])) : juce::File());
     std::printf(bad ? "%d FAILED\n" : "all checks passed\n", bad); return bad;
 }

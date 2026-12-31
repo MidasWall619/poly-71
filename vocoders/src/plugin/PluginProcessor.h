@@ -1,5 +1,6 @@
 #pragma once
 #include "Params.h"
+#include "Learning.h"
 
 class VocProcessor : public juce::AudioProcessor, public juce::VST3ClientExtensions {
 public:
@@ -13,7 +14,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }
-    bool acceptsMidi() const override { return !VOC_RACK; }
+    bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 3.0; }
 
@@ -31,6 +32,7 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     juce::MidiKeyboardState keyboardState;
+    learn::Map learned{apvts};
     Engine engine;
 
 private:

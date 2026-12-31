@@ -109,15 +109,15 @@ void Bank::paint(Graphics& g) {
         cap(g, cx, kLow - (kLow - kTop) * pos[(size_t) i], 24, i == hover ? kKeyLit : kKeyGrey); textAt(g, label[(size_t) i], cx, 156, sweep ? 11.f : 7.6f, kPrint, 0, w);
     }
 }
-void Bank::mouseDown(const juce::MouseEvent& e) { const int s = slot(e.position.x); if (s >= used) return; held = s; hover = s; if (onGrab) onGrab(s, true); const float y = kLow - (kLow - kTop) * pos[(size_t) s]; grab = std::abs(e.position.y - y) < 12 ? e.position.y - y : 0; mouseDrag(e); }
-void Bank::mouseDrag(const juce::MouseEvent& e) {
+void Bank::mouseDown(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; const int s = slot(e.position.x); if (s >= used) return; held = s; hover = s; if (onGrab) onGrab(s, true); const float y = kLow - (kLow - kTop) * pos[(size_t) s]; grab = std::abs(e.position.y - y) < 12 ? e.position.y - y : 0; mouseDrag(e); }
+void Bank::mouseDrag(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return;
     if (held < 0) return; if (sweep) { const int s = slot(e.position.x); if (s != held && s < used) { if (onGrab) { onGrab(held, false); onGrab(s, true); } held = hover = s; grab = 0; } }
     if (onMove && (e.mouseWasDraggedSinceMouseDown() || std::abs(grab) < .01f)) onMove(held, juce::jlimit(0.f, 1.f, (kLow - (e.position.y - grab)) / (kLow - kTop)));
 }
 void Bank::mouseUp(const juce::MouseEvent&) { if (held >= 0 && onGrab) onGrab(held, false); held = -1; }
 void Bank::mouseMove(const juce::MouseEvent& e) { const int s = slot(e.position.x); if (s != hover) { hover = s < used ? s : -1; repaint(); if (onHover) onHover(hover); } }
 void Bank::mouseExit(const juce::MouseEvent&) { hover = -1; repaint(); if (onHover) onHover(-1); }
-void Bank::mouseDoubleClick(const juce::MouseEvent& e) { const int s = slot(e.position.x); if (s < used && onReset) onReset(s); }
+void Bank::mouseDoubleClick(const juce::MouseEvent& e) { if (e.mods.isPopupMenu()) return; const int s = slot(e.position.x); if (s < used && onReset) onReset(s); }
 void Bank::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& d) { const int s = slot(e.position.x); if (s < used && onMove) onMove(s, juce::jlimit(0.f, 1.f, pos[(size_t) s] + d.deltaY * (d.isReversed ? -.25f : .25f))); }
 
 void Artwork::paint(Graphics& g) {
@@ -153,8 +153,15 @@ Panel::Panel(ZwanzigerProcessor& p) : proc(p), keyboard(p.keys, juce::MidiKeyboa
     addAndMakeVisible(keyboard); keyboard.setAvailableRange(24, 108); keyboard.setKeyWidth((float) kW / 50.f); keyboard.setBounds(0, 456, kW, 110); keyboard.setScrollButtonsVisible(false); keyboard.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId, Colour(0xb0e8b64a)); keyboard.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, Colour(0x40e8b64a)); keyboard.setColour(juce::MidiKeyboardComponent::whiteNoteColourId, Colour(0xfff1efe8));
     bank.onMove = [this](int s, float v) { moved(s, v); }; bank.onReset = [this](int s) { reset(s); }; bank.onHover = [this](int s) { focus = s; if (s >= 0) hold = 1; };
     bank.onGrab = [this](int s, bool b) { focus = s; if (page == Play) { auto* q = proc.apvts.getParameter(ZwanzigerProcessor::kIds[kPlayOrder[s]]); if (b) q->beginChangeGesture(); else q->endChangeGesture(); } };
+    links.add(bank, [this] { std::vector<learn::Spot> v; const int w = bank.getWidth() / 16; for (int i = 0; i < bank.used; ++i) v.push_back({ { i * bank.getWidth() / 16, 0, w, bank.getHeight() }, { slotId(i) } }); return v; });
+    links.resetFor = [this](const String& id) -> std::function<void()> { if (page == Play) return {}; for (int i = 0; i < bank.used; ++i) if (slotId(i) == id) return [this, i] { reset(i); }; return {}; };
+    for (size_t i = 0; i < 4; ++i) links.add(faders[i], { f[i] }); links.add(display, { "@sound", "@back", "@next" });
+    for (int i = 0; i < 12; ++i) if (i == 10) links.add(matrix[10], [this] { return std::vector<learn::Spot> { { matrix[10].getLocalBounds(), { "L" + String(layer + 1) + "_on" } } }; }); else links.add(matrix[(size_t) i], { "!key" + String(i) });
+    for (int i = 0; i < 20; ++i) links.add(voices[(size_t) i], [this, i] { std::vector<learn::Spot> v; if (first + i < juce::jmin(200, proc.choices())) v.push_back({ voices[(size_t) i].getLocalBounds(), { "@sound" + String(first + i) } }); return v; });
+    links.add(back, { "!earlier" }); links.add(next, { "!later" }); links.add(load, { "!load" }); links.add(save, { "!save" });
     showBank(proc.chosen() / 20 * 20); select(Harmonics, 0); startTimerHz(30);
 }
+String Panel::slotId(int s) const { if (page == Play) return ZwanzigerProcessor::kIds[kPlayOrder[s]]; const auto& t = *shown[(size_t) s]; return (t.perLayer() ? "L" + String(layer + 1) + "_" : String("S_")) + t.id; }
 void Panel::showBank(int f) { first = juce::jlimit(0, (proc.choices() - 1) / 20 * 20, f); for (int i = 0; i < 20; ++i) { auto& b = voices[(size_t) i]; const auto n = proc.choiceName(first + i); b.caption = n; b.setTitle(n); b.setEnabled(n.isNotEmpty()); b.setAlpha(n.isEmpty() ? .35f : 1.f); b.repaint(); } }
 void Panel::select(int p, int l) { page = p; layer = l; shown.clear(); for (auto& s : settings()) if (s.page == p) shown.push_back(&s); bank.used = p == Play ? 16 : (int) shown.size(); bank.sweep = p == Harmonics; for (int i = 0; i < bank.used; ++i) bank.label[(size_t) i] = p == Play ? String(kPlayLabels[i]) : shown[(size_t) i]->label; focus = -1; refresh(); static const char* n[kPages] = { "HARMONICS", "VOICE", "ENVELOPE AND PITCH", "FILTER", "OUTPUT AND ENSEMBLE", "PLAY SETTINGS" }; message(p <= Envelope ? String(n[p]) + ", LAYER " + String(l + 1) : String(n[p]), 40); }
 void Panel::refresh() {

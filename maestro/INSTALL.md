@@ -27,3 +27,10 @@ working while the unit is hidden, and the lamp shows that one is on. With all of
 - SCREAMING FILTER is heard on the brass and the string bass, or on anything once FILTER FOR ALL is on. CUTOFF sets the note it sings.
 - CRUSHED CONVERTER does nothing to the clarinet, flute and piccolo, because their square wave never passes through the converter.
 - CHORUS CLOCK BEND switches the chorus on by itself.
+
+## Your own knobs and pads (MIDI learn)
+- Right-click any control and choose "Link to a MIDI control", then move a knob or fader on your controller. The control blinks pink while it waits, and keeps a pink dot once it is linked.
+- Buttons and switches can be linked too, and they also take pads.
+- One knob can move several controls. A linked knob, wheel or pedal does its new job only.
+- The same menu removes a link and lists all of them. Every new Dirizhor you open knows your links, and a song keeps its own.
+- The joystick has two directions, and each can have its own knob.
