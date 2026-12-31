@@ -3,8 +3,8 @@
 using namespace ads; using juce::String;
 
 namespace {
-enum P { Volume, Timbre, Glide, VibOn, VibDepth, VibRate, Wheel, BendOn, BendLower, BendUpper, ReleaseOn, ReleaseLower, ReleaseUpper, Sync, Tempo, TempoFine, ArpLink, ArpLower, ArpUpper, Tune, Transpose, Temperament, Root, LowerVol, UpperVol, SplitLower, SplitUpper, Touch, Cards, ArpWayP, ArpOct, ArpGate, Metro, Meter, Repeat, SvClock, SvPitch, SvTable, SvRead, SvPm, SvNoise, SvFilter, SvIron, Hold0, Solo0 = Hold0 + 4, Roll0 = Solo0 + 4, Arp0 = Roll0 + 4, kAll = Arp0 + 4 };
-const char* const kIds[Hold0] = { "volume", "timbre", "glide", "vib_on", "vib_depth", "vib_rate", "wheel", "bend_on", "bend_lower", "bend_upper", "release_on", "release_lower", "release_upper", "sync", "tempo", "tempo_fine", "arp_link", "arp_lower", "arp_upper", "tune", "transpose", "temperament", "root", "lower", "upper", "split_lower", "split_upper", "touch", "cards", "arp_way", "arp_oct", "arp_gate", "metronome", "meter", "repeat", "sv_clock", "sv_pitch", "sv_table", "sv_read", "sv_pm", "sv_noise", "sv_filter", "sv_iron" };
+enum P { Volume, Timbre, Glide, VibOn, VibDepth, VibRate, Wheel, BendOn, BendLower, BendUpper, ReleaseOn, ReleaseLower, ReleaseUpper, Sync, Tempo, TempoFine, ArpLink, ArpLower, ArpUpper, Tune, Transpose, Temperament, Root, LowerVol, UpperVol, SplitLower, SplitUpper, Touch, Cards, ArpWayP, ArpOct, ArpGate, Foot, Metro, Meter, Repeat, SvClock, SvPitch, SvTable, SvRead, SvPm, SvNoise, SvFilter, SvIron, Hold0, Solo0 = Hold0 + 4, Roll0 = Solo0 + 4, Arp0 = Roll0 + 4, kAll = Arp0 + 4 };
+const char* const kIds[Hold0] = { "volume", "timbre", "glide", "vib_on", "vib_depth", "vib_rate", "wheel", "bend_on", "bend_lower", "bend_upper", "release_on", "release_lower", "release_upper", "sync", "tempo", "tempo_fine", "arp_link", "arp_lower", "arp_upper", "tune", "transpose", "temperament", "root", "lower", "upper", "split_lower", "split_upper", "touch", "cards", "arp_way", "arp_oct", "arp_gate", "foot", "metronome", "meter", "repeat", "sv_clock", "sv_pitch", "sv_table", "sv_read", "sv_pm", "sv_noise", "sv_filter", "sv_iron" };
 String idOf(int p) { if (p < Hold0) return kIds[p]; static const char* const m[4] = { "hold", "solo", "roll", "arp" }; return String(BrioConProcessor::sectionId((p - Hold0) % 4)) + "_" + m[(p - Hold0) / 4]; }
 constexpr double kBeats[8] = { 2, 1, 2. / 3, .5, 1. / 3, .25, 1. / 6, .125 };
 
@@ -24,6 +24,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout layout() {
     num(Tune, "Fine Tuning", -100, 100, 0, 0, "ct"); whole(Transpose, "Transpose", -24, 24, 0); pick(Temperament, "Tuning", { "Equal", "Just", "Pythagorean", "Meantone", "Werckmeister III", "Quarter tones", "19 per octave", "Bohlen-Pierce" }, 0); pick(Root, "Tuning Root", { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }, 0);
     num(LowerVol, "Lower Keyboard Volume", 0, 1, 1, 2); num(UpperVol, "Upper Keyboard Volume", 0, 1, 1, 2); key(SplitLower, "Lower Keyboard Split"); key(SplitUpper, "Upper Keyboard Split");
     num(Touch, "Touch To Loudness", 0, 1, 0, 2); pick(Cards, "Oscillators", { "64", "128", "256" }, 2); pick(ArpWayP, "Arpeggio Direction", { "Up", "Down", "Up and down", "Random", "As played" }, 0); whole(ArpOct, "Arpeggio Octaves", 1, 4, 1); num(ArpGate, "Arpeggio Gate", .05f, 1, .6f, 2);
+    pick(Foot, "Foot Switch", { "Sustain", "Key hold", "Solo", "Roll", "Arpeggio" }, 0);
     sw("metronome", "Metronome", false); whole(Meter, "Beats Per Bar", 2, 7, 4); sw("repeat", "Playback Repeat", false);
     const Service d; pick(SvClock, "Service: Sample Rate", { "34.76 kHz", "35.2 kHz" }, d.sheetClock); pick(SvPitch, "Service: Pitch Step", { ".134 Hz", ".017 Hz" }, d.finePitch); pick(SvTable, "Service: Waveform Table", { "256", "512", "1024", "2048", "4096", "8192", "16384" }, d.tableBits - 8); pick(SvRead, "Service: Table Reading", { "Nearest entry", "Interpolated" }, d.interpolate);
     num(SvPm, "Service: Modulation Range", .25f, 8, d.pmCycles, 2, "turns", 2); pick(SvNoise, "Service: Noise", { "Follows key", "White" }, d.whiteNoise); pick(SvFilter, "Service: Output Filter", { "Off", "15 kHz" }, d.filter); pick(SvIron, "Service: Output Transformer", { "Off", "On" }, d.transformer);
@@ -43,7 +44,8 @@ const std::vector<std::pair<const char*, const char*>>& BrioConProcessor::button
         { "tapeplay", "Playback" }, { "tapepause", "Pause" }, { "tapestop", "Stop" }, { "taperecord", "Record" }, { "tapeerase", "Erase track" }, { "tapebounce", "Bounce tracks" }, { "tapemute", "Mute track" }, { "clickset", "Metronome tempo" }, { "clickmeter", "Beats per bar" },
         { "up", "Cursor up" }, { "down", "Cursor down" }, { "left", "Cursor left" }, { "right", "Cursor right" }, { "voice", "Voice number" }, { "deletevoice", "Delete voice" }, { "clearkeys", "Clear keyboards" }, { "octave", "Voice octave" }, { "output", "To output" }, { "split", "Keyboard split" }, { "copy", "Copy voice" }, { "voicevolume", "Voice volume" }, { "paste", "Paste voice" },
         { "part0", "Lower left part" }, { "part1", "Lower right part" }, { "part2", "Upper left part" }, { "part3", "Upper right part" }, { "slot0", "Voice 1 of the part" }, { "slot1", "Voice 2 of the part" }, { "slot2", "Voice 3 of the part" }, { "slot3", "Voice 4 of the part" }, { "allkeys", "All keys" }, { "envpage", "Envelope page" }, { "routepage", "Routing page" }, { "partspage", "Parts page" },
-        { "newtuning", "New tuning" }, { "sharp", "Transpose up" }, { "flatkey", "Transpose down" }, { "tunezero", "Tuning back to A 440" } };
+        { "newtuning", "New tuning" }, { "sharp", "Transpose up" }, { "flatkey", "Transpose down" }, { "tunezero", "Tuning back to A 440" },
+        { "reset", "Reset" }, { "setup", "Settings page" }, { "deletefile", "Delete a file" }, { "setupdisk", "Set up disk" }, { "tapeedit", "Score page" }, { "temposave", "Tempo save" }, { "footnext", "Next foot switch job" }, { "ticks", "Step length in ticks" }, { "beats", "Step length in beats" }, { "print", "Print to a MIDI file" }, { "progplay", "Play from the cursor" }, { "measure", "Measure number" }, { "stepfwd", "Step forward" }, { "steprev", "Step back" }, { "copybar", "Copy a measure" }, { "tracknumber", "Track number" }, { "enter", "Enter notes" }, { "insert", "Insert a step" }, { "delnote", "Delete a step" } };
     return b;
 }
 
@@ -54,7 +56,7 @@ BrioConProcessor::BrioConProcessor() : AudioProcessor(BusesProperties().withOutp
     for (int i = 0; i < 9; ++i) learned.action("syn" + String(i), k[i], Turn, [this, i](float x) { editOsc([=](Osc& o) { turn(o, pitch, i, x); }); });
     for (int i = 0; i < 16; ++i) learned.action("osc" + String(i + 1), "Oscillator " + String(i + 1), Press, [this, i](float) { focus(sec, slot, i); });
     for (int s = 0; s < 4; ++s) for (int t = 0; t < 4; ++t) learned.action("vol" + String(s) + String(t), String(sectionName(s)).toLowerCase() + " voice " + String(t + 1) + " volume", Turn, [this, s, t](float x) { ens.sec[(size_t) s].slot[(size_t) t].volume = x; sent(); });
-    learned.action("stick_x", "Joystick bend", Turn, [this](float x) { stickX = centred(x); }, true); learned.action("stick_y", "Joystick vibrato", Turn, [this](float x) { stickY = x; }, true);
+    learned.action("lever", "Lower keyboard lever", Turn, [this](float x) { lever = centred(x); }, true); learned.action("stick_x", "Joystick bend", Turn, [this](float x) { stickX = centred(x); }, true); learned.action("stick_y", "Joystick vibrato", Turn, [this](float x) { stickY = x; }, true);
     learned.sounds("voice", [this] { return getNumPrograms(); }, [this] { return program; }, [this](int i) { choose(i); });
     for (int i = 0; i < getNumPrograms(); ++i) learned.action("@sound" + String(i), "Voice " + String(i) + " " + getProgramName(i), Press, [this, i](float) { choose(i); });
     for (auto& b : buttons()) learned.action("!" + String(b.first), b.second, Press, {});
@@ -65,7 +67,7 @@ void BrioConProcessor::readControls() {
     auto v = [&](int p) { return values[(size_t) p]->load(); }; auto on = [&](int p) { return v(p) > .5f; }; auto w = [&](int p) { return juce::roundToInt(v(p)); }; auto& c = engine.perf;
     c.volume = v(Volume); c.timbre = v(Timbre); c.glide = v(Glide); c.vibDepth = on(VibOn) ? v(VibDepth) : 0; c.vibRate = v(VibRate); c.wheelSense = on(VibOn) ? v(Wheel) : 0; for (int m = 0; m < 2; ++m) { c.bend[m] = on(BendOn) ? v(BendLower + m) : 0; c.release[m] = on(ReleaseOn) ? v(ReleaseLower + m) : 1; c.arpBeats[m] = kBeats[w(m && !on(ArpLink) ? ArpUpper : ArpLower)]; }
     c.tune = v(Tune); c.transpose = w(Transpose); c.temperament = w(Temperament); c.root = w(Root); c.lower = v(LowerVol); c.upper = v(UpperVol); c.splitLower = w(SplitLower); c.splitUpper = w(SplitUpper); c.touch = v(Touch); c.cards = 64 << w(Cards); c.arpWay = w(ArpWayP); c.arpOctaves = w(ArpOct); c.arpGate = v(ArpGate);
-    for (int s = 0; s < 4; ++s) { c.hold[s] = on(Hold0 + s); c.solo[s] = on(Solo0 + s); c.roll[s] = on(Roll0 + s); c.arp[s] = on(Arp0 + s); }
+    for (int s = 0; s < 4; ++s) { const int f = footDown ? w(Foot) : 0; c.hold[s] = on(Hold0 + s) || f == 1; c.solo[s] = on(Solo0 + s) || f == 2; c.roll[s] = on(Roll0 + s) || f == 3; c.arp[s] = on(Arp0 + s) || f == 4; }
     auto& s = c.service; s.sheetClock = on(SvClock); s.finePitch = on(SvPitch); s.tableBits = 8 + w(SvTable); s.interpolate = on(SvRead); s.pmCycles = v(SvPm); s.whiteNoise = on(SvNoise); s.filter = on(SvFilter); s.transformer = on(SvIron);
 }
 void BrioConProcessor::midi(const juce::MidiMessage& m) {
@@ -73,7 +75,7 @@ void BrioConProcessor::midi(const juce::MidiMessage& m) {
     if (m.isNoteOnOrOff()) { const bool on = m.isNoteOn(); tape.key(upper, m.getNoteNumber(), on, m.getFloatVelocity()); toEngine(upper, m.getNoteNumber(), on, m.getFloatVelocity()); }
     else if (m.isPitchWheel()) bendIn = (float) (m.getPitchWheelValue() - 8192) / (m.getPitchWheelValue() > 8192 ? 8191.f : 8192.f);
     else if (m.isControllerOfType(1)) wheel = (float) m.getControllerValue() / 127.f;
-    else if (m.isControllerOfType(64)) engine.setPedal(m.getControllerValue() >= 64);
+    else if (m.isControllerOfType(64)) { footDown = m.getControllerValue() >= 64; engine.setPedal(footDown && values[Foot]->load() < .5f); }
     else if (m.isAllSoundOff()) engine.allOff(true); else if (m.isAllNotesOff()) engine.allOff(false);
 }
 void BrioConProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& in) {
@@ -88,7 +90,7 @@ void BrioConProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffe
     auto run = [&](int to) {
         while (at < to) {
             const int n = juce::jmin(64, to - at); const double beat = tape.runs() ? tape.at : engine.beatNow(); if (const auto now = (long long) std::floor(beat + 1e-6); now != lastBeat) { if (click) { clickLevel = .22; clickStep = 6.2831853 * (now % tape.meter == 0 ? 1760 : 1174.7) / rate; } lastBeat = now; }
-            tape.run(n / rate * bpm / 60, toEngine); engine.setBend(juce::jlimit(-1.f, 1.f, bendIn + stickX.load())); engine.setWheel(juce::jmin(1.f, wheel + stickY.load())); engine.process(b.getWritePointer(0) + at, b.getWritePointer(1) + at, n);
+            tape.run(n / rate * bpm / 60, toEngine); engine.setBend(0, juce::jlimit(-1.f, 1.f, bendIn + lever.load())); engine.setBend(1, juce::jlimit(-1.f, 1.f, bendIn + stickX.load())); engine.setWheel(juce::jmin(1.f, wheel + stickY.load())); engine.process(b.getWritePointer(0) + at, b.getWritePointer(1) + at, n);
             if (clickLevel > 1e-4) for (int i = 0; i < n; ++i) { const float x = (float) (clickLevel * std::sin(clickPhase)); clickPhase += clickStep; clickLevel *= 1 - 120 / rate; b.addSample(0, at + i, x); b.addSample(1, at + i, x); }
             at += n;
         }
@@ -114,8 +116,8 @@ void BrioConProcessor::setCurrentProgram(int i) {
     oscSolo = false; focus(0, 0, 0); sent();
 }
 String BrioConProcessor::load(const juce::File& f) {
-    if (f.getSize() > 4 << 20) return "FILE TOO LARGE"; const auto t = f.loadFileAsString().toStdString(); Ensemble e; Sound s;
-    if (fromText(t, e)) { const juce::ScopedLock l(patchLock); ens = e; all = false; focus(0, 0, 0); sent(); return {}; } if (fromText(t, s)) { edit([&](Slot& x) { x.on = true; x.sound = s; }); return {}; } return "NOT A BRIOCON FILE";
+    if (f.getSize() > 4 << 20) return "File too large"; const auto t = f.loadFileAsString().toStdString(); Ensemble e; Sound s;
+    if (fromText(t, e)) { const juce::ScopedLock l(patchLock); ens = e; all = false; focus(0, 0, 0); sent(); return {}; } if (fromText(t, s)) { edit([&](Slot& x) { x.on = true; x.sound = s; }); return {}; } return "Not a BrioCon file";
 }
 bool BrioConProcessor::save(const juce::File& f, bool whole) { return f.replaceWithText(whole ? toText(ens) : toText(sound())); }
 void BrioConProcessor::tapeDo(const std::function<void(Recorder&)>& f) { const juce::SpinLock::ScopedLockType l(tapeLock); f(tape); }
@@ -124,7 +126,7 @@ void BrioConProcessor::setParam(const String& id, float v) { if (auto* p = apvts
 // ---- saved with the song
 void BrioConProcessor::getStateInformation(juce::MemoryBlock& mb) {
     const juce::ScopedLock l(patchLock); auto s = apvts.copyState(); s.setProperty("program", program, nullptr); s.setProperty("ensemble", String(toText(ens)), nullptr); s.setProperty("scale", editorScale.load(), nullptr); s.setProperty("all", all, nullptr); s.setProperty("part", sec * 4 + slot, nullptr);
-    Recorder t; { const juce::SpinLock::ScopedLockType k(tapeLock); for (size_t i = 0; i < 4; ++i) t.track[i].assign(tape.track[i].begin(), tape.track[i].end()); t.length = tape.length; t.mute = tape.mute; }
+    Recorder t; { const juce::SpinLock::ScopedLockType k(tapeLock); for (size_t i = 0; i < 4; ++i) t.track[i].assign(tape.track[i].begin(), tape.track[i].end()); t.length = tape.length; t.mute = tape.mute; } s.setProperty("tape_tempo", tapeTempo, nullptr);
     juce::StringArray w; w.add(String(t.length, 6)); for (size_t i = 0; i < 4; ++i) { w.add(String((int) t.mute[i])); w.add(String((int) t.track[i].size())); for (auto& p : t.track[i]) { w.add(String(p.beat, 6)); w.add(String(p.manual * 256 + p.note + (p.on ? 512 : 0))); w.add(String(p.velocity, 3)); } } s.setProperty("tape", w.joinIntoString(" "), nullptr);
     learned.save(s); if (auto x = s.createXml()) copyXmlToBinary(*x, mb);
 }
@@ -133,7 +135,7 @@ void BrioConProcessor::setStateInformation(const void* d, int n) {
     program = juce::jlimit(0, getNumPrograms() - 1, (int) s.getProperty("program", 0)); editorScale = juce::jlimit(0.f, 2.f, (float) s.getProperty("scale", 0.f)); Ensemble e; if (fromText(s.getProperty("ensemble").toString().toStdString(), e)) ens = e; all = (bool) s.getProperty("all", true); oscSolo = false;
     Recorder t; auto w = juce::StringArray::fromTokens(s.getProperty("tape").toString(), " ", ""); int at = 0; const auto num = [&] { const double v = at < w.size() ? w[at].getDoubleValue() : 0; ++at; return std::isfinite(v) ? v : 0.; };
     t.length = juce::jlimit(0., 1e6, num()); for (size_t i = 0; i < 4 && at < w.size(); ++i) { t.mute[i] = num() > .5; const int k = juce::jlimit(0, (int) Recorder::kMost, (int) num()); for (int j = 0; j < k && at + 2 < w.size(); ++j) { Keypress p; p.beat = juce::jlimit(0., 1e6, num()); const int c = juce::jlimit(0, 1023, (int) num()); p.manual = (juce::uint8) (c >> 8 & 1); p.note = (juce::uint8) (c & 127); p.on = c >= 512; p.velocity = juce::jlimit(0.f, 1.f, (float) num()); t.track[i].push_back(p); } }
-    { const juce::SpinLock::ScopedLockType k(tapeLock); std::swap(tape.track, t.track); tape.length = t.length; tape.mute = t.mute; } tapeCommand = 3;
+    { const juce::SpinLock::ScopedLockType k(tapeLock); std::swap(tape.track, t.track); tape.length = t.length; tape.mute = t.mute; } tapeCommand = 3; tapeTempo = juce::jlimit(0.f, 300.f, (float) s.getProperty("tape_tempo", 0.f));
     learned.load(s); for (auto* p : { "ensemble", "tape" }) s.removeProperty(p, nullptr); apvts.replaceState(s); const int part = juce::jlimit(0, 15, (int) s.getProperty("part", 0)); focus(part / 4, part % 4, 0); sent();
 }
 juce::AudioProcessorEditor* BrioConProcessor::createEditor() { return new BrioConEditor(*this); }

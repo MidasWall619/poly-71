@@ -13,17 +13,22 @@ A digital synthesizer modelled on the Con Brio ADS 200 (Pasadena, 1980). It is a
 2. In Ableton Live, open Settings > Plug-Ins, turn on "Use VST3 Plug-In System Folders", and click Rescan.
 
 ## Playing it
+- The panel is the black ADS 200R. Buttons that have no caption there have none here; hold the mouse over one to read what we gave it to do.
 - MIDI channel 2 plays the upper keyboard. Every other channel plays the lower one. Each keyboard can be split in two, and each of the
-  four parts holds up to four voices. The teal arrow above a keyboard is its split point.
+  four parts holds up to four voices. The small white tick above a keyboard is its split point; drag it, or press KEYBD SPLIT and a key.
 - The keys do not feel how hard you play, because the original's did not. It answers to how long you hold: a tap and a held note can sound
-  quite different. "Touch to loudness" on the SETUP page adds ordinary velocity if you want it.
-- Type a two-digit number to call up a voice, or press the "?" button for the whole list.
-- Click the tabs at the top of the screen to change page. On ENVELOPE you drag the points, on ROUTING you drag one oscillator onto another
-  to make it modulate that one, on VOICES you pick sounds, on PARTS you mix them.
-- SYNTHESIS knobs work on the oscillator you see on the screen. ALL ENV makes them move every oscillator of the voice together.
+  quite different.
+- Type a two-digit number to hear a voice on the whole instrument. "?" lists them; press it again for the next page, or use the arrows.
+- To build a setup: VOICE, two digits, then touch a key. The voice goes to the part that key belongs to, and further ones stack on it.
+- SET (in ENSEMBLE) switches between working on all keys at once and on one part.
+- SYN MODE shows the envelopes. Drag the points, or drag the letters D and S. Double-click makes a point and takes one out. The top line shows
+  the oscillators: an arrow stands behind each one that modulates. Shift and SYN MODE shows them as a drawing you can rewire.
+- SYNTHESIS knobs work on the oscillator you see. ALL ENV makes them move every oscillator of the voice together.
 - INTRVAL COUPLE: play a chord first, then press it. Every key now plays that chord. Press it again to stop.
-- RECORD / PLAYBACK is a four-track recorder for keys, not for audio.
-- Click the disk slot to load a voice, hold Shift and click to save one.
+- RECORD / PLAYBACK is a four-track recorder for keys, not for audio. EDIT shows the track as a score.
+- MUSIC PROGRAMMER writes without playing: BEATS and TICKS set the step, ENTER writes the keys you touched last, PRINT makes a MIDI file.
+- The brown button beside "?" opens volume, tuning and playing settings, and then the service page.
+- Click the disk drive to load, hold Shift and click to save. Your files are in Documents/BrioCon.
 
 ## The SERVICE page
 Nobody has published the drawings of this machine. The eight settings on this page are the points where a decision had to be made without

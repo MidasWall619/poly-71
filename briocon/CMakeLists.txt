@@ -34,7 +34,7 @@ juce_add_plugin(BrioCon
   AU_MAIN_TYPE kAudioUnitType_MusicDevice
   COPY_PLUGIN_AFTER_BUILD FALSE
   FORMATS ${FORMATS})
-juce_add_binary_data(BrioConFonts SOURCES fonts/Montserrat-SemiBold.ttf)
+juce_add_binary_data(BrioConFonts SOURCES fonts/Jost-SemiBold.ttf fonts/BarlowCondensed-SemiBold.ttf)
 target_sources(BrioCon PRIVATE src/plugin/PluginProcessor.cpp src/plugin/PluginEditor.cpp)
 target_include_directories(BrioCon PRIVATE src ../common)
 if(MSVC)

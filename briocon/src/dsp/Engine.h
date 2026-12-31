@@ -34,7 +34,7 @@ public:
         const int c = ens->sec[(size_t) s].couple; if (c >= 0 && c != s) press(c, note);
     }
     void noteOff(int manual, int note) { note &= 127; const int s = where[manual][note]; if (s < 0) return; where[manual][note] = -1; lift(s, note); const int c = ens->sec[(size_t) s].couple; if (c >= 0 && c != s) lift(c, note); }
-    void setBend(float x) { bend = x; }
+    void setBend(float x) { bend[0] = bend[1] = x; } void setBend(int manual, float x) { bend[manual] = x; }
     void setWheel(float x) { wheel = x; }
     void setPedal(bool on) { pedal = on; if (!on) for (int s = 0; s < kSecs; ++s) if (!latched(s)) letGo(s); }
     double beatNow() const { return beat; }
@@ -118,7 +118,7 @@ private:
     // ---- once every millisecond
     void control() {
         const double dt = guess::kTick / clockHz(); vib += dt * perf.vibRate; vib -= std::floor(vib); const double tri = vib < .5 ? 4 * vib - 1 : 3 - 4 * vib;
-        const double cents = tri * 100 * (perf.vibDepth + perf.wheelSense * wheel) ; for (int m = 0; m < 2; ++m) pitchMul[m] = std::exp2((cents + bend * perf.bend[m] * 100) / 1200) * 4294967296. / (clockHz() * kHz);
+        const double cents = tri * 100 * (perf.vibDepth + perf.wheelSense * wheel) ; for (int m = 0; m < 2; ++m) pitchMul[m] = std::exp2((cents + bend[m] * perf.bend[m] * 100) / 1200) * 4294967296. / (clockHz() * kHz);
         for (int s = 0; s < kSecs; ++s) { if (wasHeld[s] && !perf.hold[s] && !pedal) letGo(s); wasHeld[s] = perf.hold[s]; if (wasArp[s] != perf.arp[s]) { wasArp[s] = perf.arp[s]; auto& p = sec[(size_t) s]; for (auto& v : voices) if (v.on && v.held && v.sec == s) release(v); p.sounding.clear(); p.latched.clear(); if (perf.arp[s]) p.latched = p.keys; } }
         arpeggiate(dt);
         for (auto& v : voices) if (v.on) {
@@ -179,7 +179,7 @@ private:
     }
     static void feed(const Osc& o, const Run& q, int64_t* pm, double* fm, float pmTurn, double fmTurn) { if (o.how == PM) pm[o.to - 1] += (int64_t) ((float) q.out * pmTurn); else fm[o.to - 1] += q.out * fmTurn * q.lastInc; }
 
-    std::shared_ptr<const Ensemble> ens; std::vector<Voice> voices; std::array<Part, kSecs> sec; int8_t where[2][128]; float vel[128] {}; bool pedal = false, clip = false, wasHeld[kSecs] {}, wasArp[kSecs] {}; float bend = 0, wheel = 0, peaks[2] {}; uint64_t clock = 0; uint32_t dice = 1;
+    std::shared_ptr<const Ensemble> ens; std::vector<Voice> voices; std::array<Part, kSecs> sec; int8_t where[2][128]; float vel[128] {}; bool pedal = false, clip = false, wasHeld[kSecs] {}, wasArp[kSecs] {}; float bend[2] {}, wheel = 0, peaks[2] {}; uint64_t clock = 0; uint32_t dice = 1;
     double host = 48000, pos = 0, vib = 0, pitchMul[2] {}, beat = 0; long long shownStep[2] { -1, -1 }; int have = 0, tick = 0; Service service; Smoother smooth[4]; std::vector<int> scratch; Transformer iron[2]; std::vector<float> hist[2];
 public:
     bool hostRuns = false;

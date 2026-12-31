@@ -27,8 +27,14 @@ measured. They were used for comparison and are not in this repository.
 ## Inferred (`src/dsp/Guesses.h`, and as switches on the SERVICE page)
 - Size of the waveform table and how it is read, how far full modulation reaches, pitch step, how noise is made, steepness of the output
   filter, amount of transformer colour, width of the pulse wave, level of one oscillator at the converter.
-- What several buttons did exactly. The panel follows photographs; where no text explains a button, its job here follows from its name.
-- Pages ROUTING, SETUP and SERVICE are ours.
+- What several buttons did exactly. Where no text or video explains one, its job here follows from its name.
+- The uncaptioned buttons, the settings and service pages and the drawing of the oscillators are ours. The page with the voices of the four
+  parts, the envelope page, the voice list and the score follow the brochure and the videos.
+
+## The panel
+Measured on straight-on photographs of the ADS 200R shown at the Vintage Computer Festival: positions, captions, colours, knobs, monitor, disk
+drive, both keyboards with their joystick and lever. The name in outline letters is drawn after the original's lettering. Seen from the front
+the keyboards are drawn as wide as the console, which on the machine is narrower. Lettering: Jost and Barlow Condensed (SIL Open Font License).
 
 ## Not modelled
 - The original disk format, its printed score display, the ADS 100's video features, hiss and hum.

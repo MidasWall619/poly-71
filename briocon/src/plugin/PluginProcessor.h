@@ -49,15 +49,15 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     learn::Map learned { apvts };
     juce::MidiKeyboardState keys;                             // channel 2 is the upper keyboard, every other channel the lower
-    std::atomic<float> editorScale { 0.f }, peakL { 0 }, peakR { 0 }, lookAt { -1 }, stickX { 0 }, stickY { 0 }; std::atomic<int> oscsOn { 0 }, lookOsc { 0 }, lookPart { 0 }; std::atomic<bool> panic { false }, overload { false };
+    std::atomic<float> editorScale { 0.f }, peakL { 0 }, peakR { 0 }, lookAt { -1 }, stickX { 0 }, stickY { 0 }, lever { 0 }; float tapeTempo = 0; bool started = false; std::atomic<int> oscsOn { 0 }, lookOsc { 0 }, lookPart { 0 }; std::atomic<bool> panic { false }, overload { false };
     static const char* sectionId(int s) { static const char* const n[4] = { "ll", "lr", "ul", "ur" }; return n[s]; }
-    static const char* sectionName(int s) { static const char* const n[4] = { "LOWER LEFT", "LOWER RIGHT", "UPPER LEFT", "UPPER RIGHT" }; return n[s]; }
+    static const char* sectionName(int s) { static const char* const n[4] = { "Lower left", "Lower right", "Upper left", "Upper right" }; return n[s]; }
 
     // The panel's buttons that are not parameters: id and spoken name.
     static const std::vector<std::pair<const char*, const char*>>& buttons();
 private:
     void readControls(); void midi(const juce::MidiMessage&); std::atomic<float>* raw(const juce::String& id) const { return apvts.getRawParameterValue(id); }
     ads::Engine engine; std::vector<std::atomic<float>*> values; juce::SpinLock handover; std::shared_ptr<const ads::Ensemble> waiting; bool fresh = false; juce::CriticalSection patchLock;
-    double rate = 48000, clickPhase = 0, clickLevel = 0, clickStep = 0; long long lastBeat = -1; float wheel = 0, bendIn = 0, stickWasX = 0, stickWasY = 0;
+    double rate = 48000, clickPhase = 0, clickLevel = 0, clickStep = 0; long long lastBeat = -1; bool footDown = false; float wheel = 0, bendIn = 0, stickWasX = 0, stickWasY = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BrioConProcessor)
 };
