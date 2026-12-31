@@ -5,7 +5,7 @@
 namespace kg {
 // What the image room asks of a note at this moment (Image.h). At rest it changes nothing.
 struct Paint {
-    float op[6] = { 1, 1, 1, 1, 1, 1 }, fm = 1, fb = 1, cutoff = 0, pitch = 0, noise = 0, gain = 1, pan = 0;
+    float op[6] = { 1, 1, 1, 1, 1, 1 }, fm = 1, fb = 1, cutoff = 0, pitch = 0, noise = 0, gain = 1, pan = 0, hold = 0;       // hold: how far the envelopes are kept from falling while the key is down
     const float* wave = nullptr; const float* wavePrev = nullptr; unsigned waveOps = 0; float w0 = 1, w1 = 1;    // a single cycle read from the picture, for these operators
     const float* toneL = nullptr; const float* toneR = nullptr; float toneFm = 0, toneLevel = 0;   // kTick samples of the picture's own partials
 };
@@ -13,9 +13,10 @@ struct Paint {
 // ---- envelopes ----
 struct Env {
     enum Kind { Decibels, Straight, PitchKind };
-    float v = 0, wait = 0; int seg = 0; bool done = false;
-    void start(float from, float hold, bool keep = false) { if (!keep) v = from; wait = hold; seg = 0; done = false; }
+    float v = 0, wait = 0, top = 0; int seg = 0; bool done = false;
+    void start(float from, float hold, bool keep = false) { if (!keep) v = from; top = v; wait = hold; seg = 0; done = false; }
     void release(int attacks) { if (seg < 100) { seg = 100; wait = 0; done = false; } (void) attacks; }
+    float ring(float hold) { top = std::max(top, v); if (hold > 0 && seg < 100) v = std::max(v, top - (1 - hold) * 48); return v; }   // only for envelopes in dB
     // rate: attack segments then release segments; to: their targets. All in the unit of the envelope (dB, or display steps).
     float tick(const float* rate, const float* to, int attacks, int releases, int loop, Kind kind) {
         float left = (float) kTick / (float) kRate;
@@ -133,7 +134,7 @@ struct ElementVoice {
     bool awm(const Program& p, int e, const NoteInfo& n, const Paint& paint, const Sample* s, const float* fromAfm, float* x, bool own) {
         const int16_t* q = p.v.data() + elementAt(e); const int k = rateScale(q[AmpScale], n.key) + (q[AmpVelRate] ? (n.vel - 100) / 8 : 0);
         float r[5], l[5]; for (int i = 0; i < 5; ++i) r[i] = rateDb((float) std::clamp(q[AmpR1 + i] + k, 0, 63)); if (q[AmpMode]) r[0] = 1e6f; l[0] = 94.5f; l[1] = 1.5f * q[AmpL2]; l[2] = 1.5f * q[AmpL3]; l[3] = 0; l[4] = 0;
-        float db = amp.tick(r, l, 4, 1, 3, Env::Decibels) - 94.5f + std::min(0.f, velDb(q[AmpVel], n.vel)) + .75f * std::min(0.f, scaling(q + AmpB1, q + AmpO1, n.key));
+        amp.tick(r, l, 4, 1, 3, Env::Decibels); float db = amp.ring(paint.hold) - 94.5f + std::min(0.f, velDb(q[AmpVel], n.vel)) + .75f * std::min(0.f, scaling(q + AmpB1, q + AmpO1, n.key));
         const float sens = amsDb(q[AmpAms]); db -= std::abs(sens) * biasDb(p, n); if (sens > 0) db -= sens * ampMod;
         const float to = amp.v <= 0 ? 0 : dbGain(db); if (to < 1e-5f && ampGain < 1e-5f && !fromAfm) { std::fill(x, x + kTick, 0.f); ampGain = to; return amp.v > 0; }
         if (fromAfm) std::copy(fromAfm, fromAfm + kTick, x);
@@ -168,7 +169,7 @@ struct ElementVoice {
         for (int o = 0; o < 6; ++o) {
             const int16_t* d = q + kElementOnly + o * kOperator; const int k = rateScale(d[RateScale], n.key) + (d[VelRate] ? (n.vel - 100) / 8 : 0);
             float r[7], l[7]; for (int i = 0; i < 6; ++i) { r[i] = rateDb((float) std::clamp(d[R1 + i] + k, 0, 63)); l[i] = 1.5f * d[L1 + i]; } r[6] = rateDb(24); l[6] = 0;                    // a last level above zero fades away after release
-            const float lv = op[o].tick(r, l, 4, 3, d[Loop], Env::Decibels); const float sens = amsDb(d[Ams]);
+            op[o].tick(r, l, 4, 3, d[Loop], Env::Decibels); const float lv = op[o].ring(paint.hold); const float sens = amsDb(d[Ams]);
             const float tl = std::clamp((float) d[OpLevel] + scaling(d + B1, d + O1, n.key), 0.f, 127.f);
             const float db = lv - 94.5f - .75f * (127 - tl) + std::min(3.f, velDb(d[Vel], n.vel)) - sens * (ampMod + bias) - corrDb(d[Corr]);
             to[o] = d[OpOn] && lv > 0 && tl > 0 ? dbGain(db) * paint.op[o] : 0; step[o] = (to[o] - gain[o]) / kTick; if (rt.acc[o] >= 2 && (!released || lv > 6)) alive = true; if (to[o] > 1e-5f || gain[o] > 1e-5f) audible = true;

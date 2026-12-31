@@ -1,5 +1,5 @@
 // Writes recordings without a host.   render <folder> [picture.ppm: 512x256, for a demo of your own picture]
-#include "dsp/Canvas.h"
+#include "dsp/Blend.h"
 #include "dsp/Engine.h"
 #include <cstdio>
 #include <fstream>
@@ -34,11 +34,11 @@ int main(int c, char** v) {
     { auto a = part("Ribbon Reader"); chord(a, 0, 12, 100, { 45, 57, 64 }); chord(a, 12, 12, 100, { 41, 53, 60, 69 }); song(d + "5-reading-the-ribbons.wav", 28, 72, { a }); }
     { auto a = part("Step Machine", .9f), b = part("Lattice Engine", .5f), k = part("Analog Kit", .8f); for (int r = 0; r < 4; ++r) { const int q[] = { 45, 45, 41, 43 }; a.notes.push_back({ r * 8., q[r] - 12, 110, 7.9 }); if (r) chord(b, r * 8., 7.8, 90, { q[r] + 12, q[r] + 19 }); if (r > 1) for (int i = 0; i < 8; ++i) { k.notes.push_back({ r * 8. + i, 36, 120, .2 }); if (i & 1) k.notes.push_back({ r * 8. + i, 39, 105, .2 }); } } song(d + "6-picture-as-sequencer.wav", 34, 112, { a, b, k }); }
     { auto a = part("Nebula Breath"); a.hand = [](Engine& e, ImageEngine&, double t) { e.control(1, (float) (.5 - .5 * std::cos(t / 28 * 6.283))); }; chord(a, 0, 14, 96, { 40, 52, 59, 67 }); chord(a, 14, 13, 96, { 38, 50, 57, 66 }); song(d + "7-two-pictures-morphing.wav", 32, 72, { a }); }
-    { std::vector<Part> all; int i = 0; for (int n : { 0, 2, 4, 7, 9, 3 }) { Part p; p.p = grow(*ownPicture(n), i, true); p.gain = 1; double t = i * 6; chord(p, t, 2.6, 100, { 48, 55, 64 }, .5); p.notes.push_back({ t + 3, 72, 100, 1.4 }); p.notes.push_back({ t + 4, 67, 100, 1.6 }); all.push_back(p); ++i; } song(d + "8-voices-grown-from-pictures.wav", 40, 84, all); }
+    { std::vector<Part> all; int i = 0; for (int n : { 0, 2, 4, 7, 9, 3 }) { Part p; p.p = grown(*ownPicture(n), i, true); p.gain = 1; double t = i * 6; chord(p, t, 2.6, 100, { 48, 55, 64 }, .5); p.notes.push_back({ t + 3, 72, 100, 1.4 }); p.notes.push_back({ t + 4, 67, 100, 1.6 }); all.push_back(p); ++i; } song(d + "8-voices-grown-from-pictures.wav", 40, 84, all); }
     if (c > 2) {
         std::ifstream f(v[2], std::ios::binary); std::string m; int w, h, q; f >> m >> w >> h >> q; f.get(); auto pic = std::make_shared<Picture>(); if (w != kPicW || h != kPicH) return 1; f.read((char*) pic->d.data(), (std::streamsize) pic->d.size()); pic->name = "Own";
         auto a = part("Fern Whisper", .9f); a.a = pic; a.b = pic; a.img = { { ImPath, 0 }, { ImSpeed, 22 }, { ImContrast, 118 }, { ImTone, 115 }, { ImSpace, 5 }, { ImStereo, 1 }, { ImSwirl, 25 }, { ImMelt, 30 } }; chord(a, 0, 15, 100, { 45, 57 }); chord(a, 16, 15, 100, { 41, 53 });
-        Part b; b.p = grow(*pic, 0, true); b.gain = .6f; static const int k[] = { 57, 64, 69, 72, 71, 64, 60, 62 }; for (int i = 0; i < 8; ++i) b.notes.push_back({ 8 + i * 3., k[i], 96, 2.6 }); std::printf("grown: algorithm %d, tuning %d\n", b.p.e(0, Algo), b.p.c(Tuning)); song(d + "own-picture.wav", 38, 76, { a, b });
-        for (int n = 0; n < 4; ++n) { Part g; g.p = grow(*pic, n, false); chord(g, 0, 6, 100, { 48, 55, 60 }); song(d + "own-grown-" + std::to_string(n) + ".wav", 8, 80, { g }); }
+        Part b; b.p = grown(*pic, 0, true); b.gain = .6f; static const int k[] = { 57, 64, 69, 72, 71, 64, 60, 62 }; for (int i = 0; i < 8; ++i) b.notes.push_back({ 8 + i * 3., k[i], 96, 2.6 }); std::printf("grown: algorithm %d, tuning %d\n", b.p.e(0, Algo), b.p.c(Tuning)); song(d + "own-picture.wav", 38, 76, { a, b });
+        for (int n = 0; n < 4; ++n) { Part g; g.p = grown(*pic, n, false); chord(g, 0, 6, 100, { 48, 55, 60 }); song(d + "own-grown-" + std::to_string(n) + ".wav", 8, 80, { g }); }
     }
 }

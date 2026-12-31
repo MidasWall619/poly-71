@@ -38,3 +38,21 @@ Height is pitch, brightness is level, left to right is time. Turn on "Image engi
 - Paint with the twelve brushes. The gold names at the right change the whole picture and use the grid number. Undo steps back 24 times.
 - GROW A VOICE reads the whole picture at once and sets every fader from it. ANOTHER ONE reads it differently.
 - "Keep pic" at the top right holds your picture while you step through voices.
+
+## The Blend Room
+Four sounds stand around a joystick: A left, B top, C right, D bottom. Push towards a sound and you hear more of it.
+- GROW on a card grows a new sound there from its picture. FILL loads a voice, picture or patch into it, CLEAR empties it. Two or three sounds blend as well as four.
+- GROW FOUR (or "Grow four and blend" in the Image Room) reads the current picture in four different ways and starts a blend.
+- Click a card and all the other rooms show that sound, so you can shape it with the faders.
+- LAYER plays all four sounds at once. MELT mixes their fader values into one new voice, which costs a quarter of the computing power.
+- Hold keeps the sounds ringing while a key is down. At 0 they fade the way they were grown.
+- Precise control: drag, with shift for eight times finer steps, arrow keys for single steps, a double-click for the middle. A real joystick works on MIDI CC 16 (left-right) and 17 (up-down).
+- RECORD MOVE, then steer: the move is kept and replays with every note. "Movement" also has a loop, back and forth, a circle and a wander.
+  You can still steer by hand while it moves.
+- MELT TO ONE turns what you hear at the stick into one ordinary voice.
+
+## Keeping patches
+- KEEP SOUND puts the sound on the faders, with its pictures, on the patch shelf. KEEP WHOLE BLEND keeps all four, the stick and its move.
+- Click a patch to recall it, drag it onto a card to put it into a blend, right-click for more. "My patches" in the voice list has them too.
+- Patches are files ending in .kagami, in `~/Library/Audio/Presets/PolyEmu/Kagami` on a Mac and `Documents\Kagami\Patches` on Windows.
+- Samples you loaded are kept in your song, not in a patch.

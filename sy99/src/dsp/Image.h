@@ -3,6 +3,7 @@
 #pragma once
 #include "Presets.h"
 #include "Engine.h"
+#include "Stick.h"
 
 namespace kg {
 constexpr int kPicW = 512, kPicH = 256;
@@ -49,6 +50,7 @@ inline ImageSettings imageStart() { ImageSettings s {}; for (int i = 0; i < kIma
 
 // The picture as it is at time t: warped, morphed and recoloured. The screen and the sound both look through this.
 struct Lens {
+    std::array<const Picture*, 4> four {}; std::array<float, 4> weight {}; bool mixed = false;     // four pictures at once, for blended sounds
     const Picture* a = nullptr; const Picture* b = nullptr; float warp = 0, swirl = 0, ripple = 0, melt = 0, blur = 0, hue = 0, morph = 0, gamma = 1, t = 0;
     void set(const ImageSettings& s, float wheel, float time) { warp = (float) s[ImWarp] / 127; swirl = (float) s[ImSwirl] / 127; ripple = (float) s[ImRipple] / 127; melt = (float) s[ImMelt] / 127; blur = (float) s[ImBlur] / 127; hue = (float) s[ImHue] / 127; morph = std::clamp((float) s[ImMorph] / 127 + wheel * (float) s[ImMorphWheel] / 127, 0.f, 1.f); gamma = std::exp2(((float) s[ImContrast] - 64) / 32); t = time; }
     void move(float& u, float& v) const {
@@ -57,7 +59,7 @@ struct Lens {
         if (ripple > 0) { const float x = u - std::floor(u) - .5f, y = v - .5f, r = std::sqrt(x * x + y * y) + 1e-4f, d = .05f * ripple * std::sin(34 * r - 4 * t); u += d * x / r; v += d * y / r; }
         if (melt > 0) { const float drip = .5f + .3f * std::sin(17 * u + 1) + .2f * std::sin(41 * u + 2.3f); const float run = std::fmod(t * .06f * (1 + drip), 2.f), z = run < 1 ? run : 2 - run; v += melt * drip * z * (1.1f - .6f * v); u += .015f * melt * std::sin(23 * v + t); }
     }
-    Rgb raw(float u, float v) const { const Picture* p = a ? a : b; if (!p) return {}; if (!b || !a || morph <= 0) return p->at(u, v); if (morph >= 1) return b->at(u, v); const Rgb y0 = b->at(u, v); const float push = morph * (1 - morph) * .3f * (y0.lum() - .4f); const Rgb x = a->at(u + push, v - push); const auto m = [&](float c, float d) { return c + morph * (d - c); }; return { m(x.r, y0.r), m(x.g, y0.g), m(x.b, y0.b) }; }
+    Rgb raw(float u, float v) const { if (mixed) { Rgb o; for (size_t k = 0; k < 4; ++k) if (four[k] && weight[k] > .002f) { const Rgb c = four[k]->at(u, v); o.r += weight[k] * c.r; o.g += weight[k] * c.g; o.b += weight[k] * c.b; } return o; } const Picture* p = a ? a : b; if (!p) return {}; if (!b || !a || morph <= 0) return p->at(u, v); if (morph >= 1) return b->at(u, v); const Rgb y0 = b->at(u, v); const float push = morph * (1 - morph) * .3f * (y0.lum() - .4f); const Rgb x = a->at(u + push, v - push); const auto m = [&](float c, float d) { return c + morph * (d - c); }; return { m(x.r, y0.r), m(x.g, y0.g), m(x.b, y0.b) }; }
     Rgb look(float u, float v) const {
         move(u, v); if (v < 0 || v > 1) { v = v < 0 ? -v : 2 - v; v = std::clamp(v, 0.f, 1.f); } Rgb c = raw(u, v);
         if (blur > 0) { const float d = .035f * blur, e = d * 2; const Rgb p = raw(u + d, v), q = raw(u - d, v), r = raw(u, std::min(1.f, v + e)), s = raw(u, std::max(0.f, v - e)); const float w = .8f * std::min(1.f, blur * 3) * .25f, k = 1 - 4 * w; c = { c.r * k + w * (p.r + q.r + r.r + s.r), c.g * k + w * (p.g + q.g + r.g + s.g), c.b * k + w * (p.b + q.b + r.b + s.b) }; }
@@ -84,30 +86,37 @@ inline float rowPitch(int space, int row) {                        // semitones 
 
 class ImageEngine : public Painter {
 public:
-    ImageSettings set = imageStart(); float bpm = 120; std::vector<PathPoint> drawn; PicturePtr a, b;
+    ImageSettings set = imageStart(); float bpm = 120; const std::vector<PathPoint>* drawn = nullptr; PicturePtr a, b; Lens lens;
+    // one of four sounds around the joystick: every note has its own way through the blend
+    const Stick* stick = nullptr; int corner = 0; std::array<std::atomic<float>, 16> stickX {}, stickY {}; std::array<float, 16> travelled {};
     struct Head { bool on = false; float x = 0, y = 0; }; std::array<std::atomic<float>, 16> seenX {}, seenY {}; std::array<std::atomic<bool>, 16> seen {}; std::atomic<float> clock { 0 }, wheelNow { 0 };
     ImageEngine() { for (auto& s : slot) s = std::make_unique<Slot>(); for (int i = 0; i < kFft; ++i) { const float p = 2 * kPi * (float) i / kFft; cs[(size_t) i] = std::cos(p); sn[(size_t) i] = std::sin(p); } make::Rng r { 77 }; for (auto& p : phases) p = r() * kPi; }
     void reset() { for (auto& s : slot) s->on = false; for (auto& s : seen) s = false; }
-    void start(int i, int key, int, bool legato) override { Slot& s = *slot[(size_t) i]; if (legato && s.on) return; s.on = true; s.down = true; s.p = 0; s.done = false; s.drift = (float) ((key * 37 + (int) ++count * 11) % 100); s.due = 0; s.fresh = true; s.key = key; for (auto& x : s.amp) x = 0; for (auto& x : s.ampR) x = 0; make::Rng r { count * 7919 + 3 }; for (auto& x : s.ph) x = r() * .5f + .5f; }
+    void start(int i, int key, int, bool legato) override { Slot& s = *slot[(size_t) i]; if (legato && s.on) return; travelled[(size_t) i] = 0; share[(size_t) i] = -1; s.on = true; s.down = true; s.p = 0; s.done = false; s.drift = (float) ((key * 37 + (int) ++count * 11) % 100); s.due = 0; s.fresh = true; s.key = key; for (auto& x : s.amp) x = 0; for (auto& x : s.ampR) x = 0; make::Rng r { count * 7919 + 3 }; for (auto& x : s.ph) x = r() * .5f + .5f; }
     void release(int i) override { slot[(size_t) i]->down = false; }
     void prepareTick(const Program& p, const std::array<float, 128>& cc, float) override {
         const float dt = (float) kTick / (float) kRate; lens.a = a.get(); lens.b = b.get(); wheelNow = cc[1]; time += dt * std::exp2(((float) set[ImMotion] - 64) / 18); if (time > 10000) time -= 10000; clock = time; lens.set(set, cc[1], time); common += dt * rate(60); common -= std::floor(common); drift += dt * rate(60) * 2.5f; program = &p;
     }
     const Paint& at(int i, float pitch) override {
+        const Paint& q = seenBy(i, pitch); if (!stick || !stick->on) return q; float x, y, w[4]; travelled[(size_t) i] += (float) kTick / (float) kRate * stick->hz; stick->where(stick->each ? travelled[(size_t) i] : stick->shared, x, y); stickX[(size_t) i] = x; stickY[(size_t) i] = y; Paint& o = given[(size_t) i]; o = q; o.hold = stick->hold; if (stick->melting) return o;
+        Stick::gains(x, y, stick->there, w); const float to = w[corner] * stick->level[(size_t) corner]; float& g = share[(size_t) i]; g = g < 0 ? to : g + .15f * (to - g); o.gain *= g; return o;
+    }
+    const Paint& seenBy(int i, float pitch) {
         Slot& s = *slot[(size_t) i]; if (!set[ImOn] || (!a && !b)) { seen[(size_t) i] = false; return still; } const float dt = (float) kTick / (float) kRate; if (!s.on) return still;
         const float r = rate((float) s.key); if (!s.done) { s.p += dt * r; s.drift += dt * r * 2.5f; } if (s.p >= 1) { if (set[ImLoop]) s.p -= std::floor(s.p); else { s.p = .9999f; s.done = true; } }
-        float p = set[ImTogether] ? common : s.p; p += (float) set[ImStart] / 127; p = p >= 1 && set[ImLoop] ? p - std::floor(p) : std::min(p, 1.f); const PathPoint at = pathAt(set[ImPath], p, set[ImTogether] ? drift : s.drift, drawn); seenX[(size_t) i] = at.x; seenY[(size_t) i] = at.y; seen[(size_t) i] = true;
+        float p = set[ImTogether] ? common : s.p; p += (float) set[ImStart] / 127; p = p >= 1 && set[ImLoop] ? p - std::floor(p) : std::min(p, 1.f); const PathPoint at = pathAt(set[ImPath], p, set[ImTogether] ? drift : s.drift, drawn ? *drawn : none); seenX[(size_t) i] = at.x; seenY[(size_t) i] = at.y; seen[(size_t) i] = true;
         if (--s.due <= 0) { s.due = kEvery; look(s, at); } s.fresh = false;
         ease(s); if (set[ImTone] > 0 || set[ImToneFm] > 0) { tones(s, pitch); s.out.toneL = s.l; s.out.toneR = s.r; } else s.out.toneL = s.out.toneR = nullptr;
         // the operator wave glides from the last one read to the new one
         if (set[ImWave] && program) { s.out.w0 = s.w; s.w = std::min(1.f, s.w + 1.f / kEvery); s.out.w1 = s.w; s.out.wavePrev = s.waveA.data(); s.out.wave = s.waveB.data(); s.out.waveOps = waveMask(); s.hasWave = true; } else { s.out.wave = nullptr; s.out.waveOps = 0; s.hasWave = false; }
         return s.out;
     }
+    bool playing(size_t i) const { return slot[i]->on && slot[i]->down; }
     float brightness(int i) const { return slot[(size_t) i]->light; }
 private:
     static constexpr int kEvery = 12, kFft = 512, kRows = 64;                       // a new look every 8 ms
     struct Slot { bool on = false, down = false, done = false, fresh = true, hasWave = false; int key = 60, due = 0; float p = 0, drift = 0, light = 0, w = 1; Paint out, to; std::array<float, kRows> amp {}, ampTo {}, ampR {}, ampRTo {}, ph {}; std::array<float, kWaveSize + 1> waveA {}, waveB {}; float l[kTick] {}, r[kTick] {}; };
-    std::array<std::unique_ptr<Slot>, 16> slot; Lens lens; float time = 0, common = 0, drift = 0; uint32_t count = 0; const Program* program = nullptr; Paint still; std::array<float, kFft> cs {}, sn {}; std::array<float, kRows> phases {};
+    std::array<std::unique_ptr<Slot>, 16> slot; std::array<Paint, 16> given; std::array<float, 16> share {}; float time = 0, common = 0, drift = 0; uint32_t count = 0; const Program* program = nullptr; Paint still; std::vector<PathPoint> none; std::array<float, kFft> cs {}, sn {}; std::array<float, kRows> phases {};
 
     float rate(float key) const { float hz; if (set[ImSync]) { static const float bars[8] = { 1, .25f, .5f, 1, 2, 4, 8, 16 }; hz = bpm / 240 / bars[set[ImSync]]; } else hz = std::exp2((float) set[ImSpeed] / 12.7f - 5); return hz * std::exp2((key - 60) / 12 * (float) set[ImKey] / 127); }     // free: 32 s to 1/32 s
     unsigned waveMask() const { unsigned car = 0; const auto w = wiringOf(routeOf(*program, 0)); for (int o = 0; o < 6; ++o) if (w.carrier[o]) car |= 1u << o; return set[ImWave] == 1 ? car : set[ImWave] == 2 ? ~car & 63u : 63u; }

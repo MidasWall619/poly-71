@@ -33,10 +33,15 @@ Not part of the original. The way of thinking (height is pitch, brightness is le
 all MetaSynth. Code, brushes, filters and artwork are our own. A picture is kept as 512 x 256 points. For each held note a playhead reads a column, or a point on a
 path, and that drives the levels of the six operators, their waveform, a bank of up to 64 partials, and what red, green and blue are pointed at.
 
+## The Blend Room
+Not part of the original either. A joystick in the way of the vector synths of the time (Sequential, Korg) steers between four sounds. Layered, each corner has its own
+engine and each note its own place on the move. Melted, one engine plays the weighted mean of all values; wiring and waves come from the heaviest sound, and
+all notes follow the newest one's move. Voices grown from pictures are brought to one loudness by their carriers.
+
 ## Credits
 - Derek Cook's notes on Yamaha synth file formats (SY77 disks, wave cards): facts only, no code.
 - Sysex77 by nseaSeb (MIT): offsets of the bulk dump and the routing of the 45 algorithms.
 - Montserrat (SIL Open Font License).
 
 ## Tests
-`checks` measures the engine, `hosttest [folder] [picture]` drives the plugin like a host and takes pictures of the panel, `render <folder> [picture.ppm]` writes the demos.
+`hosttest demos <folder>` writes the joystick demos. `checks` measures the engine, `hosttest [folder] [picture]` drives the plugin like a host and takes pictures of the panel, `render <folder> [picture.ppm]` writes the demos.

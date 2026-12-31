@@ -105,7 +105,7 @@ private:
             Note& x = notes[(size_t) s]; if (!x.used) continue; auto& i = x.info; i.bend = bend; i.master = machine.tune / 100; const int k = i.played; const bool hit = zone == 0 || (zone == 1 && k == top) || (zone == 2 && k == bottom) || (zone == 3 && k >= split) || (zone == 4 && k < split); i.touch += .15f * (std::max(hit ? touch : 0.f, poly[(size_t) (k & 127)]) - i.touch);
             if (i.key != i.target) { const float speed = 60.f / (.02f + 4 * std::pow((float) prog.c(PortaTime) / 127, 2.4f)) * (float) kTick / (float) kRate; i.key = std::abs(i.target - i.key) <= speed || prog.c(PortaTime) == 0 ? i.target : i.key + (i.target > i.key ? speed : -speed); }
             const Paint& paint = painter ? painter->at(s, i.key) : still; if (x.dying) x.die = std::max(0.f, x.die - .16f);
-            if (x.drumKey >= 0) { drum(x, volume, dry, send); continue; }
+            if (x.drumKey >= 0) { drum(x, volume * paint.gain, dry, send); continue; }
             float out[4][kTick]; bool alive = false, have4[4] {}; float tap[kTick];
             // samples that feed operators come first, unless the sample element is itself set to play the operators
             for (int pass = 0; pass < 2; ++pass) for (int e = 0; e < m.elements; ++e) {
