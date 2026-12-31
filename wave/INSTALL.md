@@ -14,7 +14,9 @@ An eight-voice wavetable synthesizer with analog-style filters, modelled on the 
 
 ## Playing it
 - Turn WAVES-OSC while holding a note: that walks through the 64 waves of the table. ENV 1 WAVES lets the envelope do the walking.
-- Click the top line of the display for the list of programs. Right-click WAVETB for the list of wavetables.
+- Click the top line of the display for the list of programs, sorted into Brandung, Wild and 1982 tour.
+- LOAD PPG PROGRAMS OR WAVES reads programs saved from a real PPG Wave 2.2 or 2.3 (.syx, .bin, or a .wav recording of its data cassette). They join the list as "Your PPG file".
+- Right-click WAVETB for the list of wavetables.
 - In the display, click a setting and type a number, use - and +, or drag up and down. The bottom line says what it does.
 - A program has two groups, A and B. In keyboard mode 0 only the chosen group plays. In modes 1 to 3 both play on each key, and in 4 to 8 they split the keyboard.
 - MOD is the modulation wheel's stored position. It sets how deep the LFO goes; your own wheel adds to it.

@@ -10,10 +10,10 @@ enum S { TableNo, Keyb, Split, Sound, Sem1, Volume = Sem1 + 8, Basis, Tune, Spee
 struct Def { const char *id, *label, *name; int low, high, start; };
 inline const std::array<Def, kGroup>& groupDefs() {
     static const std::array<Def, kGroup> d { {
-        { "lfodelay", "DELAY", "LFO Delay", 0, 63, 0 }, { "lfoshape", "WAVESHAPE", "LFO Waveshape", 0, 63, 0 }, { "lforate", "RATE", "LFO Rate", 0, 63, 50 }, { "moddepth", "MOD", "Stored Modulation", 0, 63, 0 },
-        { "a1", "ATTACK", "Env 1 Attack", 0, 63, 0 }, { "d1", "DECAY", "Env 1 Decay", 0, 63, 32 }, { "s1", "SUSTAIN", "Env 1 Sustain", 0, 63, 30 }, { "r1", "RELEASE", "Env 1 Release", 0, 63, 20 },
-        { "a2", "ATTACK", "Env 2 Attack", 0, 63, 0 }, { "d2", "DECAY", "Env 2 Decay", 0, 63, 32 }, { "s2", "SUSTAIN", "Env 2 Sustain", 0, 63, 63 }, { "r2", "RELEASE", "Env 2 Release", 0, 63, 20 },
-        { "a3", "ATTACK", "Env 3 Attack", 0, 63, 0 }, { "d3", "DECAY", "Env 3 Decay", 0, 63, 20 }, { "att3", "ATT", "Env 3 Attenuation", 0, 63, 32 },
+        { "lfodelay", "DELAY", "LFO Delay", 0, 63, 0 }, { "lfoshape", "WAVESHAPE", "LFO Waveshape", 0, 63, 0 }, { "lforate", "RATE", "LFO Rate", 0, 63, 32 }, { "moddepth", "MOD", "Stored Modulation", 0, 63, 0 },
+        { "a1", "ATTACK", "Env 1 Attack", 0, 63, 0 }, { "d1", "DECAY", "Env 1 Decay", 0, 63, 14 }, { "s1", "SUSTAIN", "Env 1 Sustain", 0, 63, 30 }, { "r1", "RELEASE", "Env 1 Release", 0, 63, 8 },
+        { "a2", "ATTACK", "Env 2 Attack", 0, 63, 0 }, { "d2", "DECAY", "Env 2 Decay", 0, 63, 14 }, { "s2", "SUSTAIN", "Env 2 Sustain", 0, 63, 63 }, { "r2", "RELEASE", "Env 2 Release", 0, 63, 8 },
+        { "a3", "ATTACK", "Env 3 Attack", 0, 63, 0 }, { "d3", "DECAY", "Env 3 Decay", 0, 63, 8 }, { "att3", "ATT", "Env 3 Attenuation", 0, 63, 32 },
         { "cutoff", "VCF CUTOFF", "VCF Cutoff", 0, 63, 63 }, { "emphasis", "VCF EMPHASIS", "VCF Emphasis", 0, 63, 0 }, { "wosc", "WAVES-OSC", "Waves Osc", 0, 63, 0 }, { "wsub", "WAVES-SUB", "Waves Sub", 0, 63, 0 },
         { "env1vcf", "ENV 1 VCF", "Env 1 to VCF", 0, 63, 0 }, { "env2loud", "ENV 2 LOUDNESS", "Env 2 to Loudness", 0, 63, 56 }, { "env1waves", "ENV 1 WAVES", "Env 1 to Waves", 0, 63, 0 },
         { "uw", "UW", "Upper Waves", 0, 1, 0 }, { "sw", "SW", "Sub Waves Mode", 0, 3, 0 }, { "kw", "KW", "Keyboard to Waves", 0, 7, 0 }, { "kf", "KF", "Keyboard to Filter", 0, 7, 3 }, { "kl", "KL", "Keyboard to Loudness", 0, 7, 4 },

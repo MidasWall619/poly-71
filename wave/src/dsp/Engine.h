@@ -13,9 +13,11 @@ constexpr long kMaxStep = 32767;                            // the step has 15 b
 // Knobs give 0 to 63, but the program reads many of them more coarsely (owner's manual, table 11.4).
 inline int coarse(int k, int steps) { return k * steps / 64; }
 inline double part(int k, int steps) { return (double) coarse(k, steps) / (steps - 1); }
-inline double attackTime(int k) { const int n = coarse(k, 16); return n == 0 ? 0 : .012 * std::pow(14 / .012, (n - 1) / 14.0); }
-inline double decayTime(int k) { const int n = coarse(k, 32); return n == 0 ? .001 : .02 * std::pow(30 / .02, (n - 1) / 30.0); }   // from full to nothing
-inline double lfoRate(int k) { return .2 * std::pow(60.0, part(k, 32)); }
+// The times are not in any document. These curves fit what the factory programs ask for by name: decay 14 for a xylophone, 16 for a
+// marimba, 18 to 22 for a vibraphone and 22 for a grand piano; attack 16 for strings; LFO 24 for a tremolo and 28 to 38 for vibrato.
+inline double attackTime(int k) { return .0094 * std::pow(coarse(k, 16), 2.5); }                      // 0 to 8 s
+inline double decayTime(int k) { return .001 + .0026 * std::pow(coarse(k, 32), 3); }                  // 0 to 77 s, from full to nothing
+inline double lfoRate(int k) { return .3 * (coarse(k, 32) + 1); }                                     // 0.3 to 9.6 Hz
 
 struct Envelope {                                            // straight lines; the filter and loudness chips bend them into curves
     enum Stage { Off, Attack, Decay, Release } stage = Off; double v = 0; bool endAfterAttack = false;
