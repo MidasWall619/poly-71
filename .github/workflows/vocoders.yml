@@ -1,98 +1,88 @@
 name: Build vocoder plugins
 
+# GitHub's Mac pool is short of machines: a job that gets none is cancelled after 15 minutes. Each chain below
+# tries the next Mac label only when the previous one never got a machine, so real build errors are not repeated.
 on:
   push:
-    paths: ["vocoders/**", ".github/workflows/vocoders.yml"]
+    paths: ["vocoders/**", ".github/workflows/vocoders*.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: vocoders-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            name: macOS
-            cmake_args: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-          # Same universal build on another pool, for when the first has no free machines.
-          - os: macos-15-intel
-            name: macOS-alt
-            cmake_args: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-          - os: windows-latest
-            name: Windows
-            cmake_args: ""
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        working-directory: vocoders
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
+  windows:
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: windows-latest, artifact: Chorale-Windows }
 
-      - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
+  mac-arm-1:
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-latest, artifact: Chorale-macOS }
 
-      - name: Circuit checks
-        run: |
-          cmake --build build --config Release --target checks
-          if [ -x build/checks ]; then build/checks; else build/Release/checks.exe; fi
+  mac-arm-2:
+    needs: mac-arm-1
+    if: ${{ always() && needs.mac-arm-1.result != 'skipped' && needs.mac-arm-1.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-15, artifact: Chorale-macOS }
 
-      - name: Build
-        run: |
-          T="Chorale330_VST3 Chorale330_Standalone Chorale350_VST3 Chorale350_Standalone"
-          if [ "$RUNNER_OS" = macOS ]; then T="$T Chorale330_AU Chorale350_AU"; fi
-          cmake --build build --config Release --parallel 4 --target $T
+  mac-arm-3:
+    needs: mac-arm-2
+    if: ${{ always() && needs.mac-arm-2.result != 'skipped' && needs.mac-arm-2.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-26, artifact: Chorale-macOS }
 
-      - name: Package (macOS installer)
-        if: runner.os == 'macOS'
-        run: |
-          set -e
-          mkdir -p dist
-          VER="0.1.${{ github.run_number }}"
-          PKGS=()
-          pack() { # kind, bundle, install location, id
-            mkdir -p "pkgroot/$4"
-            codesign --force --deep --sign - "$2"          # ad-hoc, so Apple Silicon will load it
-            ditto "$2" "pkgroot/$4/$(basename "$2")"
-            pkgbuild --analyze --root "pkgroot/$4" "$4.plist"
-            # Not "relocatable": otherwise Installer updates a stray copy somewhere else instead.
-            python3 -c 'import plistlib,sys; f=sys.argv[1]; d=plistlib.load(open(f,"rb")); [c.update(BundleIsRelocatable=False) for c in d]; plistlib.dump(d,open(f,"wb"))' "$4.plist"
-            pkgbuild --root "pkgroot/$4" --component-plist "$4.plist" --identifier "com.polyemu.$4" --version "$VER" --install-location "$3" "$4.pkg"
-            PKGS+=(--package "$4.pkg")
-          }
-          for n in 330 350; do
-            A=build/Chorale${n}_artefacts/Release
-            pack vst3 "$A/VST3/Chorale $n.vst3" /Library/Audio/Plug-Ins/VST3 chorale$n.vst3
-            pack au "$A/AU/Chorale $n.component" /Library/Audio/Plug-Ins/Components chorale$n.au
-            pack app "$A/Standalone/Chorale $n.app" /Applications chorale$n.app
-          done
-          productbuild "${PKGS[@]}" dist/Chorale-Installer.pkg
-          pkgutil --payload-files dist/Chorale-Installer.pkg | head -40
-          cp INSTALL.md dist/
+  mac-arm-4:
+    needs: mac-arm-3
+    if: ${{ always() && needs.mac-arm-3.result != 'skipped' && needs.mac-arm-3.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-latest, artifact: Chorale-macOS }
 
-      - name: Package (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          mkdir -p dist
-          for n in 330 350; do
-            cp -R "build/Chorale${n}_artefacts/Release/VST3/Chorale $n.vst3" dist/
-            cp "build/Chorale${n}_artefacts/Release/Standalone/Chorale $n.exe" dist/
-          done
-          cp INSTALL.md dist/
+  mac-arm-5:
+    needs: mac-arm-4
+    if: ${{ always() && needs.mac-arm-4.result != 'skipped' && needs.mac-arm-4.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-15, artifact: Chorale-macOS }
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Chorale-${{ matrix.name }}
-          path: vocoders/dist
+  mac-arm-6:
+    needs: mac-arm-5
+    if: ${{ always() && needs.mac-arm-5.result != 'skipped' && needs.mac-arm-5.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-26, artifact: Chorale-macOS }
 
-      - name: Validate
-        run: |
-          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_$RUNNER_OS.zip
-          if [ "$RUNNER_OS" = Windows ]; then 7z x -y -opv pv.zip > /dev/null; else ditto -xk pv.zip pv; fi
-          PV=pv/pluginval.exe; if [ "$RUNNER_OS" = macOS ]; then PV=pv/pluginval.app/Contents/MacOS/pluginval; fi
-          for n in 330 350; do
-            "$PV" --strictness-level 8 --skip-gui-tests --validate-in-process --validate "$PWD/build/Chorale${n}_artefacts/Release/VST3/Chorale $n.vst3"
-          done
+  mac-intel-1:
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-26-intel, artifact: Chorale-macOS-b }
+
+  mac-intel-2:
+    needs: mac-intel-1
+    if: ${{ always() && needs.mac-intel-1.result != 'skipped' && needs.mac-intel-1.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-15-intel, artifact: Chorale-macOS-b }
+
+  mac-intel-3:
+    needs: mac-intel-2
+    if: ${{ always() && needs.mac-intel-2.result != 'skipped' && needs.mac-intel-2.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-26-intel, artifact: Chorale-macOS-b }
+
+  mac-intel-4:
+    needs: mac-intel-3
+    if: ${{ always() && needs.mac-intel-3.result != 'skipped' && needs.mac-intel-3.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-15-intel, artifact: Chorale-macOS-b }
+
+  mac-intel-5:
+    needs: mac-intel-4
+    if: ${{ always() && needs.mac-intel-4.result != 'skipped' && needs.mac-intel-4.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-26-intel, artifact: Chorale-macOS-b }
+
+  mac-intel-6:
+    needs: mac-intel-5
+    if: ${{ always() && needs.mac-intel-5.result != 'skipped' && needs.mac-intel-5.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-15-intel, artifact: Chorale-macOS-b }
