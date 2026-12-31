@@ -90,14 +90,18 @@ inline Wiring wiringOf(const Route& r) {
     return w;
 }
 
-// ---- the 16 operator waveforms. x runs 0..1 over one cycle. 1-8 are known shapes, 9-16 are fitted to the manual's harmonic limits.
+// ---- the 16 operator waveforms. x runs 0..1 over one cycle.
+// From the drawings on p. 122-123 of the SY77 manual. Each is put together from quarters of a sine or of a squared sine; which quarter is which
+// was settled by the harmonics that the manual lists beside each drawing.
 inline float opShape(int w, float x) {
-    const float s = std::sin(2 * kPi * x), d = std::sin(4 * kPi * x), a = std::abs(s); const bool h = x < .5f, q = x < .25f;
+    const auto up = [](bool square, float f) { const float s = std::sin(.5f * kPi * f); return square ? s * s : s; };
+    const auto wave = [&](float phase, bool a, bool b, bool c, bool d) { const int i = (int) phase & 3; const float f = phase - std::floor(phase); return i == 0 ? up(a, f) : i == 1 ? up(b, 1 - f) : i == 2 ? -up(c, f) : -up(d, 1 - f); };
+    const bool h = x < .5f; const float one = 4 * x, two = 8 * x; const auto held = [&](bool a, bool b, bool c, bool d) { return x >= .375f && x < .875f ? -1.f : wave(two, a, b, c, d); };   // stays at the bottom for half a cycle
     switch (w) {
-        case 0: return s; case 1: return s * a; case 2: return h ? s : 0; case 3: return h ? s * s : 0;
-        case 4: return h ? d : 0; case 5: return h ? d * std::abs(d) : 0; case 6: return h ? std::abs(d) : 0; case 7: return h ? d * d : 0;
-        case 8: return h ? s : -s * s; case 9: return q ? d : 0; case 10: return q ? d * d : 0; case 11: return h ? d * std::abs(d) : .5f * d;
-        case 12: return 2 * a - 1 + .25f * s * a; case 13: return q ? s : h ? 1 - a : 0; case 14: return .6f * (s * a + d); default: return q ? d * d : h ? 0 : -.5f * s * s;
+        case 0: return wave(one, 0, 0, 0, 0); case 1: return wave(one, 1, 1, 1, 1); case 2: return h ? wave(one, 0, 0, 0, 0) : 0; case 3: return std::abs(wave(two, 1, 1, 1, 1)) * (h ? 1.f : -1.f);
+        case 4: return h ? wave(two, 0, 0, 0, 0) : 0; case 5: return h ? wave(two, 1, 1, 1, 1) : 0; case 6: return h ? std::abs(wave(two, 0, 0, 0, 0)) : 0; case 7: return h ? std::abs(wave(two, 1, 1, 1, 1)) : 0;
+        case 8: return h ? wave(two, 1, 0, 0, 1) : 0; case 9: return h ? wave(one, 1, 0, 0, 0) : 0; case 10: return wave(one, 1, 0, 0, 1); case 11: return wave(one, 0, 0, 1, 1);
+        case 12: return held(0, 0, 0, 0); case 13: return held(1, 1, 1, 1); case 14: return held(0, 1, 1, 1); default: return held(0, 1, 1, 0);
     }
 }
 constexpr int kWaveBits = 12, kWaveSize = 1 << kWaveBits;

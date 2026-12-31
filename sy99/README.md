@@ -9,6 +9,7 @@ No Yamaha program code, wave or factory voice is in this folder. The 267 stand-i
 - Every voice parameter with its range, order and names: 1,700 voice faders plus nine for each of the 61 drum keys.
 - Six operators with two inputs each, two accumulators, three feedback paths, noise and AWM as modulators, 45 algorithms, envelopes with loop and hold,
   two filters per element with their own envelopes, dynamic pan, micro tuning, 63 effect types with their parameters.
+- The 16 operator waveforms, from their drawings and the harmonics listed beside them.
 - Voice modes, notes per mode, and which elements they use.
 
 ## Checked against real files
@@ -18,7 +19,6 @@ No Yamaha program code, wave or factory voice is in this folder. The 267 stand-i
 ## Inferred
 - Envelope and LFO speeds, filter frequencies, velocity curves and modulation depths: no document gives them in seconds, hertz or decibels.
   They follow the known behaviour of Yamaha's FM instruments and have not been measured against an SY99.
-- Operator waves 9 to 16: built to the harmonic limits the manual states, not copied from its drawings.
 - The 64 preset pan curves, and the few micro tunings the manual names but does not list.
 - Effects: names, parameters and ranges are the manual's. What is inside each one is ours.
 - The SY99's extra message ("0040VC") was worked out from one example file. Exported voices leave the effects off and the pan centred.
@@ -31,7 +31,7 @@ No Yamaha program code, wave or factory voice is in this folder. The 267 stand-i
 ## The image engine
 Not part of the original. The way of thinking (height is pitch, brightness is level, left to right is time) comes from the image synths of the 1990s, above
 all MetaSynth. Code, brushes, filters and artwork are our own. A picture is kept as 512 x 256 points. For each held note a playhead reads a column, or a point on a
-path, and that drives the levels of the six operators, their waveform, a bank of up to 128 partials, and what red, green and blue are pointed at.
+path, and that drives the levels of the six operators, their waveform, a bank of up to 64 partials, and what red, green and blue are pointed at.
 
 ## Credits
 - Derek Cook's notes on Yamaha synth file formats (SY77 disks, wave cards): facts only, no code.
