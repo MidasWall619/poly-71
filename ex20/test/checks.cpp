@@ -9,7 +9,7 @@ static int failed = 0;
 static void check(bool ok, const char* what, double got = 0) { printf("%s  %s (%.4g)\n", ok ? "ok  " : "FAIL", what, got); failed += !ok; }
 static double level(const std::vector<float>& x, double hz, double fs) {
     std::complex<double> a = 0; double w = 0; const size_t n = x.size();
-    for (size_t i = 0; i < n; ++i) { const double h = 0.5 - 0.5 * std::cos(2 * kPi * i / n); a += std::polar(h * x[i], -2 * kPi * hz * i / fs); w += h; }
+    for (size_t i = 0; i < n; ++i) { const double h = 0.5 - 0.5 * std::cos(2 * kPi * i / n); a += h * x[i] * std::polar(1.0, -2 * kPi * hz * i / fs); w += h; }
     return 2 * std::abs(a) / w;
 }
 static std::vector<float> play(Engine& e, int note, int vel, double skip, double len, double fs, int side = 0) {
