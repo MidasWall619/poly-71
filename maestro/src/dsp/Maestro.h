@@ -61,26 +61,34 @@ struct Osc {
             const double d = std::clamp((p1 - at) / cycles, 0.0, 1.0); prev += dv * d * d * .5; now -= dv * (1 - d) * (1 - d) * .5;
         };
         const double end = std::min(p1, (double)div);
-        if (w == Saw) { const double at = std::floor(end / pre) * pre; if (at > p0 && at < div) step(at, unit); }
+        if (w == Saw) { const int len = pre * coarse; const double at = std::floor(end / len) * len; if (at > p0 && at < div) step(at, unit * coarse); }
         else { const double at = w == Square ? high() : width(); if (at > p0 && at <= end) step(at, w == Square ? -5.0 : -21.6); }
         if (p1 >= div) {
-            const double at = div; step(at, w == Saw ? -unit * std::floor((div - 1) / (double)pre) : w == Square ? 5.0 : 21.6);
+            const double at = div; step(at, w == Saw ? -unit * coarse * std::floor((div - 1) / (double)(pre * coarse)) : w == Square ? 5.0 : 21.6);
             pos = p1 - at; latched = div / pre; div = next; rescale();
-        } else pos = p1;
-        const double y = w == Saw ? std::floor(pos / pre) * 10.0 / code() : w == Square ? (pos < high() ? 5.0 : 0.0) : (pos < width() ? 10.8 : -10.8);
+            coarse = bits > 0 ? (latched >> bits) + 1 : 1;
+            flip = -flip; const double d = std::clamp(pos / cycles, 0.0, 1.0); sub = heldSub + carrySub + flip * d * d; carrySub = -flip * (1 - d) * (1 - d);
+        } else { pos = p1; sub = heldSub + carrySub; carrySub = 0; }
+        heldSub = flip;
+        const double y = w == Saw ? std::floor(pos / (pre * coarse)) * coarse * 10.0 / code() : w == Square ? (pos < high() ? 5.0 : 0.0) : (pos < width() ? 10.8 : -10.8);
         const double out = held + carry + prev; held = y; carry = now;
         return w == Saw ? std::min(out, 11.0) : out;             // a big jump down in pitch overruns DA1 for one period
     }
     // The feedback converter only sees the top seven bits of the latched count; its three lowest are tied high.
     double code() const { return (latched & ~7) | 7; }
     int div = 0;
+    int bits = 0;                                            // mod: how many converter bits still work, 0 = all
+    double sub = 0;                                          // mod: one more divide-by-two stage, +-1
 private:
     // Below the instrument's own keyboard the ten-bit counter would overflow; there (only) it is given a slower clock.
     void rescale() { const int old = pre; pre = 32; while (div / pre > 1023) pre *= 2; if (pre != old) latched = latched * old / pre; }
     double high() const { return (div + 1) / 2; }            // 8253 in mode 3
     // DA3.2 flips where the ramp passes 1.12 V; the smoothing filter in front of it eats about 10 us.
-    double width() const { return std::max(8.0, .112 * code() * pre - 10e-6 * kMaster); }
-    double pos = 0, carry = 0, held = 0; int next = 0, latched = 500, pre = 32;
+    double width() const {
+        if (coarse > 1) return std::min(std::ceil(.112 * code() / coarse) * coarse * pre, (double)div - pre);
+        return std::max(8.0, .112 * code() * pre - 10e-6 * kMaster);
+    }
+    double pos = 0, carry = 0, held = 0; int next = 0, latched = 500, pre = 32, coarse = 1; double flip = 1, heldSub = 1, carrySub = 0;
 };
 
 // ---- One voice: three envelope networks into one capacitor, and a single transistor as the amplifier ----------------------------
@@ -92,10 +100,11 @@ struct Voice {
     }
     void gate(bool on) { gateOn = on; }
     // busA: decay line voltage at this voice's 22k. Returns the current into the mixing node, amps.
-    double tick(const Timbre& t, double cycles, double busA) {
+    // subVolts: the sub-octave mod at the collector node. rail: supply voltage, 1 = healthy.
+    double tick(const Timbre& t, double cycles, double busA, double subVolts = 0, double rail = 1) {
         const double dt = 1 / fs, C1 = 10e-6, C3 = 1e-6;
         // Envelopes. The transistor pair gives 11.4 V while the key is down, about 0 V otherwise.
-        const double g1 = gateOn && t.env == 1 ? 11.4 : 0, g2 = gateOn && t.env == 2 ? 11.4 : 0, g3 = gateOn && t.env == 3 ? 11.4 : 0;
+        const double key = 11.4 * rail, g1 = gateOn && t.env == 1 ? key : 0, g2 = gateOn && t.env == 2 ? key : 0, g3 = gateOn && t.env == 3 ? key : 0;
         double i3 = 0;                                       // current into C3
         auto shaper = [&](double& c, double source, double rs, double rout) { // C1 or C2, its clamp diode, 100k and a diode to C3
             double node = source - c;
@@ -120,6 +129,7 @@ struct Voice {
         else if (t.wave == Square) x = x * 100 / (10e3 + 2250 + 100);
         else x = x * .0656 * 100 / (3083 + 2250 + 100);
         if (t.wave != Pulse) { dcX += (x - dcX) * dt / (t.wave == Saw ? .048 : .124); x -= dcX; }  // C29, C1; the pulse is DC coupled
+        if (subVolts > 0) x += subVolts * osc.sub;
 
         // KT3102EM with a fixed base current and almost no collector voltage: a current-controlled resistor.
         const double ib = std::max(0.0, v3 - .62 - ve) / 820e3;
@@ -152,14 +162,16 @@ struct Vcf {
         fc = std::min(cutoff(amps), .40 * fs);
         w = std::tan(pi * fc / fs) / std::sqrt(kA * kB);
     }
-    double tick(double vin, double r) {                      // r: РЕЗОНАНС 0..1
+    // r: РЕЗОНАНС 0..1. howl: the mod, 0..1; it takes the damping away, then feeds back through a limiter.
+    double tick(double vin, double r, double howl = 0) {
         const double kr = (1 - r) * 47e3 / (47e3 + 10e3 * r * (1 - r)) ;
-        const double d = kFixed + kr * kA;
+        const double d = kFixed + kr * kA - howl * (kr * kA + .016 * limit);
         // Trapezoidal; the input pairs limit how fast each stage can move.
         const double g1 = w * n1, g2 = w * n2 * kB;
         const double bpv = (s1 - g1 * kA * (vin + s2)) / (1 + g1 * d + g1 * kA * g2), lpv = s2 + g2 * bpv;
         const double u1 = (kA * (vin + lpv) + d * bpv) / (2 * kVt), u2 = kB * bpv / (2 * kVt);
         n1 = std::abs(u1) < 1e-3 ? 1 : std::tanh(u1) / u1; n2 = std::abs(u2) < 1e-3 ? 1 : std::tanh(u2) / u2;
+        if (howl > 0) { const double u = bpv / .45; limit = std::abs(u) < 1e-3 ? 1 : std::tanh(u) / u; }
         s1 = clip(2 * bpv - s1, kRail); s2 = clip(2 * lpv - s2, kRail);
         return clip(lpv, kRail);
     }
@@ -167,7 +179,7 @@ struct Vcf {
     static constexpr double kG = 1 / 1e3 + 3 / 47e3 + 1 / 150e3, kA = (1 / 47e3) / kG, kB = 1.0 / 48.0, kFixed = .62 * (1 / 150e3) / kG; // .62: the op-amps' own lag sharpens the peak, fitted to the museum filter sweep
     static constexpr double kIdle = 1.58e-10;                // trimmer R164: fully open without an envelope is about 10 kHz
 private:
-    double fs = 96000, w = .1, s1 = 0, s2 = 0, n1 = 1, n2 = 1;
+    double fs = 96000, w = .1, s1 = 0, s2 = 0, n1 = 1, n2 = 1, limit = 1;
 };
 
 // ---- Everything after the voices: fixed filters per timbre -------------------------------------------------------------------------
@@ -194,13 +206,13 @@ struct Tone {
         vcf.prepare(fs);
     }
     // v: volts after DA1.1. Returns volts after DA6.2.
-    double tick(Path p, double v, double resonance) {
+    double tick(Path p, double v, double resonance, double howl = 0) {
         double i = 0;
         switch (p) {
             case PianoPath: i = piano.tick(v) / 100e3; break;
             case HarpsiPath: i = clip(harpsi.tick(v), kRail) / 47e3; break;
             case StringPath: { double s = 0; for (auto& b : body) s += b.tick(v); i = bodyOut.tick(clip(s, kRail)); break; }
-            case FilterPath: { const double y = vcf.tick(v * .4665, resonance); dc += coupling * (y - dc); i = (y - dc) / 47e3; break; }  // R126 R131 R139, C57 R133
+            case FilterPath: { const double y = vcf.tick(v * .4665, resonance, howl); dc += coupling * (y - dc); i = (y - dc) / 47e3; break; }  // R126 R131 R139, C57 R133
             case PiccoloPath: i = piccolo.tick(v); break;
             case FlutePath: i = flute.tick(v); break;
             case ClarinetPath: i = clarinet.tick(v); break;
@@ -209,6 +221,8 @@ struct Tone {
         }
         return clip(i * kGainTrim, kRail);
     }
+    // Mod: any other timbre, after its own fixed filter, through the shared one at the same level.
+    double through(double y, double resonance, double howl) { const double f = vcf.tick(y * .4665, resonance, howl) / .4665; dc += coupling * (f - dc); return clip(f - dc, kRail); }
     Vcf vcf;
     static constexpr double kGainTrim = 51e3;                // trimmer R154 (100k), set so the clarinet A comes out at the 2 V drawn on the chorus sheet
 private:
@@ -226,14 +240,14 @@ struct Chorus {
         for (int k = 0; k < 2; ++k) { sk(lp[(size_t)(2 * k)], 4.7e-9, 100e-12); sk(lp[(size_t)(2 * k + 1)], 3.3e-9, 470e-12); }
         line.fill(0); held = x1 = hf = lf = quiet = mix = 0; w = 0;
     }
-    double tick(double x, double knob, bool on) {
+    double tick(double x, double knob, bool on, double slow = 1) { // slow: the clock bend mod, times
         // DA9: triangle, +-8 V, one second.
         lfo += 1 / fs; if (lfo >= 1) lfo -= 1;
         const double tri = 8 * (4 * std::abs(lfo - .5) - 1) * knob;
         const double dry = lp[1].tick(lp[0].tick(x));
         // DD31, a 555 whose control pin is pulled about through 18k; trimmed by the drawing's own "20 us with the chorus off".
         const double pin5 = (8 / 3333.0 + tri / 18e3) / (1 / 3333.0 + 1 / 18e3);
-        const double period = 15e3 * 1500e-12 * std::log(12 / (12 - pin5)) + 1.4e-6;
+        const double period = (15e3 * 1500e-12 * std::log(12 / (12 - pin5)) + 1.4e-6) * slow;
         // DT1: 1024 buckets, two per full clock, and the clock is the 555 halved.
         const double inc = 1 / (2 * period * fs); clock += inc; double y = held;
         if (clock >= 1) {
@@ -260,12 +274,16 @@ private:
 };
 
 // ---- Key assigner and arpeggio, as the owner's manual describes them ---------------------------------------------------------------------
+// The added circuit mods. Each fades in and out over 10 ms; with all of them off the stock circuit runs, to the last bit.
+enum Mod { FilterAll, Scream, LooseClocks, Crush, SubOctave, ChorusBend, Supply, Drive, kMods };
+
 struct Controls {
     int group = Keys, reg = 0;                              // power-on state: clavinet
     double tune = 0;                                        // semitones, +-2
     double chorus = 0, vibRate = 0, vibDepth = 0, cutoff = .6, resonance = 0, decay = .2, volume = .7, speed = .5; // 0..1
     bool chorusOn = false, start = false, keyMode = false, tremolo = false, backAndForth = false, doubled = false;
     double bend = 0, stick = 0, bendRange = 3.3;            // joystick
+    std::array<bool, kMods> mod{}; std::array<double, kMods> amount{.5, .6, .4, .7, .5, .4, .5, .5};
 };
 
 class Engine {
@@ -273,7 +291,7 @@ public:
     void prepare(double hostRate) {
         os = hostRate < 60000 ? 2 : 1; fs = hostRate * os;
         for (auto& v : voices) { v = {}; v.prepare(fs); } tone.prepare(fs); chorus.prepare(fs); down = {};
-        slot.fill(-1); held.clear(); bus = busB = 0; stepClock = 0; stepIndex = 0; setPitchAll();
+        slot.fill(-1); held.clear(); bus = busB = 0; wet.fill(0); knob = c.amount; load = driveDc = 0; loose.fill(1); stepClock = 0; stepIndex = 0; setPitchAll();
     }
     Controls c;
 
@@ -288,6 +306,7 @@ public:
     }
     bool arpOn() const { return c.keyMode || c.start; }     // in КЛАВ mode the block runs whatever ПУСК says
     static double stepHz(double k) { return 20 / (1 + 13.75 * (1 - k)); }   // R22 240k + R11 3.3M
+    static int crushBits(double k) { return 8 - (int)std::lround(7 * k); }
     static double vibratoHz(double k) { const double v = .6 + (kLfoRail - .6) * k; return v / (150e3 * .1e-6) / (4 * kLfoRail * 22 / 47); }
 
     double process() {
@@ -335,15 +354,30 @@ private:
             for (size_t v = 0; v < 4; ++v) voices[v].gate(slot[v] >= 0 && (c.tremolo || slot[v] == sequence[(size_t)k]));
         } else if (stepClock >= .5) for (auto& v : voices) v.gate(false);
     }
+    // How far a mod is in, times its knob.
+    double m(Mod i) const { return wet[i] * knob[i]; }
     double tick() {
         const Timbre t = timbre(c.group, c.reg); const bool filtered = t.path == FilterPath;
+        for (size_t i = 0; i < kMods; ++i) { const double to = c.mod[i] ? 1 : 0, by = 1 / (.010 * fs); wet[i] = wet[i] < to ? std::min(to, wet[i] + by) : std::max(to, wet[i] - by); knob[i] += (c.amount[i] - knob[i]) / (.004 * fs); }
         if (arpOn()) arpTick();
         else for (size_t v = 0; v < 4; ++v) if (retrigger[v] > 0 && --retrigger[v] == 0) voices[v].gate(slot[v] >= 0);
         // Vibrato: DA1 integrator and trigger. Depth knob through 360k, joystick through 47k over part of its track.
         lfo += vibratoHz(c.vibRate) / fs; if (lfo >= 1) lfo -= 1;
         const double sm = 1 / (.004 * fs); depth += sm * (.115 * c.vibDepth + .12 * c.stick - depth); bend += sm * (c.bend * c.bendRange + c.tune - bend);
         if (--pitchWait <= 0) { pitchWait = 8; ratio = std::pow(2.0, bend / 12); }
-        const double cycles = kMaster / fs * ratio * (1 + depth * (4 * std::abs(lfo - .5) - 1));
+        double cycles = kMaster / fs * ratio * (1 + depth * (4 * std::abs(lfo - .5) - 1)), rail = 1;
+        clock += 1 / fs;
+        if (wet[Supply] > 0) {                               // every sounding voice pulls the supply down; 100 Hz ripple grows with the load
+            double use = 0; for (auto& v : voices) use += std::clamp(v.envelope() / 9, 0.0, 1.0) / 4;
+            load += (use - load) / ((use > load ? .09 : .35) * fs);
+            const double k = m(Supply), hum = std::abs(std::sin(pi * 100 * clock)) - .64, sag = k * (load * (1 + .22 * hum));
+            rail = 1 - .55 * sag; cycles *= 1 - .13 * sag;
+        }
+        if (wet[LooseClocks] > 0) { if (--looseWait <= 0) { looseWait = 16; for (size_t v = 0; v < 4; ++v) {
+            static constexpr double off[4] = {-.55, .35, .8, -.9}, hz[4] = {.23, .31, .17, .37};
+            const double w = 2 * pi * hz[v] * clock; loose[v] = std::pow(2.0, m(LooseClocks) * 45 * (off[v] + .35 * std::sin(w) + .2 * std::sin(2.7 * w + (double)v)) / 1200); } } }
+        else loose.fill(1);
+        const double subV = .025 * m(SubOctave); const int bits = c.mod[Crush] ? crushBits(c.amount[Crush]) : 0;
 
         // ЗАТУХАНИЕ line: the pot, plus whatever the other voices push into it through their 22k resistors.
         const double k = c.decay, rTop = (filtered ? 200 : 9.09e3) + 10e3 * (1 - k), rBot = 10e3 * k + 1;
@@ -352,16 +386,21 @@ private:
         bus = i / g;
 
         double sumI = 0, hi = 0; Voice* lead = nullptr;
-        for (auto& v : voices) { sumI += v.tick(t, cycles, bus); if (v.envelope() > hi) { hi = v.envelope(); lead = &v; } }
+        for (size_t n = 0; n < 4; ++n) { auto& v = voices[n]; v.osc.bits = bits; sumI += v.tick(t, cycles * loose[n], bus, subV, rail); if (v.envelope() > hi) { hi = v.envelope(); lead = &v; } }
         // The highest envelope sets the filter, through VD20 and C13.
         if (hi - .6 > busB) { const double q = (hi - .6 - busB) * .02; busB += q; if (lead) lead->drain += q * .22e-6 * fs; }
         busB -= busB / (820e3 * .22e-6) / fs;
-        if (--vcfWait <= 0) { vcfWait = 4; pot += (12.0 * c.cutoff - pot) * std::min(1.0, 4 / (.0035 * fs)); tone.vcf.control(pot, busB); }
+        if (--vcfWait <= 0) { vcfWait = 4; pot += (12.0 * c.cutoff - pot) * std::min(1.0, 4 / (.0035 * fs)); const double a = knob[FilterAll]; tone.vcf.control(pot, filtered ? busB : busB * (a < .5 ? 2 * a : 4 * a - 1)); }
         reso += sm * (c.resonance - reso);
 
         const double v = clip(sumI * 6.8e3 * 2, kRail);      // DA10, DA1.1
-        double y = tone.tick(t.path, v, reso);
-        chorusKnob += sm * (c.chorus - chorusKnob); y = chorus.tick(y, chorusKnob, c.chorusOn);
+        // The howl's feedback is fed from the envelope line, so the filter falls quiet between notes.
+        const double howl = m(Scream) * std::clamp(busB / 3, 0.0, 1.0);
+        double y = tone.tick(t.path, v, reso, howl);
+        if (wet[FilterAll] > 0 && !filtered) y += wet[FilterAll] * (tone.through(y, reso, howl) - y);
+        chorusKnob += sm * (c.chorus - chorusKnob); y = chorus.tick(y, chorusKnob, c.chorusOn || c.mod[ChorusBend], wet[ChorusBend] > 0 ? std::exp2(4 * m(ChorusBend)) : 1);
+        if (wet[Supply] > 0) { const double lim = 5 * rail * rail; y += wet[Supply] * (lim * std::tanh(y / lim) - y); }
+        if (wet[Drive] > 0) { const double f = .8 * std::tanh(1.2 * std::exp2(4 * knob[Drive]) * y / .8 + .2); driveDc += (f - driveDc) * 2 * pi * 8 / fs; y += wet[Drive] * (f - driveDc - y); }
         lastVolts = y; level += sm * (c.volume - level);
         return y * level * kOut;
     }
@@ -379,7 +418,8 @@ private:
             return y;
         }
     } down;
-    int os = 2; double fs = 96000, bus = 0, busB = 0, lfo = .25, depth = 0, bend = 0, ratio = 1, pot = 7, reso = 0, chorusKnob = 0, level = 0;
+    int os = 2; double fs = 96000, bus = 0, busB = 0, lfo = .25, depth = 0, bend = 0, ratio = 1, pot = 7, reso = 0, chorusKnob = 0, level = 0, clock = 0, load = 0, driveDc = 0;
+    std::array<double, kMods> wet{}, knob{}; std::array<double, 4> loose{1, 1, 1, 1}; int looseWait = 0;
     int pitchWait = 0, vcfWait = 0, lastReg = 0; bool wasOn = false, wasMem = true;
     std::vector<int> held, order, sequence; std::array<int, 4> note{-1, -1, -1, -1}, retrigger{}; std::array<long, 4> released{0, 1, 2, 3}; long stamp = 4;
     int replace = 0, stepIndex = -1; double stepClock = 1;

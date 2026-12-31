@@ -3,6 +3,12 @@
 
 static const char* const kIds[] = {"tune", "chorus", "vib_rate", "vib_depth", "cutoff", "resonance", "decay", "volume", "arp_speed", "arp_start", "arp_keys", "arp_tremolo", "arp_back", "arp_double", "group", "reg", "bend_range"};
 
+const ModInfo kModInfo[ms::kMods] = {
+    {"m_filter", "Mod Filter For All", "Mod Filter Envelope", 5}, {"m_scream", "Mod Screaming Filter", "Mod Scream Amount", 6},
+    {"m_loose", "Mod Loose Clocks", "Mod Clock Drift", 4}, {"m_crush", "Mod Crushed Converter", "Mod Crush Amount", 7},
+    {"m_sub", "Mod Sub Octave", "Mod Sub Level", 5}, {"m_bend", "Mod Chorus Clock Bend", "Mod Chorus Clock Slower", 4},
+    {"m_supply", "Mod Dying Power Supply", "Mod Supply Sag", 5}, {"m_drive", "Mod Output Overdrive", "Mod Overdrive Gain", 5}};
+
 static juce::AudioProcessorValueTreeState::ParameterLayout layout() {
     using namespace juce; AudioProcessorValueTreeState::ParameterLayout l;
     auto knob = [&](const char* id, const char* name, float def, std::function<String(float)> text = {}) {
@@ -22,11 +28,18 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout() {
     l.add(std::make_unique<AudioParameterChoice>(ParameterID("group", 1), "Group", StringArray{"Keyboards", "Strings", "Woodwinds", "Brass"}, 0));
     l.add(std::make_unique<AudioParameterChoice>(ParameterID("reg", 1), "Register", StringArray{"32'", "16'", "8'", "4'", "2'"}, 0));
     l.add(std::make_unique<AudioParameterChoice>(ParameterID("bend_range", 1), "Pitch bend range", StringArray{"Original (3.3)", "2 semitones", "5 semitones", "7 semitones", "12 semitones"}, 0));
+    for (int i = 0; i < ms::kMods; ++i) {
+        const auto& m = kModInfo[i]; l.add(std::make_unique<AudioParameterBool>(ParameterID(String(m.id) + "_on", 2), m.name, false));
+        l.add(std::make_unique<AudioParameterFloat>(ParameterID(String(m.id) + "_a", 2), m.knobName, NormalisableRange<float>(0, 10), m.def, AudioParameterFloatAttributes().withStringFromValueFunction([i](float v, int) {
+            if (i != ms::Crush) return String(v, 1);
+            const int bits = ms::Engine::crushBits(v / 10); return String(bits) + (bits == 1 ? " bit" : " bits"); })));
+    }
     return l;
 }
 
 MaestroProcessor::MaestroProcessor() : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)), apvts(*this, nullptr, "DIRIZHOR", layout()) {
     for (int i = 0; i < kParams; ++i) raw[(size_t)i] = apvts.getRawParameterValue(kIds[i]);
+    for (size_t i = 0; i < ms::kMods; ++i) { const juce::String id = kModInfo[i].id; modOn[i] = apvts.getRawParameterValue(id + "_on"); modAmount[i] = apvts.getRawParameterValue(id + "_a"); }
 }
 
 void MaestroProcessor::prepareToPlay(double rate, int) {
@@ -39,6 +52,7 @@ void MaestroProcessor::readControls() {
     c.tune = v(Tune); c.chorus = k(ChorusK); c.chorusOn = v(ChorusK) >= .15; c.vibRate = k(VibRate); c.vibDepth = k(VibDepth); c.cutoff = k(Cutoff); c.resonance = k(Resonance);
     c.decay = k(Decay); c.volume = k(Volume); c.speed = k(Speed); c.start = on(Start); c.keyMode = on(KeyMode); c.tremolo = on(Trem); c.backAndForth = on(Back); c.doubled = on(Dbl);
     c.group = (int)v(GroupP); c.reg = (int)v(Reg); c.bendRange = kBendRanges[juce::jlimit(0, 4, (int)v(BendRange))];
+    for (size_t i = 0; i < ms::kMods; ++i) { c.mod[i] = modOn[i]->load() > .5f; c.amount[i] = modAmount[i]->load() / 10; }
     c.bend = juce::jlimit(-1.0, 1.0, wheel + uiBend.load()); c.stick = juce::jlimit(0.0, 1.0, mod + uiStick.load());
     shownBend = (float)c.bend; shownStick = (float)c.stick;
 }
@@ -67,11 +81,11 @@ void MaestroProcessor::setParam(const juce::String& id, float v) { if (auto* p =
 void MaestroProcessor::setCurrentProgram(int i) { if (juce::isPositiveAndBelow(i, 20)) { setParam("group", (float)(i / 5)); setParam("reg", (float)(i % 5)); } }
 
 void MaestroProcessor::getStateInformation(juce::MemoryBlock& mb) {
-    auto s = apvts.copyState(); s.setProperty("english", english.load(), nullptr); s.setProperty("scale", editorScale.load(), nullptr);
+    auto s = apvts.copyState(); s.setProperty("english", english.load(), nullptr); s.setProperty("mods_open", modsOpen.load(), nullptr); s.setProperty("scale", editorScale.load(), nullptr);
     if (auto x = s.createXml()) copyXmlToBinary(*x, mb);
 }
 void MaestroProcessor::setStateInformation(const void* d, int n) {
-    if (auto x = getXmlFromBinary(d, n)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); english = (bool)t.getProperty("english", false); editorScale = juce::jlimit(.5f, 2.f, (float)t.getProperty("scale", 1.f)); apvts.replaceState(t); }
+    if (auto x = getXmlFromBinary(d, n)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); english = (bool)t.getProperty("english", false); modsOpen = (bool)t.getProperty("mods_open", false); editorScale = juce::jlimit(.5f, 2.f, (float)t.getProperty("scale", 1.f)); apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor* MaestroProcessor::createEditor() { return new MaestroEditor(*this); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new MaestroProcessor(); }

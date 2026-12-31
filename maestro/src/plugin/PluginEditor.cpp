@@ -106,6 +106,16 @@ void Lamp::paint(Graphics& g) {
     g.setColour(juce::Colours::white.withAlpha(on ? .75f : .22f)); g.fillEllipse(r.withSizeKeepingCentre(3, 3).translated(-1.4f, -1.4f));
 }
 
+void Toggle::paintButton(Graphics& g, bool over, bool) {
+    const auto r = getLocalBounds().toFloat(); const float cx = r.getCentreX(), cy = r.getCentreY(); const bool on = getToggleState();
+    juce::Path nut; nut.addPolygon({cx, cy}, 6, 16.f, .26f); g.setColour(juce::Colours::black.withAlpha(.45f)); g.fillPath(nut, juce::AffineTransform::translation(1.5f, 3.f));
+    g.setGradientFill(juce::ColourGradient(Colour(0xffe6e4da), cx - 14, cy - 14, Colour(0xff77776f), cx + 14, cy + 14, false)); g.fillPath(nut); g.setColour(juce::Colours::black.withAlpha(.6f)); g.strokePath(nut, juce::PathStrokeType(1.f));
+    g.setColour(Colour(0xff1b1b1a)); g.fillEllipse(cx - 9, cy - 9, 18, 18);
+    const float tip = on ? cy - 21.f : cy + 21.f; juce::Path bat; bat.addQuadrilateral(cx - 3.5f, cy, cx + 3.5f, cy, cx + 6.5f, tip, cx - 6.5f, tip); g.setColour(juce::Colours::black.withAlpha(.35f)); g.fillPath(bat, juce::AffineTransform::translation(3.f, 3.f));
+    g.setGradientFill(juce::ColourGradient(over ? juce::Colours::white : Colour(0xffeeece2), cx - 6, 0, Colour(0xff6c6c66), cx + 7, 0, false)); g.fillPath(bat); g.fillEllipse(cx - 6.5f, tip - 6.5f, 13, 13); g.setColour(juce::Colours::white.withAlpha(.7f)); g.fillEllipse(cx - 3.5f, tip - 4, 4, 4);
+    if (hasKeyboardFocus(true)) { g.setColour(kLampOn); g.drawRoundedRectangle(r.reduced(1), 4.f, 1.f); }
+}
+
 // ---- Joystick: up and down for pitch, left for vibrato; it has no travel to the right -----------------------------------------------
 void Stick::paint(Graphics& g) {
     const auto r = getLocalBounds().toFloat(); const auto w = r.reduced(15); juce::Path bevel;
@@ -156,6 +166,48 @@ void Keyboard::paint(Graphics& g) {
         g.setColour(juce::Colours::white.withAlpha(.28f)); g.drawLine(t.getX() + 3, t.getBottom() - 1.5f, t.getRight() - 3, t.getBottom() - 1.5f, 1.6f); g.setColour(juce::Colours::white.withAlpha(.10f)); g.fillRect(t.getX() + 2.5f, 0.f, 2.f, t.getHeight() - 6);
     }
     g.setGradientFill(juce::ColourGradient(juce::Colours::black.withAlpha(.55f), 0, 0, juce::Colours::transparentBlack, 0, 16, false)); g.fillRect(0, 0, getWidth(), 16);
+}
+
+// ---- The mods unit: raw aluminium with embossed label tape, as if somebody at the factory radio club had added it ---------------------------
+struct ModText { Name name, knob, tip; };
+static const ModText kModText[ms::kMods] = {
+    {{"ФИЛЬТР ДЛЯ ВСЕХ", "FILTER FOR ALL"}, {"ОГИБАЮЩАЯ", "ENVELOPE"}, {"Все тембры идут через фильтр медных. ОГИБАЮЩАЯ: как сильно нота открывает фильтр, 5 = как у медных.", "Sends every timbre through the brass filter, so CUTOFF and RESONANCE work on all of them. ENVELOPE is how far a note opens it; 5 is what the brass gets."}},
+    {{"КРИК ФИЛЬТРА", "SCREAMING FILTER"}, {"КРИК", "SCREAM"}, {"Фильтр звенит и поёт сам. Слышно на медных и струнном басе, а с ФИЛЬТРОМ ДЛЯ ВСЕХ на любом тембре.", "The filter rings, then sings by itself; CUTOFF sets the note. Heard on the brass and string bass, or on anything with FILTER FOR ALL."}},
+    {{"ВОЛЬНЫЕ ТАКТЫ", "LOOSE CLOCKS"}, {"РАЗБРОС", "DRIFT"}, {"У каждого голоса свой генератор, и он плывёт.", "Gives each voice its own drifting clock instead of the shared one."}},
+    {{"БИТЫЙ ЦАП", "CRUSHED CONVERTER"}, {"ГРУБЕЕ", "CRUSH"}, {"Отключает разряды преобразователя. Кларнет, флейта и пикколо его не используют и не меняются.", "Drops bits from the converter that makes the saw. The clarinet, flute and piccolo don't use it, so they stay the same."}},
+    {{"СУБОКТАВА", "SUB OCTAVE"}, {"УРОВЕНЬ", "LEVEL"}, {"Ещё один делитель в каждом голосе: октавой ниже.", "One more divider in each voice, an octave below the note."}},
+    {{"ПЬЯНЫЙ ХОР", "CHORUS CLOCK BEND"}, {"МЕДЛЕННЕЕ", "SLOWER"}, {"Тормозит микросхему задержки. Сам включает хор, ручка ХОР задаёт качку.", "Slows the delay chip for a gritty, seasick chorus. It switches the chorus on; the CHORUS knob sets how far it sways."}},
+    {{"СЛАБОЕ ПИТАНИЕ", "DYING POWER SUPPLY"}, {"ПРОСАДКА", "SAG"}, {"Чем больше нот, тем ниже садятся напряжение и строй.", "The more notes you hold, the further the voltage and the pitch droop."}},
+    {{"ПЕРЕГРУЗ ВЫХОДА", "OUTPUT OVERDRIVE"}, {"УСИЛЕНИЕ", "GAIN"}, {"Выходной усилитель упирается в питание.", "Pushes the output amplifier into clipping. VOLUME comes after it."}}};
+ModBox::ModBox(MaestroProcessor& p) : proc(p) {
+    for (int i = 0; i < ms::kMods; ++i) {
+        const auto c = cell(i); const juce::String id = kModInfo[i].id; auto& s = switches[(size_t)i]; auto& k = knobs[(size_t)i]; auto& l = lamps[(size_t)i];
+        s.setBounds(c.getX() + 14, c.getY() + 56, 40, 64); s.setTitle(kModInfo[i].name); addAndMakeVisible(s); links.add(new juce::AudioProcessorValueTreeState::ButtonAttachment(p.apvts, id + "_on", s));
+        k.attach(p, (id + "_a").toRawUTF8()); k.setBounds(Rectangle<int>(74, 74).withCentre({c.getX() + 100, c.getY() + 86})); addAndMakeVisible(k); addAndMakeVisible(l); l.setBounds(Rectangle<int>(26, 26).withCentre({c.getX() + 62, c.getY() + 50}));
+    }
+    addAndMakeVisible(stock); stock.setBounds(1238 - 34 - 104, 6, 104, 24); stock.onClick = [this] { for (auto& m : kModInfo) if (proc.get((juce::String(m.id) + "_on").toRawUTF8()) > .5f) proc.setParam(juce::String(m.id) + "_on", 0); };
+}
+void ModBox::refresh() { for (size_t i = 0; i < ms::kMods; ++i) lamps[i].set(proc.modOn[i]->load() > .5f); }
+void ModBox::relabel() {
+    const bool en = proc.english; for (size_t i = 0; i < ms::kMods; ++i) { const auto tip = U(en ? kModText[i].tip.en : kModText[i].tip.ru); switches[i].setTooltip(tip); knobs[i].setTooltip(tip); }
+    stock.setButtonText(U(en ? "ALL OFF" : "ВСЁ ВЫКЛ.")); stock.setTooltip(U(en ? "Switches every mod off: the stock circuit, untouched." : "Выключает все доработки: заводская схема без изменений.")); repaint();
+}
+void ModBox::paint(Graphics& g) {
+    const bool en = proc.english; auto T = [en](const Name& n) { return U(en ? n.en : n.ru); }; const auto r = getLocalBounds().toFloat();
+    g.setGradientFill(juce::ColourGradient(Colour(0xffc9cac5), 0, 0, Colour(0xffa3a5a0), r.getRight(), r.getBottom(), false)); g.fillRect(r);
+    juce::Random rnd(1986); for (int i = 0; i < 700; ++i) { g.setColour((rnd.nextBool() ? juce::Colours::white : juce::Colours::black).withAlpha(rnd.nextFloat() * .08f)); const float x = rnd.nextFloat() * r.getWidth(); g.drawHorizontalLine(rnd.nextInt(getHeight()), x, juce::jmin(r.getRight(), x + 40 + rnd.nextFloat() * 260)); }
+    g.setColour(juce::Colours::white.withAlpha(.6f)); g.fillRect(0.f, 0.f, r.getWidth(), 1.5f); g.setColour(Colour(0xff5d5f59)); g.fillRect(r.withTrimmedTop(r.getHeight() - 3));
+    auto screw = [&](float x, float y, float a) { g.setColour(juce::Colours::black.withAlpha(.4f)); g.fillEllipse(x - 5.5f, y - 4.5f, 12, 12); g.setColour(Colour(0xffd8d8d2)); g.fillEllipse(x - 5.5f, y - 5.5f, 11, 11); g.setColour(Colour(0xff3a3a38)); g.drawLine(x - 4 * std::cos(a), y - 4 * std::sin(a), x + 4 * std::cos(a), y + 4 * std::sin(a), 1.6f); };
+    screw(18, 18, .5f); screw((float)getWidth() - 18, 18, 1.9f);
+    auto tape = [&](Rectangle<int> t, const juce::String& s, float size, Colour c) { g.setColour(juce::Colours::black.withAlpha(.35f)); g.fillRect(t.translated(1, 2)); g.setColour(c); g.fillRect(t); g.setColour(juce::Colours::white.withAlpha(.18f)); g.fillRect(t.withHeight(2)); g.setColour(Colour(0xfff6f2e6)); g.setFont(head(size)); g.drawFittedText(s, t.reduced(5, 0), Justification::centred, 1, .75f); };
+    const Name title{"БЛОК ДОРАБОТОК", "MODIFICATIONS"}, on{"ВКЛ", "ON"}, off{"ВЫКЛ", "OFF"}; tape({34, 7, 190, 22}, T(title), 14.f, Colour(0xff9c2a1c));
+    for (int i = 0; i < ms::kMods; ++i) {
+        const auto c = cell(i); g.setColour(juce::Colours::black.withAlpha(.4f)); g.drawRect(c, 1); g.setColour(juce::Colours::white.withAlpha(.4f)); g.drawRect(c.translated(1, 1), 1);
+        tape({c.getX() + 5, c.getY() + 6, c.getWidth() - 10, 21}, T(kModText[i].name), 11.5f, i % 3 == 0 ? Colour(0xff1f3f63) : i % 3 == 1 ? Colour(0xff1c1c1b) : Colour(0xff2c4a35));
+        const float sx = (float)c.getX() + 34, kx = (float)c.getX() + 100, ky = (float)c.getY() + 86; textAt(g, T(on), sx, (float)c.getY() + 48, 9.2f, kInk, 0, 40); textAt(g, T(off), sx, (float)c.getY() + 132, 9.2f, kInk, 0, 40);
+        g.setColour(kInk); for (int n = 0; n <= 10; ++n) { const float t = -2.5f + (float)n * .5f; g.fillEllipse(kx + std::sin(t) * 34 - 1.1f, ky + 1 - std::cos(t) * 34 - 1.1f, 2.2f, 2.2f); }
+        textAt(g, T(kModText[i].knob), kx, (float)c.getY() + 132, 9.6f, kInk, .02f, 90);
+    }
 }
 
 // ---- Case and printing --------------------------------------------------------------------------------------------------------------------
@@ -214,7 +266,7 @@ void Artwork::paint(Graphics& g) {
 }
 
 // ---- Panel ------------------------------------------------------------------------------------------------------------------------------------
-Panel::Panel(MaestroProcessor& p) : proc(p), art(p), stick(p), keyboard(p) {
+Panel::Panel(MaestroProcessor& p) : proc(p), art(p), stick(p), keyboard(p), mods(p) {
     setSize(kW, kH); addAndMakeVisible(art); art.setBounds(getLocalBounds()); addAndMakeVisible(stick); stick.setBounds(kStickWell); addAndMakeVisible(keyboard); keyboard.setBounds(kBoard);
     stick.setTooltip("Up and down bends the pitch, left adds vibrato. Pitch wheel and mod wheel move it too. Right-click for the bend range.");
     auto centre = [](juce::Component& c, float x, float y, int w, int h) { c.setBounds(Rectangle<int>(w, h).withCentre({juce::roundToInt(x), juce::roundToInt(y)})); };
@@ -228,15 +280,21 @@ Panel::Panel(MaestroProcessor& p) : proc(p), art(p), stick(p), keyboard(p) {
     for (size_t i = 0; i < 4; ++i) { auto& b = groupKeys[i]; addAndMakeVisible(b); b.setTitle(kGroups[i].en); centre(b, X(540), Y(kGroupFx[i]), 58, 26); b.onClick = [this, i] { proc.setParam("group", (float)i); timerCallback(); }; addAndMakeVisible(groupLamps[i]); centre(groupLamps[i], X(498), Y(kGroupFx[i]), 26, 26); }
     for (size_t i = 0; i < 20; ++i) { auto& c = cells[i]; addAndMakeVisible(c); c.setTitle(kTimbres[i / 5][i % 5].en); const float w = kGrid.getWidth() / 5, h = kGrid.getHeight() / 4; c.setBounds(Rectangle<float>(kGrid.getX() + w * (float)(i % 5) + 1, kGrid.getY() + h * (float)(i / 5) + 1, w - 2, h - 2).toNearestInt()); c.onClick = [this, i] { proc.setCurrentProgram((int)i); timerCallback(); }; }
     addAndMakeVisible(language); language.setBounds(24, 26, 92, 26); language.setTooltip("Panel printing in Russian or English"); language.onClick = [this] { proc.english = !proc.english; relabel(); };
-    relabel(); timerCallback(); startTimerHz(30);
+    addChildComponent(mods); for (auto& k : mods.knobs) k.setPopupDisplayEnabled(true, false, this);
+    addAndMakeVisible(modsButton); modsButton.setBounds(24, 60, 92, 26); modsButton.onClick = [this] { proc.modsOpen = !proc.modsOpen; placeMods(); }; addAndMakeVisible(modsLamp); modsLamp.setBounds(120, 60, 26, 26);
+    placeMods(); relabel(); timerCallback(); startTimerHz(30);
 }
-void Panel::relabel() { const bool en = proc.english; for (size_t i = 0; i < 20; ++i) { const auto& n = kTimbres[i / 5][i % 5]; cells[i].text = U(en ? n.en : n.ru); cells[i].repaint(); } for (size_t i = 0; i < 4; ++i) groupKeys[i].setTooltip(kGroups[i].en); language.setButtonText(en ? U("РУССКИЙ") : "ENGLISH"); art.repaint(); }
+void Panel::placeMods() {                                    // the box covers the back of the keys; what is left stays a whole, shorter keyboard
+    const bool open = proc.modsOpen; keyboard.press(-1); mods.setVisible(open); mods.setBounds(kBoard.getX() - 4, kBoard.getY() - 24, kBoard.getWidth() + 8, 200);
+    keyboard.setBounds(open ? kBoard.withTrimmedTop(182) : kBoard); modsButton.setToggleState(open, juce::dontSendNotification);
+}
+void Panel::relabel() { const bool en = proc.english; for (size_t i = 0; i < 20; ++i) { const auto& n = kTimbres[i / 5][i % 5]; cells[i].text = U(en ? n.en : n.ru); cells[i].repaint(); } for (size_t i = 0; i < 4; ++i) groupKeys[i].setTooltip(kGroups[i].en); language.setButtonText(en ? U("РУССКИЙ") : "ENGLISH"); modsButton.setButtonText(en ? "MODS" : U("ДОРАБОТКИ")); modsButton.setTooltip(U(en ? "Circuit mods. The lamp is lit while any of them is on." : "Доработки схемы. Лампа горит, пока включена хоть одна.")); mods.relabel(); art.repaint(); }
 void Panel::timerCallback() {
     static const char* const ids[5] = {"arp_start", "arp_keys", "arp_tremolo", "arp_back", "arp_double"};
     for (size_t i = 0; i < 5; ++i) { const bool on = proc.get(ids[i]) > .5f; if (i == 0) arpLamps[0].set(on); else { arpLamps[i].set(!on); arpLamps[4 + i].set(on); } }
     const int g = (int)proc.get("group"), r = (int)proc.get("reg"); for (int i = 0; i < 4; ++i) groupLamps[(size_t)i].set(i == g); for (int i = 0; i < 5; ++i) regLamps[(size_t)i].set(i == r);
     for (int i = 0; i < 20; ++i) { auto& c = cells[(size_t)i]; const bool l = i == g * 5 + r; if (l != c.lit) { c.lit = l; c.repaint(); } }
-    stick.show(proc.shownBend, proc.shownStick); keyboard.refresh();
+    stick.show(proc.shownBend, proc.shownStick); keyboard.refresh(); mods.refresh(); modsLamp.set(proc.anyMod()); if (mods.isVisible() != proc.modsOpen) placeMods();
 }
 }
 

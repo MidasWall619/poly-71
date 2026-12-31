@@ -28,6 +28,11 @@ struct Cell : juce::Button {                                 // one name on the 
     juce::String text; bool lit = false;
 };
 
+struct Toggle : juce::Button {                               // the bat switches of the mods unit
+    Toggle() : juce::Button({}) { setClickingTogglesState(true); }
+    void paintButton(juce::Graphics&, bool, bool) override;
+};
+
 struct Lamp : juce::Component { Lamp() { setInterceptsMouseClicks(false, false); } void paint(juce::Graphics&) override; void set(bool b) { if (b != on) { on = b; repaint(); } } bool on = false; };
 
 struct Stick : juce::Component, juce::SettableTooltipClient {
@@ -52,10 +57,19 @@ struct Keyboard : juce::Component {
 
 struct Artwork : juce::Component { explicit Artwork(MaestroProcessor& p) : proc(p) { setInterceptsMouseClicks(false, false); setBufferedToImage(true); } void paint(juce::Graphics&) override; MaestroProcessor& proc; };
 
+// The added unit: an aluminium box that sits on the back of the keys. The original panel above it is not touched.
+struct ModBox : juce::Component {
+    explicit ModBox(MaestroProcessor&);
+    void paint(juce::Graphics&) override; void relabel(); void refresh();
+    static juce::Rectangle<int> cell(int i) { return {17 + i * 151, 36, 147, 154}; }
+    MaestroProcessor& proc; std::array<Toggle, ms::kMods> switches; std::array<Knob, ms::kMods> knobs; std::array<Lamp, ms::kMods> lamps; juce::TextButton stock;
+    juce::OwnedArray<juce::AudioProcessorValueTreeState::ButtonAttachment> links;
+};
+
 struct Panel : juce::Component, juce::Timer {
     explicit Panel(MaestroProcessor&);
-    void timerCallback() override; void relabel();
-    MaestroProcessor& proc; Artwork art; Stick stick; Keyboard keyboard;
+    void timerCallback() override; void relabel(); void placeMods();
+    MaestroProcessor& proc; Artwork art; Stick stick; Keyboard keyboard; ModBox mods; juce::TextButton modsButton; Lamp modsLamp;
     std::array<Knob, 9> knobs; std::array<Key, 5> arpKeys; std::array<Key, 4> groupKeys; std::array<Key, 5> regKeys;
     std::array<Lamp, 9> arpLamps; std::array<Lamp, 4> groupLamps; std::array<Lamp, 5> regLamps; std::array<Cell, 20> cells; juce::TextButton language;
 };

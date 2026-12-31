@@ -19,3 +19,11 @@ A four-voice analog synthesizer modelled on the circuit of the Soviet Formanta M
 - It plays four notes at once. With more keys held, the four highest sound.
 - The joystick bends the pitch up and down and adds vibrato to the left. The pitch and mod wheels do the same.
 - Arpeggio: with KEYS chosen, held keys always arpeggiate. With MEM chosen, hold up to four keys and press START to latch them.
+
+## The mods
+The MODS button at the top left opens a unit of eight circuit mods on the back of the keys, each with its own switch. They keep
+working while the unit is hidden, and the lamp shows that one is on. With all of them off you hear the stock circuit.
+- FILTER FOR ALL makes the FILTER knobs work on every timbre.
+- SCREAMING FILTER is heard on the brass and the string bass, or on anything once FILTER FOR ALL is on. CUTOFF sets the note it sings.
+- CRUSHED CONVERTER does nothing to the clarinet, flute and piccolo, because their square wave never passes through the converter.
+- CHORUS CLOCK BEND switches the chorus on by itself.

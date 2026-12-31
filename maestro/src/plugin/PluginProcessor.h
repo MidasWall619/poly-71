@@ -12,6 +12,9 @@ inline constexpr Name kTimbres[4][5] = {
 inline constexpr double kBendRanges[5] = {3.3, 2, 5, 7, 12};
 constexpr int kLowKey = 41, kKeys = 36;                    // F2 to E5, sounding as written at 16'
 
+struct ModInfo { const char *id, *name, *knobName; float def; };
+extern const ModInfo kModInfo[ms::kMods];                  // parameters "<id>_on" and "<id>_a", in the order of ms::Mod
+
 class MaestroProcessor : public juce::AudioProcessor {
 public:
     MaestroProcessor();
@@ -39,8 +42,10 @@ public:
     juce::MidiKeyboardState keys;                            // the on-screen keyboard, lit by incoming MIDI too
     std::atomic<float> uiBend{0}, uiStick{0};                // joystick on the panel
     std::atomic<float> shownBend{0}, shownStick{0};          // joystick including the wheels
-    std::atomic<bool> english{false};
+    std::atomic<bool> english{false}, modsOpen{false};
+    bool anyMod() const { for (auto* p : modOn) if (p->load() > .5f) return true; return false; }
     std::atomic<float> editorScale{1.f};
+    std::array<std::atomic<float>*, ms::kMods> modOn{}, modAmount{};
 private:
     void readControls();
     void midi(const juce::MidiMessage&);

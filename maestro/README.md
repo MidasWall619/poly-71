@@ -26,6 +26,18 @@ A synthesizer plugin (VST3, AU, standalone) modelled on the Formanta "Maestro" f
 ## Not modelled
 - Noise, drift, component tolerances, the power supply, and the processor's key scanning delay.
 
+## Mods (off by default; `checks` and `hosttest` confirm that the stock sound is then unchanged to the last bit)
+- Filter for all: any timbre, after its own fixed filter, through the shared filter, with a control for how far the envelope opens it.
+- Screaming filter: damping taken away until it oscillates, through a limiter. The feedback follows the envelope, so it stops between notes.
+- Loose clocks: a separate, slowly drifting master clock per voice, up to about 60 cents either way.
+- Crushed converter: 8 to 1 bits left. The bits are counted from each note's own highest step, because literally dropping the lowest
+  bits would silence high notes. The narrow pulse is cut from the same ramp, so it widens; the square wave never passes the converter.
+- Sub octave: one more divide-by-two per voice, mixed in before the voice's amplifier, so the timbre's filter shapes it too.
+- Chorus clock bend: the 555 up to 16 times slower, with the filters left as they are. It switches the chorus on by itself.
+- Dying power supply: load from the sounding voices lowers the envelopes, the master clock and the output limit, with 100 Hz ripple.
+- Output overdrive: gain into a slightly lopsided limiter, before the volume knob.
+- The amounts of drift, sag, ripple and drive are chosen by ear and arithmetic, not measured.
+
 ## Added
 - MIDI notes beyond the original three octaves, sustain pedal, pitch and mod wheels, other bend ranges, English labels.
 
