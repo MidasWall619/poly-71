@@ -1,0 +1,50 @@
+cmake_minimum_required(VERSION 3.22)
+project(Shoal VERSION 0.1.0)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(APPLE)
+  set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "" FORCE)
+endif()
+
+# JUCE: use a local checkout if given (-DJUCE_DIR=...), otherwise fetch it.
+if(DEFINED JUCE_DIR)
+  add_subdirectory(${JUCE_DIR} JUCE)
+else()
+  include(FetchContent)
+  FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.10 GIT_SHALLOW TRUE)
+  FetchContent_MakeAvailable(JUCE)
+endif()
+
+option(QUICK "Skip link-time optimisation while developing" OFF)
+
+set(FORMATS VST3 Standalone)
+if(APPLE)
+  list(APPEND FORMATS AU)
+endif()
+
+juce_add_plugin(Shoal
+  COMPANY_NAME "PolyEmu"
+  BUNDLE_ID com.polyemu.Shoal
+  PLUGIN_MANUFACTURER_CODE Plem
+  PLUGIN_CODE Shol
+  PRODUCT_NAME "Shoal"
+  IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
+  VST3_CATEGORIES Fx Modulation Delay
+  AU_MAIN_TYPE kAudioUnitType_Effect
+  MICROPHONE_PERMISSION_ENABLED TRUE
+  MICROPHONE_PERMISSION_TEXT "Shoal processes the sound coming into your computer."
+  COPY_PLUGIN_AFTER_BUILD FALSE
+  FORMATS ${FORMATS})
+target_sources(Shoal PRIVATE src/plugin/PluginProcessor.cpp src/plugin/PluginEditor.cpp)
+target_include_directories(Shoal PRIVATE src)
+target_compile_definitions(Shoal PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
+target_link_libraries(Shoal
+  PRIVATE juce::juce_audio_utils
+  PUBLIC juce::juce_recommended_config_flags $<$<NOT:$<BOOL:${QUICK}>>:juce::juce_recommended_lto_flags> juce::juce_recommended_warning_flags)
+
+# No JUCE needed: circuit measurements and offline renders.
+add_executable(checks test/checks.cpp)
+target_include_directories(checks PRIVATE src)
+add_executable(render test/render.cpp)
+target_include_directories(render PRIVATE src)
