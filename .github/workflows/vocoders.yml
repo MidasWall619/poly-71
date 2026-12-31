@@ -42,15 +42,6 @@ jobs:
           if [ "$RUNNER_OS" = macOS ]; then T="$T Chorale330_AU Chorale350_AU"; fi
           cmake --build build --config Release --parallel 4 --target $T
 
-      - name: Validate
-        run: |
-          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_$RUNNER_OS.zip
-          unzip -oq pv.zip -d pv
-          PV=pv/pluginval.exe; if [ "$RUNNER_OS" = macOS ]; then PV=pv/pluginval.app/Contents/MacOS/pluginval; fi
-          for n in 330 350; do
-            "$PV" --strictness-level 8 --skip-gui-tests --validate-in-process --validate "$PWD/build/Chorale${n}_artefacts/Release/VST3/Chorale $n.vst3"
-          done
-
       - name: Package (macOS installer)
         if: runner.os == 'macOS'
         run: |
@@ -92,3 +83,12 @@ jobs:
         with:
           name: Chorale-${{ matrix.name }}
           path: vocoders/dist
+
+      - name: Validate
+        run: |
+          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_$RUNNER_OS.zip
+          if [ "$RUNNER_OS" = Windows ]; then 7z x -y -opv pv.zip > /dev/null; else ditto -xk pv.zip pv; fi
+          PV=pv/pluginval.exe; if [ "$RUNNER_OS" = macOS ]; then PV=pv/pluginval.app/Contents/MacOS/pluginval; fi
+          for n in 330 350; do
+            "$PV" --strictness-level 8 --skip-gui-tests --validate-in-process --validate "$PWD/build/Chorale${n}_artefacts/Release/VST3/Chorale $n.vst3"
+          done
