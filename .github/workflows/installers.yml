@@ -13,13 +13,22 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Build
-        run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --config Release --target GLORP_VST3 GLORP_AU -j 4
+      - name: Configure
+        timeout-minutes: 10
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Compile shared code
+        timeout-minutes: 40
+        run: cmake --build build --config Release --target GLORP -j 4
+      - name: Build VST3
+        timeout-minutes: 15
+        run: cmake --build build --config Release --target GLORP_VST3 -j 4
+      - name: Build Audio Unit
+        timeout-minutes: 15
+        run: cmake --build build --config Release --target GLORP_AU -j 4
       - name: Make installer
         run: bash installer/make-mac.sh
       - name: Install it and test the plugin
+        timeout-minutes: 10
         run: |
           sudo installer -pkg out/GLORP-Mac.pkg -target /
           lipo -archs /Library/Audio/Plug-Ins/VST3/GLORP.vst3/Contents/MacOS/GLORP
