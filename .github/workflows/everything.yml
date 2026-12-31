@@ -1,0 +1,62 @@
+name: Everything in one download
+
+# Gathers the finished plugins of the runs listed in everything/runs.txt. Builds nothing itself.
+on:
+  push:
+    paths: ["everything/**", ".github/workflows/everything.yml"]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gather
+        run: |
+          set -e
+          mkdir -p out/VST3 out/Standalone out/Guides
+          while read -r run name; do
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$name-Windows" -D "in/$name"
+            cp -R "in/$name"/*.vst3 out/VST3/; cp "in/$name"/*.exe out/Standalone/; cp "in/$name/INSTALL.md" "out/Guides/$name.md"
+          done < everything/runs.txt
+          cp everything/START-HERE.md out/
+          find out -maxdepth 2 | sort
+          test "$(ls out/VST3 | wc -l)" = 11; test "$(ls out/Standalone | wc -l)" = 11; test "$(find out/VST3 -path '*x86_64-win/*.vst3' -size +500k | wc -l)" = 11
+      - uses: actions/upload-artifact@v4
+        with: { name: All-Plugins-Windows, path: out, retention-days: 90 }
+
+  mac:
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: One installer from ten
+        run: |
+          set -e
+          mkdir -p out/Guides parts x; PK=()
+          while read -r run name; do
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$name-macOS" -D "in/$name"
+            cp "in/$name/INSTALL.md" "out/Guides/$name.md"
+            pkgutil --expand "$(ls "in/$name"/*.pkg)" "x/$name"
+            for c in "x/$name"/*.pkg; do f="parts/$(basename "$c")"; test ! -e "$f"; pkgutil --flatten "$c" "$f"; PK+=(--package "$f"); done
+          done < everything/runs.txt
+          productbuild "${PK[@]}" out/All-Plugins-Installer.pkg
+          cp everything/START-HERE.md out/
+      - name: Install it here and look
+        run: |
+          set -e
+          sudo installer -pkg out/All-Plugins-Installer.pkg -target /
+          n=0
+          for p in "Goom" "Chorale 330" "Chorale 350" "Shoal" "Kachkanar" "Dirizhor" "Zwanziger" "Quad-Phase" "Brandung" "Deodar" "Kagami"; do
+            for b in "/Library/Audio/Plug-Ins/VST3/$p.vst3" "/Library/Audio/Plug-Ins/Components/$p.component" "/Applications/$p.app"; do
+              codesign --verify --deep "$b"; lipo -archs "$b/Contents/MacOS/"*; n=$((n+1))
+            done
+          done
+          echo "$n of 33 in place"
+      - uses: actions/upload-artifact@v4
+        with: { name: All-Plugins-macOS, path: out, retention-days: 90 }
