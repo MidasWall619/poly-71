@@ -12,6 +12,8 @@ of those names contained is not known, except where noted in `Presets.h`.
   the fastest and slowest envelope slopes, 15 kHz bandwidth, two 16-bit converters.
 - Six waveforms; adding, phase modulation, frequency modulation, nested in any order.
 - Two keyboards with splits, four voices a part, ensembles, four-track recorder, arpeggiator, key hold, solo, roll, interval couple.
+- A built-in piece (folder `demo/`): up to 16 parts with voices of their own, played from the same 256 oscillators. Only these parts answer to
+  velocity and swells; the machine itself had neither.
 - No velocity: the machine answers to how long a key is held (dB Magazine, April 1981). No tone filter: no source mentions one.
 - An iron output transformer (Brian Kehew).
 
@@ -29,7 +31,7 @@ measured. They were used for comparison and are not in this repository.
 ## Inferred (`src/dsp/Guesses.h`, and as switches on the SERVICE page)
 - Size of the waveform table and how it is read, how far full modulation reaches, pitch step, how noise is made, steepness of the output
   filter, amount of transformer colour, width of the pulse wave, level of one oscillator at the converter.
-- The bar on the main page: taken for the oscillators in use. On the original RECORD/PLAYBACK PLAY loads a numbered file; here the number is a track.
+- The bar on the main page: taken for the oscillators in use. On the original RECORD/PLAYBACK PLAY loads a numbered file; here 0 is your own four tracks and 1 the piece that comes with BrioCon.
 - What several buttons did exactly. Where no text or video explains one, its job here follows from its name.
 - The uncaptioned buttons, the settings and service pages and the drawing of the oscillators are ours. The page with the voices of the four
   parts, the envelope page, the voice list and the score follow the brochure and the videos.

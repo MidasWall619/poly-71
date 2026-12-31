@@ -35,6 +35,8 @@ juce_add_plugin(BrioCon
   COPY_PLUGIN_AFTER_BUILD FALSE
   FORMATS ${FORMATS})
 juce_add_binary_data(BrioConFonts SOURCES fonts/Jost-SemiBold.ttf fonts/BarlowCondensed-SemiBold.ttf)
+file(GLOB PIECE CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/demo/*)
+juce_add_binary_data(BrioConDemo HEADER_NAME DemoData.h NAMESPACE DemoData SOURCES ${PIECE})
 target_sources(BrioCon PRIVATE src/plugin/PluginProcessor.cpp src/plugin/PluginEditor.cpp)
 target_include_directories(BrioCon PRIVATE src ../common)
 if(MSVC)
@@ -43,7 +45,7 @@ if(MSVC)
 endif()
 target_compile_definitions(BrioCon PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(BrioCon
-  PRIVATE juce::juce_audio_utils BrioConFonts
+  PRIVATE juce::juce_audio_utils BrioConFonts BrioConDemo
   PUBLIC juce::juce_recommended_config_flags $<$<NOT:$<BOOL:${QUICK}>>:juce::juce_recommended_lto_flags> juce::juce_recommended_warning_flags)
 
 # No JUCE needed: circuit measurements and offline renders.

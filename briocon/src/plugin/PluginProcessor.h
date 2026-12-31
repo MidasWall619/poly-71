@@ -4,6 +4,7 @@
 #include "dsp/Engine.h"
 #include "dsp/Presets.h"
 #include "dsp/Recorder.h"
+#include "BandFile.h"
 #include "Learning.h"
 
 class BrioConProcessor : public juce::AudioProcessor {
@@ -45,6 +46,9 @@ public:
     ads::Recorder tape; juce::SpinLock tapeLock; std::function<void(int, int, bool, float)> toEngine; void tapeDo(const std::function<void(ads::Recorder&)>&);
     std::atomic<int> tapeCommand { 0 };                       // 1 play, 2 pause, 3 stop, 4 record
 
+    // Sequence 0 is the four-track recorder, 1 the piece that comes with BrioCon.
+    std::shared_ptr<const ads::Band> band; void setBand(std::shared_ptr<const ads::Band>); std::atomic<int> sequence { 0 }, bandState { 0 }; std::atomic<juce::uint32> bandMute { 0 }, bandSounds { 0 }; std::atomic<double> bandAt { 0 };
+    int tapeState() const { return sequence ? bandState.load() : (int) tape.state; } int sequences() const { return band ? 2 : 1; }
     void setParam(const juce::String& id, float value); float get(const juce::String& id) const { return apvts.getRawParameterValue(id)->load(); }
     juce::AudioProcessorValueTreeState apvts;
     learn::Map learned { apvts };
@@ -57,7 +61,7 @@ public:
     static const std::vector<std::pair<const char*, const char*>>& buttons();
 private:
     void readControls(); void midi(const juce::MidiMessage&); std::atomic<float>* raw(const juce::String& id) const { return apvts.getRawParameterValue(id); }
-    ads::Engine engine; std::vector<std::atomic<float>*> values; juce::SpinLock handover; std::shared_ptr<const ads::Ensemble> waiting; bool fresh = false; juce::CriticalSection patchLock;
+    ads::Engine engine; std::vector<std::atomic<float>*> values; juce::SpinLock handover; std::shared_ptr<const ads::Ensemble> waiting; bool fresh = false, freshBand = false; std::shared_ptr<const ads::Band> waitingBand, playedBand; ads::BandPlayer player; int sequenceWas = 0; double bandTempo = 120; juce::CriticalSection patchLock;
     double rate = 48000, clickPhase = 0, clickLevel = 0, clickStep = 0; long long lastBeat = -1; bool footDown = false; float wheel = 0, bendIn = 0, stickWasX = 0, stickWasY = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BrioConProcessor)
 };

@@ -2,6 +2,7 @@
 #pragma once
 #include <memory>
 #include "Output.h"
+#include "Band.h"
 namespace ads {
 enum Tuning { Equal, Just, Pythagorean, Meantone, Werckmeister, QuarterTones, Nineteen, BohlenPierce, kTunings };
 enum ArpWay { ArpUp, ArpDown, ArpUpDown, ArpRandom, ArpPlayed };
@@ -26,6 +27,14 @@ public:
     std::shared_ptr<const Ensemble> swapEnsemble(std::shared_ptr<const Ensemble> e) { std::swap(ens, e); for (auto& v : voices) if (v.on) { auto& s = slotOf(v); const int n = s.sound.count; if (!s.on) fade(v); if (n != v.count) { for (int i = v.count; i < n; ++i) startOsc(v, i, true);
         v.count = n; } } return e; }
     const Ensemble& ensemble() const { return *ens; }
+    // The parts of a piece stand behind the four of the keyboards: section kSecs + part. They answer to velocity and to swells, which the keyboards never do.
+    std::shared_ptr<const Band> swapBand(std::shared_ptr<const Band> b) { for (auto& v : voices) if (v.sec >= kSecs) v.on = false; std::swap(band, b); return b; }
+    void bandOn(int part, int key, float velocity) { if (!band || part >= (int) band->parts.size()) return; bandOff(part, key); vel[key & 127] = 1; startSlot(kSecs + part, 0, key & 127, key & 127); newest->touch = velocity; for (int i = 0; i < newest->count; ++i) startOsc(*newest, i, false); }
+    void bandOff(int part, int key) { stop(kSecs + part, key & 127); }
+    void bandSwell(int part, float x) { swell[part & (kBand - 1)] = x; }
+    void bandQuiet() { for (auto& v : voices) if (v.on && v.held && v.sec >= kSecs) release(v); }
+    void bandSilence(uint32_t parts) { silent = parts; }
+    uint32_t bandSounds() const { uint32_t m = 0; for (auto& v : voices) if (v.on && v.held && v.sec >= kSecs) m |= 1u << (v.sec - kSecs); return m; }
 
     void noteOn(int manual, int note, float velocity) {
         note &= 127; const int s = manual ? (note < perf.splitUpper ? UpperL : UpperR) : (note < perf.splitLower ? LowerL : LowerR);
@@ -61,7 +70,8 @@ private:
     static constexpr int kHist = 4096;
     struct Voice { bool on = false, held = false, fading = false; int sec = 0, slot = 0, key = 0, note = 0, count = 0, glide = 0, glideWait = 0; uint64_t age = 0; float touch = 1, gain = 1, gainL = 0, gainR = 0; std::array<Run, kOscs> run; };
     struct Part { std::vector<int> keys, latched, sounding; int step = 0, rollAt = 0, last = -1; double gateEnd = -1; };
-    const Slot& slotOf(const Voice& v) const { return ens->sec[(size_t) v.sec].slot[(size_t) v.slot]; }
+    const Slot& slotOf(const Voice& v) const { return slotAt(v.sec, v.slot); }
+    const Slot& slotAt(int s, int t) const { return s >= kSecs ? band->parts[(size_t) (s - kSecs)].slot : ens->sec[(size_t) s].slot[(size_t) t]; }
     bool latched(int s) const { return perf.hold[s] || pedal; }
 
     // ---- keys
@@ -83,12 +93,12 @@ private:
         for (int t = from; t < to; ++t) if (slots[(size_t) t].on) startSlot(s, t, key, note);
     }
     void startSlot(int s, int t, int key, int note) {
-        const auto& sl = ens->sec[(size_t) s].slot[(size_t) t]; const int need = sl.sound.count; int used = oscillatorsInUse();
+        const auto& sl = slotAt(s, t); const int need = sl.sound.count; int used = oscillatorsInUse();
         while (used + need > perf.cards) { Voice* w = nullptr; for (auto& v : voices) if (v.on && !v.fading && (!w || std::make_pair(v.held, v.age) < std::make_pair(w->held, w->age))) w = &v; if (!w) break; used -= w->count; fade(*w); }
         Voice* v = nullptr; for (auto& x : voices) if (!x.on) { v = &x; break; }
         if (!v) { for (auto& x : voices) if (!v || std::make_pair(!x.fading, x.age) < std::make_pair(!v->fading, v->age)) v = &x; }
-        *v = Voice(); v->on = v->held = true; v->sec = s; v->slot = t; v->key = key; v->note = std::clamp(note + sl.transpose, -12, 150); v->count = need; v->age = ++clock; v->touch = 1 - perf.touch * (1 - vel[key & 127]);
-        if (perf.glide > .5f && sec[(size_t) s].last >= 0) v->glide = std::clamp(sec[(size_t) s].last - key, -60, 60); v->glideWait = glideSamples();
+        *v = Voice(); newest = v; v->on = v->held = true; v->sec = s; v->slot = t; v->key = key; v->note = std::clamp(note + sl.transpose, -12, 150); v->count = need; v->age = ++clock; v->touch = 1 - perf.touch * (1 - vel[key & 127]);
+        if (s < kSecs && perf.glide > .5f && sec[(size_t) s].last >= 0) v->glide = std::clamp(sec[(size_t) s].last - key, -60, 60); v->glideWait = glideSamples();
         for (int i = 0; i < need; ++i) startOsc(*v, i, false);
     }
     int glideSamples() const { return std::max(1, (int) (clockHz() / std::max(1.f, perf.glide))); }            // steps a second
@@ -109,7 +119,7 @@ private:
         const Env& e = pitch ? o.pitch : o.amp; auto& w = pitch ? q.f : q.a; auto& r = pitch ? q.hz : q.amp; const int step = pitch ? kMaxHzStep : kMaxAmpStep;
         while (true) {
             const int to = w.at + 1; if ((!w.released && w.at >= e.s) || to >= e.n) { w.stage = w.released ? Walker::Done : Walker::Held; if (w.stage == Walker::Done && !pitch && r.goal > 0) r.go(0, 352, step); return; }
-            w.at = to; w.stage = Walker::Run; const auto& p = e.p[(size_t) to]; const int n = std::max(1, samples(p.time * (w.released ? perf.release[v.sec / 2] : 1.f))); r.go(pitch ? toHz(q.base * p.level) : toAmp(p.level * q.scale), n, step); w.left = n; return;
+            w.at = to; w.stage = Walker::Run; const auto& p = e.p[(size_t) to]; const int n = std::max(1, samples(p.time * (w.released && v.sec < kSecs ? perf.release[v.sec / 2] : 1.f))); r.go(pitch ? toHz(q.base * p.level) : toAmp(p.level * q.scale), n, step); w.left = n; return;
         }
     }
     void release(Voice& v) { if (!v.held) return; v.held = false; const auto& s = slotOf(v).sound; for (int i = 0; i < v.count; ++i) { auto& q = v.run[(size_t) i]; const auto& o = s.osc[(size_t) i]; for (bool pitch : { false, true }) { auto& w = pitch ? q.f : q.a; w.released = true; w.at = std::max(w.at, (pitch ? o.pitch : o.amp).s); next(q, o, pitch, v); } } }
@@ -118,7 +128,7 @@ private:
     // ---- once every millisecond
     void control() {
         const double dt = guess::kTick / clockHz(); vib += dt * perf.vibRate; vib -= std::floor(vib); const double tri = vib < .5 ? 4 * vib - 1 : 3 - 4 * vib;
-        const double cents = tri * 100 * (perf.vibDepth + perf.wheelSense * wheel) ; for (int m = 0; m < 2; ++m) pitchMul[m] = std::exp2((cents + bend[m] * perf.bend[m] * 100) / 1200) * 4294967296. / (clockHz() * kHz);
+        const double cents = tri * 100 * (perf.vibDepth + perf.wheelSense * wheel) ; pitchMul[2] = 4294967296. / (clockHz() * kHz); for (int m = 0; m < 2; ++m) pitchMul[m] = std::exp2((cents + bend[m] * perf.bend[m] * 100) / 1200) * 4294967296. / (clockHz() * kHz);
         for (int s = 0; s < kSecs; ++s) { if (wasHeld[s] && !perf.hold[s] && !pedal) letGo(s); wasHeld[s] = perf.hold[s]; if (wasArp[s] != perf.arp[s]) { wasArp[s] = perf.arp[s]; auto& p = sec[(size_t) s]; for (auto& v : voices) if (v.on && v.held && v.sec == s) release(v); p.sounding.clear(); p.latched.clear(); if (perf.arp[s]) p.latched = p.keys; } }
         arpeggiate(dt);
         for (auto& v : voices) if (v.on) {
@@ -134,7 +144,7 @@ private:
                 }
                 alive |= o.to == 0 && (q.amp.value > 0 || q.amp.goal > 0 || (!v.fading && (q.a.stage == Walker::Wait || q.a.stage == Walker::Run)));
             }
-            const float sg = (v.sec < 2 ? perf.lower : perf.upper) * sl.volume; v.gainL = sl.out != 2 ? sg : 0; v.gainR = sl.out != 1 ? sg : 0; if (!alive) v.on = false;
+            const float sg = v.sec >= kSecs ? (silent >> (v.sec - kSecs) & 1 ? 0.f : sl.volume * swell[v.sec - kSecs]) : (v.sec < 2 ? perf.lower : perf.upper) * sl.volume; v.gainL = sl.out != 2 ? sg : 0; v.gainR = sl.out != 1 ? sg : 0; if (!alive) v.on = false;
         }
     }
     void arpeggiate(double dt) {
@@ -159,7 +169,7 @@ private:
         }
     }
     void render(Voice& v, int32_t* l, int32_t* r, int n) {
-        const double turn = pitchMul[v.sec / 2];
+        const double turn = pitchMul[std::min(2, v.sec / 2)];
         const auto& s = slotOf(v).sound; const auto& tables = Tables::get().t; const int cut = 32 - service.tableBits, up = Tables::bits - service.tableBits; const uint32_t mask = service.finePitch ? ~0u << 11 : ~0u << 14;
         const float pmTurn = service.pmCycles * perf.timbre * 131072.f; const double fmTurn = 2 * 3.14159265358979323846 * service.pmCycles * perf.timbre / 32768; const int gl = (int) std::lround(v.gainL * 4096), gr = (int) std::lround(v.gainR * 4096);
         for (int k = 0; k < n; ++k) {
@@ -179,8 +189,8 @@ private:
     }
     static void feed(const Osc& o, const Run& q, int64_t* pm, double* fm, float pmTurn, double fmTurn) { if (o.how == PM) pm[o.to - 1] += (int64_t) ((float) q.out * pmTurn); else fm[o.to - 1] += q.out * fmTurn * q.lastInc; }
 
-    std::shared_ptr<const Ensemble> ens; std::vector<Voice> voices; std::array<Part, kSecs> sec; int8_t where[2][128]; float vel[128] {}; bool pedal = false, clip = false, wasHeld[kSecs] {}, wasArp[kSecs] {}; float bend[2] {}, wheel = 0, peaks[2] {}; uint64_t clock = 0; uint32_t dice = 1;
-    double host = 48000, pos = 0, vib = 0, pitchMul[2] {}, beat = 0; long long shownStep[2] { -1, -1 }; int have = 0, tick = 0; Service service; Smoother smooth[4]; std::vector<int> scratch; Transformer iron[2]; std::vector<float> hist[2];
+    std::shared_ptr<const Ensemble> ens; std::shared_ptr<const Band> band; std::array<float, kBand> swell {}; uint32_t silent = 0; Voice* newest = nullptr; std::vector<Voice> voices; std::array<Part, kSecs> sec; int8_t where[2][128]; float vel[128] {}; bool pedal = false, clip = false, wasHeld[kSecs] {}, wasArp[kSecs] {}; float bend[2] {}, wheel = 0, peaks[2] {}; uint64_t clock = 0; uint32_t dice = 1;
+    double host = 48000, pos = 0, vib = 0, pitchMul[3] {}, beat = 0; long long shownStep[2] { -1, -1 }; int have = 0, tick = 0; Service service; Smoother smooth[4]; std::vector<int> scratch; Transformer iron[2]; std::vector<float> hist[2];
 public:
     bool hostRuns = false;
 };

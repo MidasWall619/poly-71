@@ -1,3 +1,4 @@
+#include "DemoData.h"
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 using namespace ads; using juce::String;
@@ -49,9 +50,11 @@ const std::vector<std::pair<const char*, const char*>>& BrioConProcessor::button
     return b;
 }
 
+static std::shared_ptr<const Band> ownBand();
 BrioConProcessor::BrioConProcessor() : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)), apvts(*this, nullptr, "BRIOCON", layout()) {
     for (int i = 0; i < kAll; ++i) values.push_back(raw(idOf(i)));
     toEngine = [this](int m, int n, bool on, float v) { if (on) engine.noteOn(m, n, v); else engine.noteOff(m, n); };
+    if (auto b = ownBand()) setBand(b);
     using namespace learn; static const char* const k[9] = { "Attack delay", "Attack time", "Attack level", "Decay time", "Sustain level", "Release time", "Frequency coarse", "Frequency fine", "Oscillator amplitude" };
     for (int i = 0; i < 9; ++i) learned.action("syn" + String(i), k[i], Turn, [this, i](float x) { editOsc([=](Osc& o) { turn(o, pitch, i, x); }); });
     for (int i = 0; i < 16; ++i) learned.action("osc" + String(i + 1), "Oscillator " + String(i + 1), Press, [this, i](float) { focus(sec, slot, i); });
@@ -80,24 +83,32 @@ void BrioConProcessor::midi(const juce::MidiMessage& m) {
 }
 void BrioConProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& in) {
     juce::ScopedNoDenormals nd; const int total = b.getNumSamples(); learned.process(in); readControls(); b.clear();
-    { const juce::SpinLock::ScopedTryLockType l(handover); if (l.isLocked() && fresh) { auto old = engine.swapEnsemble(waiting); waiting.swap(old); fresh = false; } }
+    { const juce::SpinLock::ScopedTryLockType l(handover); if (l.isLocked() && fresh) { auto old = engine.swapEnsemble(waiting); waiting.swap(old); fresh = false; } if (l.isLocked() && freshBand) { player.stop(engine); playedBand = waitingBand; auto old = engine.swapBand(waitingBand); waitingBand.swap(old); freshBand = false; } }
     double bpm = juce::roundToInt(values[Tempo]->load()) + values[TempoFine]->load(); bool host = false;
     if (values[Sync]->load() > .5f) if (auto* h = getPlayHead()) if (const auto p = h->getPosition()) { if (const auto t = p->getBpm(); t && *t > 1) bpm = *t; if (p->getIsPlaying()) if (const auto q = p->getPpqPosition()) { host = true; engine.setBeat(*q); } }
     engine.perf.bpm = bpm; engine.hostRuns = host; if (panic.exchange(false)) engine.allOff(false); keys.processNextMidiBuffer(in, 0, total, true);
     const juce::SpinLock::ScopedLockType tl(tapeLock); tape.repeat = values[Repeat]->load() > .5f; tape.meter = juce::roundToInt(values[Meter]->load());
-    switch (tapeCommand.exchange(0)) { case 1: tape.play(toEngine); lastBeat = -1; break; case 2: tape.pause(toEngine); break; case 3: tape.stop(toEngine); break; case 4: tape.record(toEngine); lastBeat = -1; break; default: break; }
+    if (const int s = sequence; s != sequenceWas) { sequenceWas = s; tape.stop(toEngine); player.stop(engine); } player.repeat = tape.repeat; engine.bandSilence(bandMute);
+    if (sequenceWas && playedBand) switch (tapeCommand.exchange(0)) { case 1: if (player.state == ads::BandPlayer::Stopped) bandTempo = bpm; player.play(*playedBand, engine); break; case 2: player.pause(engine); break; case 3: player.stop(engine); break; default: break; }
+    else switch (tapeCommand.exchange(0)) { case 1: tape.play(toEngine); lastBeat = -1; break; case 2: tape.pause(toEngine); break; case 3: tape.stop(toEngine); break; case 4: tape.record(toEngine); lastBeat = -1; break; default: break; }
     const bool click = values[Metro]->load() > .5f; int at = 0;
     auto run = [&](int to) {
         while (at < to) {
             const int n = juce::jmin(64, to - at); const double beat = tape.runs() ? tape.at : engine.beatNow(); if (const auto now = (long long) std::floor(beat + 1e-6); now != lastBeat) { if (click) { clickLevel = .22; clickStep = 6.2831853 * (now % tape.meter == 0 ? 1760 : 1174.7) / rate; } lastBeat = now; }
-            tape.run(n / rate * bpm / 60, toEngine); engine.setBend(0, juce::jlimit(-1.f, 1.f, bendIn + lever.load())); engine.setBend(1, juce::jlimit(-1.f, 1.f, bendIn + stickX.load())); engine.setWheel(juce::jmin(1.f, wheel + stickY.load())); engine.process(b.getWritePointer(0) + at, b.getWritePointer(1) + at, n);
+            tape.run(n / rate * bpm / 60, toEngine); if (playedBand) player.run(*playedBand, n / rate * bpm / bandTempo, engine); engine.setBend(0, juce::jlimit(-1.f, 1.f, bendIn + lever.load())); engine.setBend(1, juce::jlimit(-1.f, 1.f, bendIn + stickX.load())); engine.setWheel(juce::jmin(1.f, wheel + stickY.load())); engine.process(b.getWritePointer(0) + at, b.getWritePointer(1) + at, n);
             if (clickLevel > 1e-4) for (int i = 0; i < n; ++i) { const float x = (float) (clickLevel * std::sin(clickPhase)); clickPhase += clickStep; clickLevel *= 1 - 120 / rate; b.addSample(0, at + i, x); b.addSample(1, at + i, x); }
             at += n;
         }
     };
     for (const auto e : in) { run(juce::jlimit(at, total, e.samplePosition)); midi(e.getMessage()); }
-    run(total); in.clear(); oscsOn = engine.oscillatorsInUse(); peakL = juce::jmax(peakL.load(), engine.peak(0)); peakR = juce::jmax(peakR.load(), engine.peak(1)); if (engine.clipped()) overload = true;
+    run(total); in.clear(); bandState = player.state; bandAt = player.at; bandSounds = engine.bandSounds(); oscsOn = engine.oscillatorsInUse(); peakL = juce::jmax(peakL.load(), engine.peak(0)); peakR = juce::jmax(peakR.load(), engine.peak(1)); if (engine.clipped()) overload = true;
     const int part = lookPart, o = lookOsc; float v = 0; int pt = 0; lookAt = engine.look((part >> 4) & 3, part & 3, o, (part & 64) != 0, v, pt) ? v : -1.f;
+}
+
+void BrioConProcessor::setBand(std::shared_ptr<const Band> b) { band = b; bandMute = 0; const juce::SpinLock::ScopedLockType l(handover); waitingBand.swap(b); freshBand = true; }
+static std::shared_ptr<const Band> ownBand() {
+    const auto file = [](const String& n) -> juce::MemoryBlock { for (int i = 0; i < DemoData::namedResourceListSize; ++i) if (n.equalsIgnoreCase(DemoData::originalFilenames[i])) { int size = 0; const char* d = DemoData::getNamedResource(DemoData::namedResourceList[i], size); return { d, (size_t) size }; } return {}; };
+    const auto m = file("1812.mid"); if (m.isEmpty()) return nullptr; juce::MemoryInputStream in(m, false); return readBand("1812", in, file("parts.txt").toString(), [&](const String& n) { return file(n + ".briocon").toString(); });
 }
 
 // ---- editing
@@ -126,7 +137,7 @@ void BrioConProcessor::setParam(const String& id, float v) { if (auto* p = apvts
 // ---- saved with the song
 void BrioConProcessor::getStateInformation(juce::MemoryBlock& mb) {
     const juce::ScopedLock l(patchLock); auto s = apvts.copyState(); s.setProperty("program", program, nullptr); s.setProperty("ensemble", String(toText(ens)), nullptr); s.setProperty("scale", editorScale.load(), nullptr); s.setProperty("all", all, nullptr); s.setProperty("part", sec * 4 + slot, nullptr);
-    Recorder t; { const juce::SpinLock::ScopedLockType k(tapeLock); for (size_t i = 0; i < 4; ++i) t.track[i].assign(tape.track[i].begin(), tape.track[i].end()); t.length = tape.length; t.mute = tape.mute; } s.setProperty("tape_tempo", tapeTempo, nullptr);
+    Recorder t; { const juce::SpinLock::ScopedLockType k(tapeLock); for (size_t i = 0; i < 4; ++i) t.track[i].assign(tape.track[i].begin(), tape.track[i].end()); t.length = tape.length; t.mute = tape.mute; } s.setProperty("tape_tempo", tapeTempo, nullptr); s.setProperty("sequence", sequence.load(), nullptr);
     juce::StringArray w; w.add(String(t.length, 6)); for (size_t i = 0; i < 4; ++i) { w.add(String((int) t.mute[i])); w.add(String((int) t.track[i].size())); for (auto& p : t.track[i]) { w.add(String(p.beat, 6)); w.add(String(p.manual * 256 + p.note + (p.on ? 512 : 0))); w.add(String(p.velocity, 3)); } } s.setProperty("tape", w.joinIntoString(" "), nullptr);
     learned.save(s); if (auto x = s.createXml()) copyXmlToBinary(*x, mb);
 }
@@ -135,7 +146,7 @@ void BrioConProcessor::setStateInformation(const void* d, int n) {
     program = juce::jlimit(0, getNumPrograms() - 1, (int) s.getProperty("program", 0)); editorScale = juce::jlimit(0.f, 2.f, (float) s.getProperty("scale", 0.f)); Ensemble e; if (fromText(s.getProperty("ensemble").toString().toStdString(), e)) ens = e; all = (bool) s.getProperty("all", true); oscSolo = false;
     Recorder t; auto w = juce::StringArray::fromTokens(s.getProperty("tape").toString(), " ", ""); int at = 0; const auto num = [&] { const double v = at < w.size() ? w[at].getDoubleValue() : 0; ++at; return std::isfinite(v) ? v : 0.; };
     t.length = juce::jlimit(0., 1e6, num()); for (size_t i = 0; i < 4 && at < w.size(); ++i) { t.mute[i] = num() > .5; const int k = juce::jlimit(0, (int) Recorder::kMost, (int) num()); for (int j = 0; j < k && at + 2 < w.size(); ++j) { Keypress p; p.beat = juce::jlimit(0., 1e6, num()); const int c = juce::jlimit(0, 1023, (int) num()); p.manual = (juce::uint8) (c >> 8 & 1); p.note = (juce::uint8) (c & 127); p.on = c >= 512; p.velocity = juce::jlimit(0.f, 1.f, (float) num()); t.track[i].push_back(p); } }
-    { const juce::SpinLock::ScopedLockType k(tapeLock); std::swap(tape.track, t.track); tape.length = t.length; tape.mute = t.mute; } tapeCommand = 3; tapeTempo = juce::jlimit(0.f, 300.f, (float) s.getProperty("tape_tempo", 0.f));
+    { const juce::SpinLock::ScopedLockType k(tapeLock); std::swap(tape.track, t.track); tape.length = t.length; tape.mute = t.mute; } sequence = juce::jlimit(0, sequences() - 1, (int) s.getProperty("sequence", 0)); tapeCommand = 3; tapeTempo = juce::jlimit(0.f, 300.f, (float) s.getProperty("tape_tempo", 0.f));
     learned.load(s); for (auto* p : { "ensemble", "tape" }) s.removeProperty(p, nullptr); apvts.replaceState(s); const int part = juce::jlimit(0, 15, (int) s.getProperty("part", 0)); focus(part / 4, part % 4, 0); sent();
 }
 juce::AudioProcessorEditor* BrioConProcessor::createEditor() { return new BrioConEditor(*this); }
