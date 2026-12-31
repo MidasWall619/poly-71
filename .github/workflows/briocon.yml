@@ -1,0 +1,43 @@
+name: Build briocon plugin
+
+# GitHub's Mac pool is short of machines: a job that gets none is cancelled after 15 minutes. The Intel machines have
+# been the ones that answer, and they build the universal installer. Each step tries the next label only when the
+# previous one never got a machine, so real build errors are not repeated.
+on:
+  push:
+    paths: ["briocon/**", "common/**", ".github/workflows/briocon*.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: briocon-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    uses: ./.github/workflows/briocon-build.yml
+    with: { runner: windows-latest, artifact: BrioCon-Windows }
+
+  mac-1:
+    uses: ./.github/workflows/briocon-build.yml
+    with: { runner: macos-26-intel, artifact: BrioCon-macOS }
+
+  mac-2:
+    needs: mac-1
+    if: ${{ always() && needs.mac-1.result != 'skipped' && needs.mac-1.outputs.started != 'true' }}
+    uses: ./.github/workflows/briocon-build.yml
+    with: { runner: macos-15-intel, artifact: BrioCon-macOS }
+
+  mac-3:
+    needs: mac-2
+    if: ${{ always() && needs.mac-2.result != 'skipped' && needs.mac-2.outputs.started != 'true' }}
+    uses: ./.github/workflows/briocon-build.yml
+    with: { runner: macos-latest, artifact: BrioCon-macOS }
+
+  mac-4:
+    needs: mac-3
+    if: ${{ always() && needs.mac-3.result != 'skipped' && needs.mac-3.outputs.started != 'true' }}
+    uses: ./.github/workflows/briocon-build.yml
+    with: { runner: macos-26-intel, artifact: BrioCon-macOS }
