@@ -18,6 +18,7 @@ A drum synthesizer plugin (VST3, AU, standalone) modelled on the Formanta "Rokto
 - The ten metal pitches (717.5 Hz and the nine semitones above) are measured on a recording of an instrument.
 - The fixed factory sounds are set by trimmers inside the box that the documents don't list. They are fitted to recordings by pitch and decay.
 - Resonance of the noise filter, oscillator level, clock trim of the noise, pot tapers (linear), and how MIDI velocity maps to pad voltage.
+- Starting levels. The circuit's metal sounds are much quieter than its drums, so their volume knobs start near the top.
 - The stereo places of the five drums use resistor values from the sister model, the UDS.
 
 ## Not modelled

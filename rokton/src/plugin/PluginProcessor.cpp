@@ -36,12 +36,12 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout() {
             if (k == 1) text = [](float v, int) { return String(v, 2) + " (" + String(roundToInt(12 * v * .1 * rk::Drum::kHzPerVolt)) + " Hz)"; };
             if (k == 3) text = [](float v, int) { return String(v, 2) + (std::abs(v - 5) < .02f ? " (no sweep)" : v > 5 ? " (falls)" : " (rises)"); };
             if (k == 5) text = [](float v, int) { const double f = rk::Drum::filterCutoff(v * .1); return String(v, 2) + (f >= 1000 ? " (" + String(f * .001, 1) + " kHz)" : " (" + String(roundToInt(f)) + " Hz)"); };
-            knob(String(kDrumIds[d]) + "_" + kKnobIds[k], String(kDrumNames[d]) + " " + kKnobNames[k], k == 7 ? 7.f : kitValue(kits()[0].drum[(size_t)d], k), text);
+            knob(String(kDrumIds[d]) + "_" + kKnobIds[k], String(kDrumNames[d]) + " " + kKnobNames[k], k == 7 ? 4.5f : kitValue(kits()[0].drum[(size_t)d], k), text);
         }
         flag(String(kDrumIds[d]) + "_syn", String(kDrumNames[d]) + " Synthesis", true);
     }
-    knob("cy_sens", "Cymbal Sensitivity", 5); knob("cy_dur", "Cymbal Duration", kits()[0].cymDur * 10); knob("cy_vol", "Cymbal Volume", 6);
-    knob("hh_sens", "Hi-Hat Sensitivity", 5); knob("hh_v1", "Hi-Hat Volume 1 (Pedal)", 5); knob("hh_v2", "Hi-Hat Volume 2", 6);
+    knob("cy_sens", "Cymbal Sensitivity", 5); knob("cy_dur", "Cymbal Duration", kits()[0].cymDur * 10); knob("cy_vol", "Cymbal Volume", 9.5f);
+    knob("hh_sens", "Hi-Hat Sensitivity", 5); knob("hh_v1", "Hi-Hat Volume 1 (Pedal)", 5); knob("hh_v2", "Hi-Hat Volume 2", 9);
     for (int v = 0; v < 7; ++v) flag("auto" + String(v), String(kDrumNames[v]) + " to Autorhythm", v == rk::Snare || v >= rk::Kick);
     flag("synth_on", "Synthesis On", true); flag("out_on", "Output On", true); knob("master", "Master Volume", 7); knob("phones", "Phones Volume", 5);
     flag("mode", "Buttons: Autorhythm Mode", false); flag("run", "Autorhythm Run", false);

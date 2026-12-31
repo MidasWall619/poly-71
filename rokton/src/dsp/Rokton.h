@@ -219,10 +219,10 @@ private: double fs = 88200, cap = 0; bool isHat = false, filling = false; Hold h
 // ---- The whole instrument ----------------------------------------------------------------------------------------------------
 struct Controls {
     std::array<DrumKnobs, 5> drum;
-    std::array<double, 5> volume{.7, .7, .7, .7, .7};
+    std::array<double, 5> volume{.45, .45, .45, .45, .45};
     std::array<bool, 5> synth{true, true, true, true, true};
     bool synthOn = true, outputOn = true;
-    double cymSens = .5, cymDuration = .5, cymVolume = .5, hatSens = .5, hatPedal = .5, hatVolume = .5;
+    double cymSens = .5, cymDuration = .5, cymVolume = .95, hatSens = .5, hatPedal = .5, hatVolume = .9;
     double master = .7, phones = .5;
 };
 
@@ -295,7 +295,7 @@ public:
     }
     std::array<Drum, 5> drums; Metal cym, hat; NoiseSources src;
     std::array<double, kVoices> flash{};
-    static constexpr double kOut = .52;                 // volts on the bus to digital full scale
+    static constexpr double kOut = .80;                 // volts on the bus to digital full scale
 private:
     struct Halfband {                                   // 31-tap half-band for the 2x rate
         std::array<double, 32> z{}; int w = 0;
