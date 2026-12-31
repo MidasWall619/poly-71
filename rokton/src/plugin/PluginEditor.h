@@ -25,10 +25,17 @@ public:
     KeyStyle style = KeyStyle::Black; bool lamp = true, lit = false; juce::String text;
 };
 
+// A metal bat switch on a hexagonal nut.
+class Toggle : public juce::Button {
+public:
+    Toggle() : juce::Button({}) { setClickingTogglesState(true); }
+    void paintButton(juce::Graphics&, bool over, bool down) override;
+};
+
 class Knob : public juce::Slider {
 public:
     void attach(RoktonProcessor&, const juce::String& id, Cap, bool dot = true);
-    Cap cap = Cap::Cream;
+    Cap cap = Cap::Cream; bool darkTicks = false;
 private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> att;
 };
@@ -39,7 +46,7 @@ public:
     explicit Artwork(RoktonProcessor& p) : proc(p) { setInterceptsMouseClicks(false, false); setBufferedToImage(true); }
     void paint(juce::Graphics&) override;
 private:
-    void console(juce::Graphics&); void box(juce::Graphics&);
+    void console(juce::Graphics&); void box(juce::Graphics&); void mods(juce::Graphics&);
     RoktonProcessor& proc;
 };
 
@@ -77,8 +84,8 @@ public:
     void paintOverChildren(juce::Graphics&) override;
     void dropped(const juce::File&);
     bool dropping = false;
-    std::function<void()> onSequencer;
-    int width() const { return proc.showSequencer ? kConsoleW + kBoxW : kConsoleW; }
+    std::function<void()> onUnit;
+    int width() const { return proc.unit != RoktonProcessor::NoUnit ? kConsoleW + kBoxW : kConsoleW; }
     void showBox();
 private:
     void timerCallback() override;
@@ -95,7 +102,8 @@ private:
     std::array<Key, 5> drumKey; Key cymKey, hatKey, synthKey, outKey, modeKey, runKey;
     std::array<Key, 4> rowKey, colKey;
     std::array<juce::TextButton, 7> pads;           // invisible buttons over the channel names
-    Key lang, boxKey;
+    Key lang, boxKey, modsKey;
+    std::array<Toggle, 8> modSwitch; juce::OwnedArray<juce::AudioProcessorValueTreeState::ButtonAttachment> modAtt; juce::OwnedArray<Knob> modKnobs; Key stockKey; int shownUnit = -1;
     juce::ComboBox kit;
     // the sequencer box
     Grid grid; MidiChip chip; std::array<Key, 4> slotKey; Key playKey, syncKey, copyKey, clearKey, undoKey;

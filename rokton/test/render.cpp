@@ -31,4 +31,11 @@ int main(int argc, char** argv) {
     { rk::Engine e; e.c.drum = {{{.5, .11, .20, .60, .62, .55, .5}, {.5, .10, .42, .82, .10, .6, .3}, {.5, .06, .46, .80, .10, .65, .3}, {.5, .035, .5, .78, .10, .7, .3}, {.5, .018, .20, .70, .03, .7, .5}}};
       e.prepare(kRate); Take t; rhythm(e, t, 2, 104, 2, "1111111"); run(e, t, 2); t.save(out + "/rock3_synth_sweeps.wav"); }
     { rk::Engine e; e.c.drum[1] = {.5, .5, .7, .02, .05, .5, .2}; e.prepare(kRate); Take t; e.hit(1, 6); run(e, t, 2); e.c.drum[1].range = .98; e.c.drum[1].tone = .2; e.update(); e.hit(1, 6); run(e, t, 2); t.save(out + "/range_down_then_up.wav"); }
+    // One groove, first stock, then with each mod switched on in turn, then with all eight.
+    { Take all; for (int m = -1; m <= 8; ++m) { rk::Engine e; e.c.drum = {{{.5, .095, .100, .56, .90, .86, .60}, {.5, .100, .160, .62, .12, .75, .35}, {.5, .072, .180, .62, .10, .78, .35}, {.5, .048, .210, .62, .10, .80, .35}, {.5, .018, .100, .65, .04, .84, .45}}};
+        bool* on[8] = {&e.c.mod.clockOn, &e.c.mod.metalOn, &e.c.mod.decayOn, &e.c.mod.triangleOn, &e.c.mod.screamOn, &e.c.mod.crossOn, &e.c.mod.supplyOn, &e.c.mod.driveOn};
+        for (int i = 0; i < 8; ++i) *on[i] = m == i || m == 8;
+        e.prepare(kRate); Take t; rhythm(e, t, 13, 118, 1, "1111111"); run(e, t, .4); all.s.insert(all.s.end(), t.s.begin(), t.s.end());
+        double pk = 0, sq = 0; bool fine = true; for (float x : t.s) { fine &= std::isfinite(x); pk = std::max(pk, (double)std::abs(x)); sq += x * x; } std::printf("  mod %d: peak %.2f rms %.3f %s\n", m + 1, pk, std::sqrt(sq / (double)t.s.size()), fine ? "" : "BROKEN"); }
+      all.save(out + "/mods_one_by_one.wav"); }
 }

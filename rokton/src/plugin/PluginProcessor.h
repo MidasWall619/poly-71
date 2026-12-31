@@ -5,6 +5,8 @@
 
 struct Kit { const char* ru; const char* en; std::array<rk::DrumKnobs, 5> drum; float cymDur; };
 const std::vector<Kit>& kits();
+struct ModInfo { const char *id, *name; struct { const char *id, *name; float lo, hi, def; } knob[2]; };
+extern const ModInfo kMods[8];                 // a switch "<id>_on" and one or two knobs each
 extern const char* const kDrumIds[5];          // "sn", "st", "mt", "bt", "bd"
 
 class RoktonProcessor : public juce::AudioProcessor {
@@ -31,7 +33,8 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     rk::Bank bank;
-    std::atomic<bool> english{false}, showSequencer{true};
+    std::atomic<bool> english{false};
+    enum Unit { NoUnit, SequencerUnit, ModsUnit }; std::atomic<int> unit{SequencerUnit};   // which box stands beside the panel
     std::atomic<int> slot{0};                     // the pattern on the grid
 
     // For the editor
@@ -49,6 +52,7 @@ public:
     juce::MidiFile exportMidi() const;
     int importMidi(const juce::MidiFile&);
     void setParam(const juce::String& id, float value);
+    bool anyMod() const { for (auto* p : modOn) if (*p > .5f) return true; return false; }
     float get(const juce::String& id) const { return apvts.getRawParameterValue(id)->load(); }
 private:
     struct Event { int offset, voice; float volts; bool open; bool pedal = false; };
@@ -65,6 +69,7 @@ private:
     std::array<std::atomic<int>, rk::kVoices> pending{};
     std::array<std::array<std::atomic<float>*, 8>, 5> dk{};
     std::array<std::atomic<float>*, 5> syn{};
+    std::array<std::atomic<float>*, 8> modOn{}; std::array<std::array<std::atomic<float>*, 2>, 8> modKnob{};
     std::array<std::atomic<float>*, 7> conn{};
     std::atomic<float>*cymSens, *cymDur, *cymVol, *hatSens, *hatV1, *hatV2, *master, *phones, *outOn, *synthOn, *rhythm, *tempo, *rhythmVol, *run, *seqRun, *sync, *swing, *chain;
     std::atomic<int> program{0};

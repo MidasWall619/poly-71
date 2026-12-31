@@ -24,6 +24,14 @@ A drum synthesizer plugin (VST3, AU, standalone) modelled on the Formanta "Rokto
 ## Not modelled
 - The pads, the RITM-GUITAR controller, mains hum, component tolerances and drift.
 
+## Mods (off by default; `hosttest` checks that the stock sound is then unchanged to the last bit)
+- Noise clock bend: DD15's clock, down to 1/128. Metal tuning: the ten dividers, with the band-pass capacitors following.
+- Long decay: a larger resistance across C19, up to 16 times. Raw triangle: DA10 bypassed, then driven into clipping.
+- Screaming filter: less damping, past zero, plus added capacitors that bring the filter down into the drums' range (the stock filter
+  sits mostly above 10 kHz, where ringing would only whistle). Cross-mod: the next drum's oscillator into the pitch summing point.
+- Dying power supply: load pulls the 12 V rails down; pitch, both noise clocks and level follow, with 100 Hz ripple. Output overdrive: extra
+  gain into the output amplifiers' limits. The sag and ripple figures are chosen by ear and arithmetic, not measured.
+
 ## Added
 - The sequencer, MIDI import and export, knob sets, separate outputs, host sync, English labels.
 

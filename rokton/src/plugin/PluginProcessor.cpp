@@ -6,6 +6,17 @@ static const char* const kDrumNames[7] = {"Snare", "Small Tom", "Middle Tom", "B
 static const char* const kKnobIds[8] = {"sens", "tone", "dur", "range", "bal", "filt", "acc", "vol"};
 static const char* const kKnobNames[8] = {"Sensitivity", "Tone", "Duration", "Range", "Balance", "Filter", "Accent", "Volume"};
 
+const ModInfo kMods[8] = {
+    {"m_clock", "Mod Noise Clock Bend", {{"m_clock_a", "Mod Noise Clock Amount", 0, 10, 5}, {}}},
+    {"m_metal", "Mod Metal Tuning", {{"m_metal_t", "Mod Metal Pitch", -3, 1, -1.5f}, {"m_metal_s", "Mod Metal Spread", 0, 4, 2.3f}}},
+    {"m_decay", "Mod Long Decay", {{"m_decay_a", "Mod Long Decay Amount", 0, 10, 5}, {}}},
+    {"m_tri", "Mod Raw Triangle", {{"m_tri_a", "Mod Raw Triangle Drive", 0, 10, 3}, {}}},
+    {"m_scream", "Mod Screaming Filter", {{"m_scream_a", "Mod Scream Resonance", 0, 10, 8}, {"m_scream_c", "Mod Scream Depth", 0, 10, 5}}},
+    {"m_cross", "Mod Cross-Mod", {{"m_cross_a", "Mod Cross-Mod Amount", 0, 10, 5}, {}}},
+    {"m_psu", "Mod Dying Power Supply", {{"m_psu_a", "Mod Power Supply Sag", 0, 10, 6}, {}}},
+    {"m_drive", "Mod Output Overdrive", {{"m_drive_a", "Mod Overdrive Amount", 0, 10, 5}, {}}},
+};
+
 const std::vector<Kit>& kits() {                 // knob settings written for this plugin; the hardware had no memories
     //                         sens tone  dur  range  bal  filt  acc
     static const std::vector<Kit> all = {
@@ -51,6 +62,10 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout() {
     knob("rvol", "Autorhythm Volume", 7.5f);
     flag("seq_run", "Sequencer Run", false); flag("sync", "Follow Host Tempo", true); knob("swing", "Sequencer Swing", 0);
     choice("chain", "Sequencer Chain", {"1 pattern", "2 patterns", "3 patterns", "4 patterns"}, 0);
+    for (auto& m : kMods) {
+        l.add(std::make_unique<AudioParameterBool>(ParameterID(String(m.id) + "_on", 2), m.name, false));
+        for (auto& k : m.knob) if (k.id) l.add(std::make_unique<AudioParameterFloat>(ParameterID(k.id, 2), k.name, NormalisableRange<float>(k.lo, k.hi), k.def, AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return String(v, 2); })));
+    }
     return l;
 }
 
@@ -67,6 +82,7 @@ RoktonProcessor::RoktonProcessor()
     cymSens = r("cy_sens"); cymDur = r("cy_dur"); cymVol = r("cy_vol"); hatSens = r("hh_sens"); hatV1 = r("hh_v1"); hatV2 = r("hh_v2");
     master = r("master"); phones = r("phones"); outOn = r("out_on"); synthOn = r("synth_on"); rhythm = r("rhythm"); tempo = r("tempo"); rhythmVol = r("rvol");
     run = r("run"); seqRun = r("seq_run"); sync = r("sync"); swing = r("swing"); chain = r("chain");
+    for (size_t i = 0; i < 8; ++i) { modOn[i] = r(juce::String(kMods[i].id) + "_on"); for (size_t k = 0; k < 2; ++k) modKnob[i][k] = kMods[i].knob[k].id ? r(kMods[i].knob[k].id) : nullptr; }
     // A pattern to start from.
     static const char* start[rk::kRows] = {"....x.......x..-", "..........x.....", "...........x....", "..............x.", "x.....x.x.......", "................", "x-x-x-x-x-x-x-..", "..............x."};
     for (size_t row = 0; row < rk::kRows; ++row) for (size_t s = 0; s < rk::kSteps; ++s) bank[0].vel[row][s] = start[row][s] == 'x' ? 104 : start[row][s] == '-' ? 50 : 0;
@@ -90,6 +106,10 @@ void RoktonProcessor::pull() {
     c.cymSens = *cymSens * .1; c.cymDuration = *cymDur * .1; c.cymVolume = *cymVol * .1;
     c.hatSens = *hatSens * .1; c.hatPedal = *hatV1 * .1; c.hatVolume = *hatV2 * .1;
     c.master = *master * .1; c.phones = *phones * .1; c.outputOn = *outOn > .5f; c.synthOn = *synthOn > .5f;
+    auto& m = c.mod; bool* on[8] = {&m.clockOn, &m.metalOn, &m.decayOn, &m.triangleOn, &m.screamOn, &m.crossOn, &m.supplyOn, &m.driveOn};
+    for (size_t i = 0; i < 8; ++i) *on[i] = *modOn[i] > .5f;
+    auto k = [&](size_t i) { return modKnob[i][0]->load() * .1; };
+    m.clock = k(0); m.metalOctaves = *modKnob[1][0]; m.metalStep = *modKnob[1][1]; m.decay = k(2); m.triangle = k(3); m.scream = k(4); m.screamCaps = *modKnob[4][1] * .1; m.cross = k(5); m.supply = k(6); m.drive = k(7);
     engine.update();
 }
 
@@ -240,7 +260,7 @@ void RoktonProcessor::setCurrentProgram(int i) {
 
 void RoktonProcessor::getStateInformation(juce::MemoryBlock& dest) {
     auto state = apvts.copyState();
-    state.setProperty("program", program.load(), nullptr); state.setProperty("english", english.load(), nullptr); state.setProperty("slot", slot.load(), nullptr); state.setProperty("sequencer", showSequencer.load(), nullptr);
+    state.setProperty("program", program.load(), nullptr); state.setProperty("english", english.load(), nullptr); state.setProperty("slot", slot.load(), nullptr); state.setProperty("unit", unit.load(), nullptr);
     for (int i = 0; i < rk::kSlots; ++i) {
         auto& p = bank[(size_t)i]; juce::String s;
         for (auto& row : p.vel) for (auto& v : row) s << juce::String::toHexString((int)v.load()).paddedLeft('0', 2);
@@ -254,7 +274,7 @@ void RoktonProcessor::setStateInformation(const void* data, int size) {
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
     auto state = juce::ValueTree::fromXml(*xml);
     program = juce::jlimit(0, getNumPrograms() - 1, (int)state.getProperty("program", 0)); english = (bool)state.getProperty("english", false);
-    slot = juce::jlimit(0, rk::kSlots - 1, (int)state.getProperty("slot", 0)); showSequencer = (bool)state.getProperty("sequencer", true);
+    slot = juce::jlimit(0, rk::kSlots - 1, (int)state.getProperty("slot", 0)); unit = juce::jlimit(0, 2, (int)state.getProperty("unit", (bool)state.getProperty("sequencer", true) ? 1 : 0));
     for (int i = 0; i < rk::kSlots; ++i) {
         const auto t = juce::StringArray::fromTokens(state.getProperty("pattern" + juce::String(i)).toString(), " ", "");
         if (t.size() != 3 || t[2].length() != 2 * rk::kRows * rk::kSteps) continue;

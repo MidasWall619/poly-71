@@ -21,6 +21,13 @@ An analog drum synthesizer modelled on the circuit of the Soviet Formanta Rokton
 - The lit button under each drum chooses your knobs or the fixed factory sound. Press MODE and the same buttons choose
   which channels the autorhythm plays instead.
 
+## The mods
+The MODS button at the top swaps the sequencer for a unit of eight circuit mods, each with its own switch. They keep working
+while the unit is hidden, and the lamp on the button shows that one is on. With all of them off you hear the stock circuit.
+- SCREAMING FILTER needs noise to work on, so turn BALANCE towards noise. DEPTH and the drum's FILTER knob set the pitch of the howl.
+- CROSS-MOD bends each drum with the oscillator of the drum on its right, and the bass drum with the snare's.
+- OUTPUT OVERDRIVE is on the main output only. The Phones and separate outputs stay clean.
+
 ## The sequencer
 - Click a step to switch it on or off, drag up or down on it for velocity, drag sideways to paint. Click a step number to set the length.
 - DRAG MIDI: drag it onto a MIDI track to make a clip of the pattern, or of the whole chain A to D.

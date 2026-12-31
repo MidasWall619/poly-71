@@ -68,9 +68,9 @@ void Look::drawComboBox(Graphics& g, int w, int h, bool, int, int, int, int, juc
 
 void Look::drawRotarySlider(Graphics& g, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider& s) {
     const auto area = Rectangle<int>(x, y, w, h).toFloat(); const float cx = area.getCentreX(), cy = area.getCentreY(), R = juce::jmin(area.getWidth(), area.getHeight()) * .5f, a = a0 + pos * (a1 - a0);
-    g.setColour(kInk.withAlpha(.75f));
+    const auto* k = dynamic_cast<Knob*>(&s); g.setColour((k && k->darkTicks ? kBlack : kInk).withAlpha(.75f));
     for (int i = 0; i <= 10; ++i) { const float t = a0 + (float)i * .1f * (a1 - a0), in = i % 5 ? .88f : .82f; g.drawLine(cx + std::sin(t) * R * in, cy - std::cos(t) * R * in, cx + std::sin(t) * R * .98f, cy - std::cos(t) * R * .98f, i % 5 ? 1.f : 1.8f); }
-    const auto* k = dynamic_cast<Knob*>(&s); const Cap c = k ? k->cap : Cap::Cream;
+    const Cap c = k ? k->cap : Cap::Cream;
     const Colour cap = c == Cap::Cream ? kCream : c == Cap::Green ? kGreen : kRed;
     const float r = R * .76f;
     g.setColour(juce::Colours::black.withAlpha(.55f)); g.fillEllipse(cx - r, cy - r + R * .14f, 2 * r, 2 * r);
@@ -109,8 +109,21 @@ void Knob::attach(RoktonProcessor& p, const juce::String& id, Cap c, bool) {
     setDoubleClickReturnValue(true, p.apvts.getParameter(id)->convertFrom0to1(p.apvts.getParameter(id)->getDefaultValue()));
 }
 
+void Toggle::paintButton(Graphics& g, bool over, bool) {
+    const auto r = getLocalBounds().toFloat(); const float cx = r.getCentreX(), cy = r.getCentreY(); const bool on = getToggleState();
+    juce::Path nut; nut.addPolygon({cx, cy}, 6, 17.f, .26f);
+    g.setColour(juce::Colours::black.withAlpha(.45f)); g.fillPath(nut, juce::AffineTransform::translation(1.5f, 3.f));
+    g.setGradientFill(juce::ColourGradient(Colour(0xffe6e4da), cx - 14, cy - 14, Colour(0xff77776f), cx + 14, cy + 14, false)); g.fillPath(nut);
+    g.setColour(juce::Colours::black.withAlpha(.6f)); g.strokePath(nut, juce::PathStrokeType(1.f)); g.setColour(Colour(0xff1b1b1a)); g.fillEllipse(cx - 9, cy - 9, 18, 18);
+    const float tip = on ? cy - 21.f : cy + 21.f; juce::Path bat; bat.addQuadrilateral(cx - 3.5f, cy, cx + 3.5f, cy, cx + 6.5f, tip, cx - 6.5f, tip);
+    g.setColour(juce::Colours::black.withAlpha(.35f)); g.fillPath(bat, juce::AffineTransform::translation(3.f, 3.f));
+    g.setGradientFill(juce::ColourGradient(Colour(0xfffaf8ee).withMultipliedBrightness(over ? 1.f : .94f), cx - 6, 0, Colour(0xff6c6c66), cx + 7, 0, false)); g.fillPath(bat); g.fillEllipse(cx - 6.5f, tip - 6.5f, 13, 13);
+    g.setColour(juce::Colours::white.withAlpha(.7f)); g.fillEllipse(cx - 3.5f, tip - 4, 4, 4);
+    if (hasKeyboardFocus(true)) { g.setColour(kRed); g.drawRoundedRectangle(r.reduced(1), 4.f, 1.f); }
+}
+
 // ---- Printing on the panels -------------------------------------------------------------------------------------------------
-void Artwork::paint(Graphics& g) { console(g); if (getWidth() > kConsoleW) box(g); }
+void Artwork::paint(Graphics& g) { console(g); if (proc.unit == RoktonProcessor::SequencerUnit) box(g); else if (proc.unit == RoktonProcessor::ModsUnit) mods(g); }
 
 void Artwork::console(Graphics& g) {
     const bool en = proc.english; auto T = [en](const char* ru, const char* e) { return U(en ? e : ru); };
@@ -211,6 +224,43 @@ void Artwork::box(Graphics& g) {
     label(T("Перетащите узор на дорожку. Файл .mid можно бросить сюда.", "Drag the pattern onto a track. Drop a .mid file anywhere here."), 50, 790, 496);
 }
 
+// The mods unit: raw aluminium with embossed label tape, as if somebody at the factory radio club had added it.
+struct ModText { const char *ru, *en, *noteRu, *noteEn, *k1ru, *k1en, *k2ru, *k2en; };
+static const ModText kModText[8] = {
+    {"ТАКТ ШУМА", "NOISE CLOCK", "Шумовая микросхема тормозит: шум крошится в цифровой песок.", "Slows the noise chip until snares crumble into digital grit.", "МЕДЛЕННЕЕ", "SLOWER", nullptr, nullptr},
+    {"СТРОЙ МЕТАЛЛА", "METAL TUNING", "Десять генераторов тарелки: от гонга до сломанного радио.", "Retunes the ten metal oscillators, from gong to broken radio.", "ВЫСОТА", "PITCH", "РАЗБРОС", "SPREAD"},
+    {"ДОЛГИЙ СПАД", "LONG DECAY", "Огибающая до 16 раз длиннее. Бочка гудит.", "Rings up to 16 times longer. The bass drum booms.", "ДЛИННЕЕ", "LONGER", nullptr, nullptr},
+    {"СЫРОЙ ТРЕУГОЛЬНИК", "RAW TRIANGLE", "В обход синусного каскада: треугольник, дальше почти квадрат.", "Skips the sine shaper: raw triangle, then nearly square.", "ЖЁСТЧЕ", "HARDER", nullptr, nullptr},
+    {"КРИК ФИЛЬТРА", "SCREAMING FILTER", "Фильтр шума звенит и воет сам. Нужен шум в БАЛАНСЕ.", "The noise filter rings, then howls. Turn BALANCE to noise.", "КРИК", "SCREAM", "ГЛУБИНА", "DEPTH"},
+    {"ПЕРЕКРЁСТ", "CROSS-MOD", "Каждый барабан гнёт высоту соседа слева.", "Each drum bends the pitch of the one to its left.", "СИЛЬНЕЕ", "AMOUNT", nullptr, nullptr},
+    {"УМИРАЮЩИЙ БЛОК ПИТАНИЯ", "DYING POWER SUPPLY", "Удары сажают напряжение: всё проседает и дрожит.", "Hits drag the voltage down: everything droops and wobbles.", "ПРОСАДКА", "SAG", nullptr, nullptr},
+    {"ПЕРЕГРУЗ ВЫХОДА", "OUTPUT OVERDRIVE", "Выходные усилители упираются в питание.", "Pushes the output amplifiers into their rails.", "УСИЛЕНИЕ", "GAIN", nullptr, nullptr},
+};
+static Rectangle<int> modCell(int i) { return {kBx + 26 + (i % 2) * 276, kTopY + 66 + (i / 2) * 176, 268, 168}; }
+
+void Artwork::mods(Graphics& g) {
+    const bool en = proc.english; auto T = [en](const char* ru, const char* e) { return U(en ? e : ru); };
+    g.setColour(Colour(0xff2b2620)); g.fillRect(kBx, 0, kBoxW, kH);
+    for (int i = 0; i < 40; ++i) { g.setColour(juce::Colours::black.withAlpha(.05f + .05f * (float)(i % 3))); g.fillRect(kBx, i * 23 + (i * 7) % 11, kBoxW, 2 + i % 4); }
+    const Rectangle<int> face(kBx + 6, kTopY, kBoxW - 14, kH - kTopY - 8);
+    g.setColour(juce::Colours::black.withAlpha(.6f)); g.fillRect(face.translated(0, 5));
+    g.setGradientFill(juce::ColourGradient(Colour(0xffc4c5bf), (float)face.getX(), 0, Colour(0xff9fa19b), (float)face.getRight(), (float)kH, false)); g.fillRect(face);
+    juce::Random rnd(1986); for (int i = 0; i < 900; ++i) { g.setColour((rnd.nextBool() ? juce::Colours::white : juce::Colours::black).withAlpha(rnd.nextFloat() * .09f)); const float x = (float)face.getX() + rnd.nextFloat() * (float)face.getWidth(); g.drawHorizontalLine(face.getY() + rnd.nextInt(face.getHeight()), x, juce::jmin((float)face.getRight(), x + 40 + rnd.nextFloat() * 260)); }
+    g.setColour(Colour(0xff5d5f59)); g.drawRect(face, 2);
+    for (int x : {kBx + 22, kBx + kBoxW - 24}) for (int y : {kTopY + 18, kH - 26}) screw(g, (float)x, (float)y, (float)(x * 7 + y) * .29f);
+    auto tape = [&](Rectangle<int> r, const juce::String& s, float size, Colour c) { g.setColour(juce::Colours::black.withAlpha(.35f)); g.fillRect(r.translated(1, 2)); g.setColour(c); g.fillRect(r); g.setColour(juce::Colours::white.withAlpha(.18f)); g.fillRect(r.withHeight(2)); g.setColour(Colour(0xfff6f2e6)); g.setFont(head(size)); g.drawFittedText(s, r.reduced(6, 0), Justification::centred, 1, .7f); };
+    tape({kBx + 48, kTopY + 14, 320, 36}, T("БЛОК ДОРАБОТОК", "MODIFICATIONS"), 20.f, kRed.darker(.15f));
+    for (int i = 0; i < 8; ++i) {
+        const auto c = modCell(i); auto& t = kModText[i];
+        g.setColour(juce::Colours::black.withAlpha(.5f)); g.drawRect(c, 1); g.setColour(juce::Colours::white.withAlpha(.35f)); g.drawRect(c.translated(1, 1), 1);
+        tape({c.getX() + 10, c.getY() + 10, 226, 24}, T(t.ru, t.en), 13.5f, i % 3 == 0 ? Colour(0xff1f3f63) : i % 3 == 1 ? Colour(0xff1c1c1b) : kGreen.darker(.2f));
+        g.setColour(kBlack); g.setFont(body(10.5f)); g.drawFittedText(T(t.noteRu, t.noteEn), c.getX() + 10, c.getY() + 38, 248, 28, Justification::topLeft, 2, .85f);
+        g.setFont(body(10.f)); g.drawText(T("ВКЛ", "ON"), c.getX() + 12, c.getY() + 82, 28, 12, Justification::centredRight); g.drawText(T("ВЫКЛ", "OFF"), c.getX() + 2, c.getY() + 128, 38, 12, Justification::centredRight);
+        const bool two = t.k2ru; g.drawFittedText(T(t.k1ru, t.k1en), c.getX() + (two ? 92 : 132), c.getY() + 146, 80, 14, Justification::centred, 1, .8f); if (two) g.drawFittedText(T(t.k2ru, t.k2en), c.getX() + 176, c.getY() + 146, 80, 14, Justification::centred, 1, .8f);
+    }
+    g.setColour(kBlack); g.setFont(body(11.f)); g.drawFittedText(T("Всё выключено: заводская схема без изменений.", "Everything off: the stock circuit, untouched."), kBx + 40, kTopY + 780, 520, 16, Justification::centred, 1);
+}
+
 // ---- Step grid ----------------------------------------------------------------------------------------------------------------
 int Grid::rowAt(int l) { static constexpr int order[rk::kRows] = {rk::rCymbal, rk::rOpen, rk::rClosed, rk::rSmall, rk::rMid, rk::rBig, rk::rSnare, rk::rKick}; return juce::isPositiveAndBelow(l, (int)rk::kRows) ? order[l] : -1; }
 
@@ -289,7 +339,7 @@ Panel::Panel(RoktonProcessor& p) : proc(p), art(p), grid(p), chip(p) {
     knob("cy_sens", kCol[5], kRow[0], Cap::Cream); knob("cy_dur", kCol[5], kRow[1], Cap::Green); knob("cy_vol", kCol[5], kRow[2], Cap::Red);
     knob("hh_sens", kCol[5], 366, Cap::Cream); knob("hh_v1", kCol[5], kRow[6], Cap::Red); knob("hh_v2", kCol[5], kRow[7], Cap::Red);
     knob("master", 906, 616, Cap::Red); knob("phones", 906, 682, Cap::Red); knob("tempo", 192, 686, Cap::Cream, 48); knob("rvol", 256, 686, Cap::Red, 48);
-    knob("swing", kBx + 523, 200, Cap::Green, 48);
+    knob("swing", kBx + 523, 200, Cap::Green, 48); knobs.getLast()->darkTicks = true;
 
     auto channel = [this](int v) { return [this, v] { if (proc.get("mode") > .5f || v >= 5) toggle("auto" + juce::String(v)); else toggle(juce::String(kDrumIds[v]) + "_syn"); }; };
     auto at = [](int cx, int cy, int w = 32, int h = 30) { return Rectangle<int>(w, h).withCentre({cx, kTopY + cy}); };
@@ -301,10 +351,19 @@ Panel::Panel(RoktonProcessor& p) : proc(p), art(p), grid(p), chip(p) {
     for (int i = 0; i < 4; ++i) { addKey(rowKey[(size_t)i], at(333, 616 + i * 37, 28, 28), KeyStyle::Ivory, [pick, i] { pick(i, -1); }); addKey(colKey[(size_t)i], at(392 + i * 83, 778, 30, 30), KeyStyle::Ivory, [pick, i] { pick(-1, i); }); }
     for (int v = 0; v < 7; ++v) { auto& b = pads[(size_t)v]; b.setBounds(padArea(v)); b.setAlpha(0.f); b.setMouseCursor(juce::MouseCursor::PointingHandCursor); b.setTriggeredOnMouseDown(true); b.setMouseClickGrabsKeyboardFocus(false); b.onClick = [this, v] { proc.strike(v); }; addAndMakeVisible(b); }
 
-    lang.lamp = boxKey.lamp = false;
-    addKey(lang, {700, 8, 92, 28}, KeyStyle::Grey, [this] { proc.english = !proc.english; language(); });
-    addKey(boxKey, {800, 8, 112, 28}, KeyStyle::Grey, [this] { proc.showSequencer = !proc.showSequencer; if (onSequencer) onSequencer(); });
-    kit.setBounds(330, 8, 290, 28); kit.onChange = [this] { if (kit.getSelectedId() > 0) proc.setCurrentProgram(kit.getSelectedId() - 1); }; addAndMakeVisible(kit);
+    lang.lamp = false;
+    addKey(lang, {596, 8, 84, 28}, KeyStyle::Grey, [this] { proc.english = !proc.english; language(); });
+    auto show = [this](int u) { proc.unit = proc.unit == u ? (int)RoktonProcessor::NoUnit : u; if (onUnit) onUnit(); };
+    addKey(boxKey, {686, 8, 124, 28}, KeyStyle::Grey, [show] { show(RoktonProcessor::SequencerUnit); });
+    addKey(modsKey, {816, 8, 100, 28}, KeyStyle::Grey, [show] { show(RoktonProcessor::ModsUnit); });
+    for (int i = 0; i < 8; ++i) {
+        const auto c = modCell(i); auto& sw = modSwitch[(size_t)i]; const bool two = kMods[i].knob[1].id != nullptr;
+        sw.setBounds(c.getX() + 42, c.getY() + 78, 44, 66); sw.setTitle(kMods[i].name); sw.setMouseClickGrabsKeyboardFocus(false); addAndMakeVisible(sw); sw.onStateChange = [this, c] { repaint(c); };
+        modAtt.add(new juce::AudioProcessorValueTreeState::ButtonAttachment(proc.apvts, juce::String(kMods[i].id) + "_on", sw));
+        for (int k = 0; k < (two ? 2 : 1); ++k) { auto* q = modKnobs.add(new Knob); q->darkTicks = true; q->attach(proc, kMods[i].knob[k].id, k ? Cap::Cream : Cap::Red); q->setBounds(Rectangle<int>(64, 64).withCentre({c.getX() + (two ? 132 + k * 84 : 172), c.getY() + 110})); q->setPopupDisplayEnabled(true, true, this); q->setMouseClickGrabsKeyboardFocus(false); addAndMakeVisible(q); }
+    }
+    stockKey.lamp = false; addKey(stockKey, {kBx + 392, kTopY + 14, 160, 36}, KeyStyle::Ivory, [this] { for (auto& m : kMods) proc.setParam(juce::String(m.id) + "_on", 0); });
+    kit.setBounds(300, 8, 280, 28); kit.onChange = [this] { if (kit.getSelectedId() > 0) proc.setCurrentProgram(kit.getSelectedId() - 1); }; addAndMakeVisible(kit);
 
     // the sequencer box
     grid.setBounds(kBx + 10, kTopY + 250, Grid::kLabel + 16 * Grid::kCell + 4, Grid::kTop + 8 * Grid::kRowH + 4); addAndMakeVisible(grid);
@@ -330,15 +389,21 @@ void Panel::remember() {
 }
 
 void Panel::showBox() {
-    const bool on = proc.showSequencer; setSize(width(), kH); art.setBounds(0, 0, width(), kH);
+    shownUnit = proc.unit; const bool on = shownUnit == RoktonProcessor::SequencerUnit, hack = shownUnit == RoktonProcessor::ModsUnit; setSize(width(), kH); art.repaint(); art.setBounds(0, 0, width(), kH);
     for (juce::Component* c : std::initializer_list<juce::Component*>{&grid, &chip, &playKey, &syncKey, &copyKey, &clearKey, &undoKey, &rateBox, &chainBox}) c->setVisible(on);
     for (auto& k : slotKey) k.setVisible(on);
+    if (auto* k = findChildWithID("swing")) k->setVisible(on);
+    for (auto& m : modSwitch) m.setVisible(hack);
+    for (auto* k : modKnobs) k->setVisible(hack);
+    stockKey.setVisible(hack);
     refresh(); repaint();
 }
 
 void Panel::language() {
     const bool en = shownEnglish = proc.english; art.repaint(); grid.repaint(); chip.repaint();
-    lang.text = en ? U("РУССКИЙ") : U("ENGLISH"); playKey.text = T("ПУСК\nСТОП", "START\nSTOP"); syncKey.text = T("ТЕМП\nХОСТА", "HOST\nTEMPO"); copyKey.text = T("РИТМ АВТОРИТМА\nВ СЕТКУ", "COPY FACTORY\nRHYTHM"); clearKey.text = T("СТЕРЕТЬ", "CLEAR"); undoKey.text = T("ОТМЕНА", "UNDO"); boxKey.text = T("СЕКВЕНСОР", "SEQUENCER");
+    lang.text = en ? U("РУССКИЙ") : U("ENGLISH"); playKey.text = T("ПУСК\nСТОП", "START\nSTOP"); syncKey.text = T("ТЕМП\nХОСТА", "HOST\nTEMPO"); copyKey.text = T("РИТМ АВТОРИТМА\nВ СЕТКУ", "COPY FACTORY\nRHYTHM"); clearKey.text = T("СТЕРЕТЬ", "CLEAR"); undoKey.text = T("ОТМЕНА", "UNDO"); boxKey.text = T("СЕКВЕНСОР", "SEQUENCER"); modsKey.text = T("ДОРАБОТКИ", "MODS"); stockKey.text = T("ВСЁ ВЫКЛЮЧИТЬ", "ALL OFF");
+    for (int m = 0, q = 0; m < 8; ++m) { const auto tip = T(kModText[m].noteRu, kModText[m].noteEn); modSwitch[(size_t)m].setTooltip(tip); for (auto& k : kMods[m].knob) if (k.id) modKnobs[q++]->setTooltip(tip); }
+    modsKey.setTooltip(T("Доработки схемы. Лампа горит, когда хоть одна включена.", "Circuit mods. The lamp is lit while any of them is on.")); boxKey.setTooltip(T("Показать или убрать секвенсор.", "Show or hide the sequencer."));
     kit.clear(juce::dontSendNotification); int i = 1; for (auto& k : kits()) kit.addItem(U(en ? k.en : k.ru), i++); kit.setSelectedId(proc.getCurrentProgram() + 1, juce::dontSendNotification);
     chainAtt.reset(); chainBox.clear(juce::dontSendNotification); chainBox.addItemList(en ? juce::StringArray{"This pattern", "A, B", "A, B, C", "A, B, C, D"} : juce::StringArray{U("Этот паттерн"), U("А, Б"), U("А, Б, В"), U("А, Б, В, Г")}, 1);
     chainAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(proc.apvts, "chain", chainBox);
@@ -367,14 +432,14 @@ void Panel::refresh() {
     for (int c = 0; c < 5; ++c) drumKey[(size_t)c].setLit(mode ? proc.get("auto" + juce::String(c)) > .5f : so && proc.get(juce::String(kDrumIds[c]) + "_syn") > .5f);
     cymKey.setLit(proc.get("auto5") > .5f); hatKey.setLit(proc.get("auto6") > .5f); synthKey.setLit(so); outKey.setLit(proc.get("out_on") > .5f); modeKey.setLit(mode); runKey.setLit(proc.get("run") > .5f);
     const int r = juce::roundToInt(proc.get("rhythm")); for (int i = 0; i < 4; ++i) { rowKey[(size_t)i].setLit(r / 4 == i); colKey[(size_t)i].setLit(r % 4 == i); }
-    playKey.setLit(proc.get("seq_run") > .5f); syncKey.setLit(proc.get("sync") > .5f);
+    modsKey.setLit(proc.anyMod()); boxKey.setLit(proc.get("seq_run") > .5f); playKey.setLit(proc.get("seq_run") > .5f); syncKey.setLit(proc.get("sync") > .5f);
     const int q = proc.seqPosition, s = q >= 0 ? q / rk::kSteps : proc.slot.load(); for (int i = 0; i < 4; ++i) { slotKey[(size_t)i].setLit(i == s); if (slotKey[(size_t)i].style != (i == proc.slot ? KeyStyle::Orange : KeyStyle::Ivory)) { slotKey[(size_t)i].style = i == proc.slot ? KeyStyle::Orange : KeyStyle::Ivory; slotKey[(size_t)i].repaint(); } }
     const int rate = proc.bank[(size_t)proc.slot.load()].rate + 1; if (rateBox.getSelectedId() != rate && !rateBox.isPopupActive()) { rateBox.setSelectedId(rate, juce::dontSendNotification); grid.repaint(); }
 }
 
 void Panel::timerCallback() {
     if (shownEnglish != proc.english) language();
-    if (getWidth() != width() && onSequencer) onSequencer();
+    if (shownUnit != proc.unit && onUnit) onUnit();
     refresh(); grid.refresh();
     if (kit.getSelectedId() != proc.getCurrentProgram() + 1 && !kit.isPopupActive()) kit.setSelectedId(proc.getCurrentProgram() + 1, juce::dontSendNotification);
     for (int v = 0; v < rk::kVoices; ++v) { const auto i = (size_t)v; const int n = proc.hits[i]; const float g = n != seen[i] ? 1.f : glow[i] < .03f ? 0.f : glow[i] * .8f; seen[i] = n; if (g != glow[i]) { glow[i] = g; repaint(padArea(v).expanded(12)); } }
@@ -385,13 +450,14 @@ void Panel::timerCallback() {
     const auto a = T("ПАТТЕРН ", "PATTERN ") + slotKey[(size_t)s].text + "   " + T("ШАГ ", "STEP ") + (q >= 0 ? juce::String(q % rk::kSteps + 1).paddedLeft('0', 2) : juce::String("--")) + "/" + juce::String(p.steps()).paddedLeft('0', 2) + "   " + juce::String(proc.bpmNow.load(), 1);
     const bool waiting = proc.get("seq_run") > .5f && !proc.seqPlaying;
     const auto c = message.isNotEmpty() ? message : waiting ? T("ЖДУ ПУСКА ХОСТА", "WAITING FOR THE HOST TO PLAY") : proc.seqPlaying ? T("РАБОТАЕТ", "RUNNING") : T("ГОТОВ К РАБОТЕ", "READY TO WORK");
-    if (a != line1 || c != line2) { line1 = a; line2 = c; if (proc.showSequencer) repaint(kBx + 28, kTopY + 64, 540, 84); }
+    if (a != line1 || c != line2) { line1 = a; line2 = c; if (proc.unit == RoktonProcessor::SequencerUnit) repaint(kBx + 28, kTopY + 64, 540, 84); }
 }
 
 void Panel::paintOverChildren(Graphics& g) {
     for (int v = 0; v < rk::kVoices; ++v) lampAt(g, Rectangle<float>(8, 8).withCentre({(float)padArea(v).getX() + (v < 5 ? -4.f : -14.f), (float)padArea(v).getY() + (v == 6 ? 18.f : 22.f)}), glow[(size_t)v]);
     lampAt(g, {214.f, (float)kTopY + 603.f, 11.f, 11.f}, tempoLamp);
-    if (proc.showSequencer) {
+    if (proc.unit == RoktonProcessor::ModsUnit) for (int i = 0; i < 8; ++i) { const auto c = modCell(i); lampAt(g, {(float)c.getRight() - 24.f, (float)c.getY() + 15.f, 13.f, 13.f}, modSwitch[(size_t)i].getToggleState() ? 1.f : 0.f); }
+    if (proc.unit == RoktonProcessor::SequencerUnit) {
         Rectangle<int> d(kBx + 44, kTopY + 72, 508, 68); g.setColour(kVfd.withAlpha(.08f)); g.fillRect(d.expanded(8, 0));
         g.setColour(kVfd); g.setFont(head(25.f)); g.drawFittedText(line1, d.removeFromTop(40), Justification::centredLeft, 1, .8f); g.setFont(head(15.f)); g.setColour(kVfd.withAlpha(.8f)); g.drawFittedText(line2, d, Justification::centredLeft, 1, .8f);
     }
@@ -401,7 +467,7 @@ void Panel::paintOverChildren(Graphics& g) {
 void Panel::dropped(const juce::File& f) {
     juce::FileInputStream in(f); juce::MidiFile m; remember();
     const int n = in.openedOk() && m.readFrom(in) ? proc.importMidi(m) : 0;
-    say(n ? T("ПРИНЯТО. ПАТТЕРНОВ: ", "LOADED. PATTERNS: ") + juce::String(n) : T("В ФАЙЛЕ НЕТ НОТ УДАРНЫХ", "NO DRUM NOTES IN THAT FILE")); if (n && !proc.showSequencer) { proc.showSequencer = true; if (onSequencer) onSequencer(); }
+    say(n ? T("ПРИНЯТО. ПАТТЕРНОВ: ", "LOADED. PATTERNS: ") + juce::String(n) : T("В ФАЙЛЕ НЕТ НОТ УДАРНЫХ", "NO DRUM NOTES IN THAT FILE")); if (proc.unit != RoktonProcessor::SequencerUnit) { proc.unit = RoktonProcessor::SequencerUnit; if (onUnit) onUnit(); }
     refresh(); grid.repaint();
 }
 } // namespace ui
@@ -409,7 +475,7 @@ void Panel::dropped(const juce::File& f) {
 // ---- Window -------------------------------------------------------------------------------------------------------------------------
 RoktonEditor::RoktonEditor(RoktonProcessor& p) : AudioProcessorEditor(p), proc(p), panel(p) {
     addAndMakeVisible(panel); tips.setLookAndFeel(&panel.getLookAndFeel());
-    panel.onSequencer = [this] { const float s = (float)getHeight() / (float)ui::kH; panel.showBox(); fit(s); };
+    panel.onUnit = [this] { const float s = (float)getHeight() / (float)ui::kH; panel.showBox(); fit(s); };
     setResizable(true, true);
     float s = 1.f; if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) s = juce::jlimit(.5f, 1.f, juce::jmin((float)d->userArea.getWidth() * .92f / (float)panel.width(), (float)d->userArea.getHeight() * .86f / (float)ui::kH));
     fit(s);

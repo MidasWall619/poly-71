@@ -44,6 +44,28 @@ int main() {
     check("Noise 1 waveform, about 100 mV on the drawing", hi - lo, .08, .2);
     auto tail = [&](bool open) { rk::Metal m; m.prepare(fs, true); m.closed = !open; m.hit(1, 6); double pk = 0; int i = 0, at = 0; for (; i < int(fs); ++i) { m.tick(0); if (m.envelope > pk) { pk = m.envelope; at = i; } else if (m.envelope < pk * .3679) break; } return (i - at) / fs; };
     check("Hi-hat open, seconds to 1/e", tail(true), .08, .14); check("Hi-hat closed, seconds to 1/e", tail(false), .015, .03);
+    // The eight mods: each must do what its label says.
+    {
+        auto play = [&](auto&& setup, int voice, double secs, auto&& look) { rk::Engine e; setup(e.c); e.prepare(44100); float l, r, p; for (int i = 0; i < 4410; ++i) e.process(l, r, p, nullptr);
+            e.hit(voice, 6, true); for (int i = 0; i < int(secs * 44100); ++i) { e.process(l, r, p, nullptr); look(e, i, (double)l); } };
+        auto stock = [](rk::Controls&) {};
+        auto noiseEdges = [&](auto&& f) { double last = 0; int n = 0; play(f, 0, 1, [&](rk::Engine& e, int, double) { n += std::abs(e.src.noise1 - last) > .01; last = e.src.noise1; }); return (double)n; };
+        check("Mod 1, noise clock at half: times fewer steps", noiseEdges(stock) / noiseEdges([](rk::Controls& c) { c.mod.clockOn = true; }), 5, 13);
+        auto metalRate = [&](auto&& f) { double last = 0; int n = 0; play(f, 6, 1, [&](rk::Engine& e, int, double) { n += e.src.metal > 0 && last <= 0; last = e.src.metal; }); return (double)n; };
+        check("Mod 2, metal one octave down: ratio of crossings", metalRate([](rk::Controls& c) { c.mod.metalOn = true; c.mod.metalOctaves = -1; c.mod.metalStep = 1; }) / metalRate(stock), .4, .6);
+        auto ring = [&](auto&& f) { double pk = 0; int t = 0; bool done = false; play(f, 4, 6, [&](rk::Engine& e, int i, double) { const double v = e.drums[4].envelope; if (v > pk) { pk = v; t = i; } else if (!done && v < pk * .3679) { done = true; t = i - t; } }); return t / 44100.0; };
+        check("Mod 3, long decay at half: times longer", ring([](rk::Controls& c) { c.drum[4].dur = .1; c.mod.decayOn = true; }) / ring([](rk::Controls& c) { c.drum[4].dur = .1; }), 3.5, 4.5);
+        auto crest = [&](double amount) { double pk = 0, sq = 0; rk::Drum d; d.prepare(88200); d.set({.5, .1, 1, .5, 0, .5, 0}); d.modify(1, amount, rk::Drum::kDamp, 1); d.hit(6); for (int i = 0; i < 20000; ++i) { const double y = d.tick(0) / std::max(.1, d.envelope); if (i > 4000) { pk = std::max(pk, std::abs(y)); sq += y * y; } } return pk / std::sqrt(sq / 16000); };
+        check("Mod 4, triangle: crest factor (sine 1.41, triangle 1.73)", crest(1), 1.65, 1.85); check("Mod 4, all the way up: nearly square", crest(16), 1, 1.2);
+        auto howl = [&](double damping) { rk::Drum d; d.prepare(88200); d.set({.5, .1, 1, .5, 1, .5, 0}); d.modify(1, 0, damping, 1.0 / 16); d.hit(6); double sq = 0; for (int i = 0; i < 40000; ++i) { const double y = d.tick(i < 200 ? .1 : 0); if (i > 20000) sq += y * y; } return std::sqrt(sq / 20000); };
+        check("Mod 5, stock damping falls silent, V", howl(rk::Drum::kDamp), 0, .001); check("Mod 5, full scream howls by itself, V", howl(-.06 * rk::Drum::kDamp), .5, 11);
+        auto wander = [&](auto&& f) { double lo = 1e9, hi = 0; play(f, 1, .5, [&](rk::Engine& e, int i, double) { if (i > 15000) { lo = std::min(lo, e.drums[1].frequency); hi = std::max(hi, e.drums[1].frequency); } }); return hi - lo; };
+        check("Mod 6, cross-mod off: pitch wander, Hz", wander([](rk::Controls& c) { c.drum[1] = {.5, .2, .1, .5, 0, .5, 0}; }), 0, 1); check("Mod 6, cross-mod at half: pitch wander, Hz", wander([](rk::Controls& c) { c.drum[1] = {.5, .2, .1, .5, 0, .5, 0}; c.mod.crossOn = true; }), 300, 800);
+        double low = 1; play([](rk::Controls& c) { c.mod.supplyOn = true; }, 4, .3, [&](rk::Engine& e, int, double) { low = std::min(low, e.src.supply); });
+        check("Mod 7, supply after one bass drum, of 12 V", low, .4, .9);
+        auto loud = [&](auto&& f) { double pk = 0, sq = 0; int n = 0; play(f, 4, .1, [&](rk::Engine&, int i, double l) { if (i > 300) { pk = std::max(pk, std::abs(l)); sq += l * l; ++n; } }); return pk / std::sqrt(sq / n); };
+        check("Mod 8, overdrive flattens the bass drum: crest factor", loud([](rk::Controls& c) { c.mod.driveOn = true; }), 1, 1.35);
+    }
     for (auto& r : rk::rhythms()) { int len = r.length(); for (auto* row : r.row) if ((int)std::strlen(row) != len) { std::printf("FAIL  %s row length %d\n", r.en, (int)std::strlen(row)); ++bad; }
         if (len != r.stepsPerBeat * r.beatsPerBar * (r.beatsPerBar == 3 ? 4 : 2)) { std::printf("FAIL  %s length\n", r.en); ++bad; } }
     std::printf(bad ? "%d checks failed\n" : "all checks passed\n", bad); return bad != 0;

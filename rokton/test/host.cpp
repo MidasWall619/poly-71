@@ -47,9 +47,16 @@ int main(int argc, char** argv) {
     m.addEvent(juce::MidiMessage::noteOn(1, 36, (juce::uint8)127), 0); loudest = 0; blocks(20); check("a note makes a sound", loudest > .05 && loudest < 1.2, juce::String(loudest, 2));
     for (int k = 0; k < p.getNumPrograms(); ++k) { p.setCurrentProgram(k); for (int n : {36, 38, 43, 47, 50, 49, 46}) m.addEvent(juce::MidiMessage::noteOn(1, n, (juce::uint8)110), 0); loudest = 0; blocks(100); check(kits()[(size_t)k].en, loudest > .1, "all seven together, peak " + juce::String(loudest, 2)); }
 
-    if (argc > 1) for (bool en : {false, true}) {
-        RoktonProcessor s; s.english = en; s.setRateAndBufferSizeDetails(48000, 512); s.prepareToPlay(48000, 512); std::unique_ptr<juce::AudioProcessorEditor> ed(s.createEditor()); ed->setSize(1600, 890);
-        const auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 2.f); juce::FileOutputStream out(juce::File(juce::String(argv[1])).getChildFile(en ? "panel-english.png" : "panel-russian.png")); out.setPosition(0); out.truncate(); juce::PNGImageFormat().writeImageToStream(img, out);
+    // The mods: all off must be the stock sound to the last bit, whatever their knobs say; each one on must change it.
+    auto record = [&](int mod, bool turnKnobs) { RoktonProcessor s; s.setRateAndBufferSizeDetails(48000, 512); if (turnKnobs) for (auto& i : kMods) for (auto& k : i.knob) if (k.id) s.setParam(k.id, k.hi);
+        if (mod >= 0) s.setParam(juce::String(kMods[mod].id) + "_on", 1); s.prepareToPlay(48000, 512); std::vector<float> out; juce::AudioBuffer<float> x(2, 512); juce::MidiBuffer e;
+        for (int i = 0; i < 60; ++i) { if (i % 20 == 0) for (int n : {36, 38, 47, 46, 49}) e.addEvent(juce::MidiMessage::noteOn(1, n, (juce::uint8)110), 0); s.processBlock(x, e); out.insert(out.end(), x.getReadPointer(0), x.getReadPointer(0) + 512); } return out; };
+    const auto stock = record(-1, false); check("all mods off: identical to stock, wherever their knobs are", stock == record(-1, true));
+    for (int i = 0; i < 8; ++i) { const auto y = record(i, false); double d = 0, r = 0, pk = 0; for (size_t k = 0; k < y.size(); ++k) { d += std::pow(y[k] - stock[k], 2); r += stock[k] * stock[k]; pk = juce::jmax(pk, (double)std::abs(y[k])); } check(kMods[i].name, d > .01 * r && pk < 1.5, "changes the sound by " + juce::String(100 * std::sqrt(d / r), 0) + "%, peak " + juce::String(pk, 2)); }
+
+    if (argc > 1) for (int view = 0; view < 4; ++view) {
+        const bool en = view & 1, mods = view & 2; RoktonProcessor s; s.english = en; if (mods) { s.unit = RoktonProcessor::ModsUnit; for (int i : {0, 5, 6}) s.setParam(juce::String(kMods[i].id) + "_on", 1); } s.setRateAndBufferSizeDetails(48000, 512); s.prepareToPlay(48000, 512); std::unique_ptr<juce::AudioProcessorEditor> ed(s.createEditor()); ed->setSize(1600, 890);
+        const auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 2.f); juce::FileOutputStream out(juce::File(juce::String(argv[1])).getChildFile(juce::String(mods ? "mods" : "panel") + (en ? "-english.png" : "-russian.png"))); out.setPosition(0); out.truncate(); juce::PNGImageFormat().writeImageToStream(img, out);
     }
     std::printf(bad ? "%d FAILED\n" : "all checks passed\n", bad); return bad;
 }
