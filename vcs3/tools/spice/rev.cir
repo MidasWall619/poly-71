@@ -1,0 +1,42 @@
+rev
+.include models.inc
+VP p 0 12
+VM m 0 -9
+VS sn 0 SIN(0 {vs} 1000)
+VW ga lo SIN(0 {vw} 1000)
+R21 sn lo 5.6k
+R22 lo 0 68
+C11 sn x 2.5u
+R20 x e9 22k
+R23 p b11 6.8k
+J9 b11 ga e9 J5163
+C13 p b11 10n
+Q11 o b11 p P4288
+R24 e9 m 68k
+R25 e9 o 10k
+R26 o m 2.7k
+C12 e9 d 16u
+J10 d g 0 J5163
+C15 o o1 16u
+R32 o1 ol 220
+RL ol 0 5k
+* mix control
+VMX mx 0 {mx}
+VCV cv 0 {cv}
+R27 mx b7 82k
+R31 cv b7 10k
+R30 p b7 150k
+R14 b7 m 200k
+R28 g b7 27k
+C14 g b7 10n
+Q7 g b7 0 P4288
+R29 g m 10k
+.control
+set wr_singlescale
+set wr_vecnames
+option reltol=1e-5
+tran 5u 0.303 0.3 5u
+wrdata OUT v(o) v(ol) v(g) v(b7)
+quit
+.endc
+.end

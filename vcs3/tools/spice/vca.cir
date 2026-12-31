@@ -1,0 +1,30 @@
+vca
+.include models.inc
+VP p 0 12
+VM m 0 -9
+VG g 0 {vg}
+VIN in 0 SIN(0 {a} 1000)
+R152 in b 10k
+R151 b 0 220
+Q49 c49 b e BC169
+RPR in e 2.5Meg
+R153 p c49 15k
+C49 p c49 1n
+Q50 o c49 p P4288
+R155 e o 47k
+R154 e m 120k
+R156 o m 2.7k
+C50 e d 16u
+J48 d g 0 J5461
+R157 o oo 220
+C51 oo ol 16u
+RL ol 0 5k
+.control
+set wr_singlescale
+set wr_vecnames
+option reltol=1e-5
+tran 5u 0.203 0.2 5u
+wrdata OUT v(o) v(ol) v(e)
+quit
+.endc
+.end

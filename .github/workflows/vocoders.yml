@@ -1,0 +1,88 @@
+name: Build vocoder plugins
+
+# GitHub's Mac pool is short of machines: a job that gets none is cancelled after 15 minutes. Each chain below
+# tries the next Mac label only when the previous one never got a machine, so real build errors are not repeated.
+on:
+  push:
+    paths: ["vocoders/**", ".github/workflows/vocoders*.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vocoders-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: windows-latest, artifact: Chorale-Windows }
+
+  mac-arm-1:
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-latest, artifact: Chorale-macOS }
+
+  mac-arm-2:
+    needs: mac-arm-1
+    if: ${{ always() && needs.mac-arm-1.result != 'skipped' && needs.mac-arm-1.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-15, artifact: Chorale-macOS }
+
+  mac-arm-3:
+    needs: mac-arm-2
+    if: ${{ always() && needs.mac-arm-2.result != 'skipped' && needs.mac-arm-2.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-26, artifact: Chorale-macOS }
+
+  mac-arm-4:
+    needs: mac-arm-3
+    if: ${{ always() && needs.mac-arm-3.result != 'skipped' && needs.mac-arm-3.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-latest, artifact: Chorale-macOS }
+
+  mac-arm-5:
+    needs: mac-arm-4
+    if: ${{ always() && needs.mac-arm-4.result != 'skipped' && needs.mac-arm-4.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-15, artifact: Chorale-macOS }
+
+  mac-arm-6:
+    needs: mac-arm-5
+    if: ${{ always() && needs.mac-arm-5.result != 'skipped' && needs.mac-arm-5.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-26, artifact: Chorale-macOS }
+
+  mac-intel-1:
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-26-intel, artifact: Chorale-macOS-b }
+
+  mac-intel-2:
+    needs: mac-intel-1
+    if: ${{ always() && needs.mac-intel-1.result != 'skipped' && needs.mac-intel-1.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-15-intel, artifact: Chorale-macOS-b }
+
+  mac-intel-3:
+    needs: mac-intel-2
+    if: ${{ always() && needs.mac-intel-2.result != 'skipped' && needs.mac-intel-2.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-26-intel, artifact: Chorale-macOS-b }
+
+  mac-intel-4:
+    needs: mac-intel-3
+    if: ${{ always() && needs.mac-intel-3.result != 'skipped' && needs.mac-intel-3.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-15-intel, artifact: Chorale-macOS-b }
+
+  mac-intel-5:
+    needs: mac-intel-4
+    if: ${{ always() && needs.mac-intel-4.result != 'skipped' && needs.mac-intel-4.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-26-intel, artifact: Chorale-macOS-b }
+
+  mac-intel-6:
+    needs: mac-intel-5
+    if: ${{ always() && needs.mac-intel-5.result != 'skipped' && needs.mac-intel-5.outputs.started != 'true' }}
+    uses: ./.github/workflows/vocoders-build.yml
+    with: { runner: macos-15-intel, artifact: Chorale-macOS-b }

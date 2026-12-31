@@ -1,0 +1,15 @@
+fosc
+.include filt.inc
+VC fc 0 {fc}
+VIN vin 0 {src}
+VRS vr 0 {vr}
+IK l4 r4 PULSE(0 1u 1m 1u 1u 1m)
+.control
+set wr_singlescale
+set wr_vecnames
+option reltol=1e-5
+tran {ts} {te} {t0} {ts}
+wrdata OUT v(out) v(l4,r4) v(b25) v(g) v(l1,r1) i(vc)
+quit
+.endc
+.end

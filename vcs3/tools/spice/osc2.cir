@@ -1,0 +1,76 @@
+osc2
+.include models.inc
+VP p 0 12
+VM m 0 -9
+* expo converter
+Q74 n74 fb t N5172
+Q75 int 0 t N5172
+R215 t m 1.2k
+Q76 t n74 z P4288
+DZ z p ZEN
+R214 p n74 68k
+C63 fb n74 1n
+Rsrc fb vc 700
+VC vc 0 {vb}
+* integrator
+Q79 a int 0 BC169
+R216 p a 120k
+C64 p a 33p
+Q80 p a r BC169
+R217 r m 4.7k
+C65 int r 47n
+Q77 r b77 int ME9002
+R219 b77 s 8.2k
+* hysteresis
+R218 r b81 10k
+R220 s b81 22k
+R221 b81 m 12k
+Q81 c81 b81 e81 ME9002
+D43 0 e81 D4148
+R223 e81 m 5.6k
+R222 p c81 2.7k
+Q82 s c81 p P4288
+D42 s c81 DK10
+D44 0 s DK10
+R224 s m 8.2k
+* shifter
+R225 r b83 12k
+R226 b83 sh 36k
+VSH sh 0 {vsh}
+R227 b83 m 15k
+R228 b83 o 18k
+Q83 p b83 e83 N5172
+Q84 b85 0 e83 N5172
+R229 e83 m 8.2k
+R230 p b85 1.8k
+Q85 o b85 p P4288
+C66 b85 o 330p
+R231 o m 2.7k
+* rectifier
+R233 p e86 15k
+Q86 tr o e86 P4288
+R232 tr 0 27k
+R234 tr m 33k
+R235 p c87 470
+Q87 c87 tr ramp N5172
+R236 ramp m 2.7k
+RL1 ramp 0 5k
+R237 o b88 10k
+R238 b88 m 36k
+R239 p c88 3.9k
+Q88 c88 b88 0 N5172
+R240 c88 b89 2.2k
+R241 b89 m 8.2k
+R242 p c89 470
+Q89 c89 b89 sq N5172
+R243 sq m 2.7k
+RL2 sq 0 5k
+.control
+set wr_singlescale
+set wr_vecnames
+option reltol=1e-4
+tran {ts} {te} 0 {ts} uic
+wrdata OUT v(r) v(s) v(o) v(tr) v(ramp) v(sq) i(vc)
+quit
+.endc
+.end
