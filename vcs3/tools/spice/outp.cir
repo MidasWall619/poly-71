@@ -1,0 +1,49 @@
+outp
+.include models.inc
+VP p 0 12
+VM m 0 -9
+VS s0 0 SIN(0 {a} {f})
+R33 s0 0 10k
+R34 p c12 470
+Q12 c12 s0 e12 N5172
+R35 e12 m 2.7k
+C16 e12 a 16u
+R36 a n6 2.7k
+R37 a n7 2.7k
+C17 n6 s 47n
+C18 n7 0 47n
+R38 n7 s 2.7k
+RVa n6 0 {rva}
+RVb n7 0 {rvb}
+R46 s b15 15k
+R45 b15 0 3k
+R39 s cve 220k
+R42 s dr 470k
+* control
+VCV cvp 0 {cv}
+R303 cvp cve 56k
+Q13 c13 b13 cve P4288
+D8 0 b13 D4148
+R41 b13 m 10k
+R40 c13 m 47k
+RPa c13 g {pa}
+RPb g 0 {pb}
+J14 dr g 0 J5163
+C19 dr e15 16u
+Q15 c15 b15 e15 P4288
+R47 c15 m 150k
+C20 c15 m 1n
+R48 e15 o 100k
+* 741: + input at -9? inverting stage referred to Vm.
+BA oa 0 V = min(10.3,max(-8.2, 1.5-2e4*(v(c15)+7.5)))
+ROA oa o 10
+RL o 0 1k
+.control
+set wr_singlescale
+set wr_vecnames
+option reltol=1e-4
+tran {ts} {te} {t0} {ts}
+wrdata OUT v(o) v(s) v(g) v(c13) v(b15) v(e15) v(dr)
+quit
+.endc
+.end

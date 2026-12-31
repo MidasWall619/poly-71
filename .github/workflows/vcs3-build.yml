@@ -1,0 +1,96 @@
+name: vcs3 build (one machine)
+
+on:
+  workflow_call:
+    inputs:
+      runner: { type: string, required: true }
+      artifact: { type: string, required: true }
+    outputs:
+      started:
+        description: "true once a machine picked the job up"
+        value: ${{ jobs.build.outputs.started }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        working-directory: vcs3
+        shell: bash
+    outputs:
+      started: ${{ steps.mark.outputs.started }}
+    steps:
+      - id: mark
+        working-directory: .
+        run: echo started=true >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release ${{ runner.os == 'macOS' && '-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"' || '' }}
+
+      - name: Engine checks
+        run: |
+          cmake --build build --config Release --target checks
+          if [ -x build/checks ]; then build/checks; else build/Release/checks.exe; fi
+
+      - name: Build
+        run: |
+          T="Deodar_VST3 Deodar_Standalone"
+          if [ "$RUNNER_OS" = macOS ]; then T="$T Deodar_AU"; fi
+          cmake --build build --config Release --parallel 4 --target $T
+
+      - name: Package (macOS installer)
+        if: runner.os == 'macOS'
+        run: |
+          set -e
+          mkdir -p dist
+          VER="0.1.${{ github.run_number }}"
+          PKGS=()
+          pack() { # kind, bundle, install location, id
+            mkdir -p "pkgroot/$4"
+            codesign --force --deep --sign - "$2"          # ad-hoc, so Apple Silicon will load it
+            ditto "$2" "pkgroot/$4/$(basename "$2")"
+            pkgbuild --analyze --root "pkgroot/$4" "$4.plist"
+            # Not "relocatable": otherwise Installer updates a stray copy somewhere else instead.
+            python3 -c 'import plistlib,sys; f=sys.argv[1]; d=plistlib.load(open(f,"rb")); [c.update(BundleIsRelocatable=False) for c in d]; plistlib.dump(d,open(f,"wb"))' "$4.plist"
+            pkgbuild --root "pkgroot/$4" --component-plist "$4.plist" --identifier "com.polyemu.$4" --version "$VER" --install-location "$3" "$4.pkg"
+            PKGS+=(--package "$4.pkg")
+          }
+          A=build/Deodar_artefacts/Release
+          pack vst3 "$A/VST3/Deodar.vst3" /Library/Audio/Plug-Ins/VST3 deodar.vst3
+          pack au "$A/AU/Deodar.component" /Library/Audio/Plug-Ins/Components deodar.au
+          pack app "$A/Standalone/Deodar.app" /Applications deodar.app
+          productbuild "${PKGS[@]}" dist/Deodar-Installer.pkg
+          pkgutil --payload-files dist/Deodar-Installer.pkg | head -40
+          cp INSTALL.md dist/
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p dist
+          cp -R build/Deodar_artefacts/Release/VST3/Deodar.vst3 dist/
+          cp build/Deodar_artefacts/Release/Standalone/Deodar.exe dist/
+          cp INSTALL.md dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: vcs3/dist
+          overwrite: true
+
+      - name: Validate
+        run: |
+          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_$RUNNER_OS.zip
+          if [ "$RUNNER_OS" = Windows ]; then 7z x -y -opv pv.zip > /dev/null; else ditto -xk pv.zip pv; fi
+          PV=pv/pluginval.exe; if [ "$RUNNER_OS" = macOS ]; then PV=pv/pluginval.app/Contents/MacOS/pluginval; fi
+          "$PV" --strictness-level 8 --skip-gui-tests --validate-in-process --validate "$PWD/build/Deodar_artefacts/Release/VST3/Deodar.vst3"
+
+      - name: Host checks (MIDI, pins, cables, saved state)
+        if: runner.os == 'Windows'
+        run: |
+          cmake --build build --config Release --parallel 4 --target hosttest
+          "$(find build -name hosttest.exe | head -1)"

@@ -1,0 +1,79 @@
+osc1
+.include models.inc
+VP p 0 12
+VM m 0 -9
+Q59 n fb t N5172
+Q60 int 0 t N5172
+R182 t m 1.2k
+Q61 t n z P4288
+DZ z p ZEN
+R181 p n 68k
+C57 fb n 1n
+Rsrc fb vc 700
+VC vc 0 {vb}
+Q64 a int 0 BC169
+R183 p a 120k
+C58 p a 33p
+Q65 p a r BC169
+C59 int r 15n
+R184 r m 8.2k
+Q62 r b62 int ME9002
+R186 b62 s 8.2k
+R191 r b67 10k
+R192 s b67 22k
+R193 b67 pr 10k
+RPR17 pr m {pr17}
+Q67 c67 b67 e67 ME9002
+D32 0 e67 D4148
+R195 e67 m 5.6k
+R194 p c67 2.7k
+Q68 s c67 p P4288
+D31 s c67 DK10
+D33 0 s DK10
+R196 s m 8.2k
+* after diode
+D30 r d DK10
+R185 d m 4.7k
+R187 d b66 10k
+R188 b66 m 47k
+R189 p c66 470
+Q66 c66 b66 ramp N5172
+R190 ramp m 2.7k
+RL1 ramp 0 5k
+R198 p e69 9.1k
+Q69 tri d e69 P4288
+C1x d tri 33p
+R199 tri m 22k
+R200 tri b70 15k
+R197 b70 sh 68k
+VSH sh 0 {vsh}
+R201 b70 m 47k
+Q70 p b70 e70 N5172
+Q71 c71 b71 e70 N5172
+R204 b71 0 10k
+R202 e70 m 5.6k
+R203 p c71 1k
+Q72 o c71 p P4288
+R205 o m 2.7k
+D34 o x1 D4148
+D35 x1 mid D4148
+D38 x1 o D4148
+D39 mid x1 D4148
+R206 o mid 68k
+D36 mid x2 D4148
+D37 x2 b70 D4148
+D40 x2 mid D4148
+D41 b70 x2 D4148
+C62 o b70 1n
+R207 o b70 27k
+R208 o os 220
+RL2 os 0 5k
+.control
+set wr_singlescale
+set wr_vecnames
+option reltol=1e-4
+tran {ts} {te} 0 {ts} uic
+wrdata OUT v(r) v(s) v(tri) v(b70) v(ramp) v(os)
+quit
+.endc
+.end

@@ -1,0 +1,66 @@
+ring
+.include models.inc
+VP p 0 12
+VM m 0 -9
+VA a 0 {sa}
+VB bb 0 {sb}
+R103 a 0 10k
+R104 p ca 470
+Q32 ca a ea N5172
+R105 ea m 6.8k
+R107 bb 0 10k
+R109 p cb 470
+Q33 cb bb eb N5172
+R110 eb m 6.8k
+C42 ea x1 2.5u
+R108 x1 n5 6.8k
+C43 eb x2 47n
+R111 x2 w8 220k
+RP8a w8 n3 {p8a}
+RP8b w8 n5 {p8b}
+RP11a 0 n3 {p11a}
+RP11b 0 n5 {p11b}
+R122 n3 bias 470
+R123 n5 bias 470
+R121 p bias 2.2k
+R124 bias 0 220
+QA c2 n3 e4 N5172
+QB c6 n5 e4 N5172
+QC c2 n5 e8 N5172
+QD c6 n3 e8 N5172
+R113 p c2 47k
+R114 p c6 33k
+Q34 e4 b34 e34 N5172
+Q35 e8 b35 e35 N5172
+C44 eb x4 2.5u
+R112 x4 b34 6.8k
+R115 b34 0 2.7k
+R116 b35 0 2.7k
+C41 ea x5 47n
+R106 x5 w9 220k
+RP9a w9 b34 50k
+RP9b w9 b35 50k
+R117 e34 f1 1k
+R118 e35 f2 1k
+R119 f1 f2 220
+RP10a f1 c36 500
+RP10b f2 c36 500
+Q36 c36 b36 e36 N5172
+R120 e36 m 10k
+R125 p b36 27k
+R126 b36 d24 1.8k
+D24 d24 m D4148
+R127 p e37 220
+Q37 o c2 e37 P4288
+R128 o m 1.2k
+C45 o ol 16u
+RL ol 0 5k
+.control
+set wr_singlescale
+set wr_vecnames
+option reltol=1e-5
+tran {ts} {te} {t0} {ts}
+wrdata OUT v(o) v(ol) v(n3) v(n5) v(b34) v(c2)
+quit
+.endc
+.end
