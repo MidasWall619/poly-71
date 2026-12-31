@@ -6,7 +6,8 @@ using namespace kg;
 static int bad = 0;
 static void check(const char* what, bool ok, const juce::String& got = {}) { std::printf("%s  %s %s\n", ok ? "ok  " : "FAIL", what, got.toRawUTF8()); std::fflush(stdout); bad += !ok; }
 struct Rig {
-    KagamiProcessor p; juce::AudioBuffer<float> b { 2, 512 }; juce::MidiBuffer m; Rig() { p.setRateAndBufferSizeDetails(48000, 512); p.prepareToPlay(48000, 512); }
+    std::unique_ptr<KagamiProcessor> heap = std::make_unique<KagamiProcessor>(); KagamiProcessor& p = *heap; juce::AudioBuffer<float> b { 2, 512 };   // on the heap: Windows gives a program 1 MB of stack
+    juce::MidiBuffer m; Rig() { p.setRateAndBufferSizeDetails(48000, 512); p.prepareToPlay(48000, 512); }
     double run(int blocks) { double pk = 0; for (int i = 0; i < blocks; ++i) { p.processBlock(b, m); m.clear(); pk = juce::jmax(pk, (double) b.getMagnitude(0, 512)); } return pk; }
     void note(int n, bool on, int v = 100) { m.addEvent(on ? juce::MidiMessage::noteOn(1, n, (juce::uint8) v) : juce::MidiMessage::noteOff(1, n), 0); }
 };

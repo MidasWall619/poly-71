@@ -26,9 +26,9 @@ struct Env {
             if (rel ? seg - 100 >= releases : seg >= attacks) { if (!rel && loop < attacks - 1) { seg = loop; continue; } done = rel; break; }
             const float target = to[i], r = std::max(rate[i], 1e-4f);
             if (kind == Decibels && target > v) {
-                constexpr float top = 102.35f; if (v < 40) v = std::min(40.f, target);             // the chip skips the inaudible part
-                const float need = std::log((top - v) / (top - target)) * 6.02f / r;
-                if (need > left) { v = top - (top - v) * std::exp(-r * left / 6.02f); left = 0; } else { v = target; left -= std::max(need, 0.f); ++seg; }
+                constexpr float ceil = 102.35f; if (v < 40) v = std::min(40.f, target);             // the chip skips the inaudible part
+                const float need = std::log((ceil - v) / (ceil - target)) * 6.02f / r;
+                if (need > left) { v = ceil - (ceil - v) * std::exp(-r * left / 6.02f); left = 0; } else { v = target; left -= std::max(need, 0.f); ++seg; }
             } else {
                 const float need = std::abs(target - v) / r;
                 if (need > left) { v += (target > v ? r : -r) * left; left = 0; } else { v = target; left -= need; ++seg; }
