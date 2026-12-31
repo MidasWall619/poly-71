@@ -1,0 +1,31 @@
+name: GLORP installers
+on:
+  push:
+    branches: ["glorp**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  GLORP_VERSION: "0.1.0"
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --target GLORP_VST3 GLORP_AU -j 4
+      - name: Make installer
+        run: bash installer/make-mac.sh
+      - name: Install it and test the plugin
+        run: |
+          sudo installer -pkg out/GLORP-Mac.pkg -target /
+          lipo -archs /Library/Audio/Plug-Ins/VST3/GLORP.vst3/Contents/MacOS/GLORP
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumu Glrp Mdsw
+          curl -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip && unzip -q pv.zip
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate-in-process --skip-gui-tests --validate /Library/Audio/Plug-Ins/VST3/GLORP.vst3
+      - uses: actions/upload-artifact@v4
+        with: { name: GLORP-Mac, path: out/GLORP-Mac.pkg, if-no-files-found: error }
