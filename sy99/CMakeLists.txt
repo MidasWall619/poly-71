@@ -35,7 +35,7 @@ juce_add_plugin(Kagami
   COPY_PLUGIN_AFTER_BUILD FALSE
   FORMATS ${FORMATS})
 juce_add_binary_data(KagamiFonts SOURCES fonts/Montserrat-SemiBold.ttf)
-target_sources(Kagami PRIVATE src/plugin/PluginProcessor.cpp src/plugin/PluginEditor.cpp src/plugin/ImageRoom.cpp src/plugin/Blending.cpp src/plugin/BlendRoom.cpp)
+target_sources(Kagami PRIVATE src/plugin/PluginProcessor.cpp src/plugin/PluginEditor.cpp src/plugin/ImageRoom.cpp src/plugin/Blending.cpp src/plugin/Actions.cpp src/plugin/BlendRoom.cpp)
 target_include_directories(Kagami PRIVATE src)
 if(MSVC)
   add_compile_options(/utf-8)

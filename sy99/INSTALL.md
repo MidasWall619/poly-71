@@ -19,6 +19,14 @@ A synthesizer modelled on the Yamaha SY99, with an image synth built into its FM
 - Greyed-out elements are not used in the voice mode you chose (Voice & Controllers, first fader).
 - NOTES at the top right: "original" gives each voice as many notes as the instrument had.
 
+## Your own knobs and pads (MIDI learn)
+- Right-click any fader and choose "Link to a MIDI control", then move a knob or fader on your controller. The control blinks pink while it waits, and keeps a pink dot once it is linked.
+- Buttons can be linked too: voices, rooms, elements, growing, picture filters, recording a move. So can on/off faders. They also take pads.
+- In the Blend Room, right-click the joystick plate to link its two directions, a sound card to grow or show that sound, and a kept patch to recall it from a pad.
+- One knob can move several controls. A linked knob, wheel or pedal does its new job only.
+- The same menu removes a link and lists all of them. Every new Kagami you open knows your links, and a song keeps its own.
+- What only makes sense with the mouse stays with the mouse: painting, dropping files, LOAD and SAVE.
+
 ## Loading your own things
 Press LOAD, or drop files anywhere on the panel.
 - Voices: SysEx dumps (.syx) of the SY99, SY77 and TG77, and SY77 disk files. They join the voice list as your own group.

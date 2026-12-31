@@ -17,7 +17,7 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout() {
 }
 KagamiProcessor::KagamiProcessor() : AudioProcessor(BusesProperties().withOutput("Output 1", juce::AudioChannelSet::stereo(), true).withOutput("Output 2", juce::AudioChannelSet::stereo(), false)), apvts(*this, nullptr, "KAGAMI", layout()) {
     for (int i = 0; i < kFaders; ++i) { params[(size_t) i] = apvts.getParameter(def(i).id); raw[(size_t) i] = apvts.getRawParameterValue(def(i).id); }
-    pics[0] = ownPicture(0); pics[1] = ownPicture(5); for (int k = 0; k < 4; ++k) { auto& r = rooms[(size_t) k]; r = std::make_unique<Room>(); r->e.painter = &r->im; r->im.corner = k; r->im.stick = &stick; } setCurrentProgram(0); Library::get()->buildAll();
+    pics[0] = ownPicture(0); pics[1] = ownPicture(5); for (int k = 0; k < 4; ++k) { auto& r = rooms[(size_t) k]; r = std::make_unique<Room>(); r->e.painter = &r->im; r->im.corner = k; r->im.stick = &stick; } setCurrentProgram(0); prepareLearning(); Library::get()->buildAll();
 }
 // The audio side takes over what the message side has laid out; what was there before is freed on the message thread.
 void KagamiProcessor::take() {
@@ -39,6 +39,7 @@ void KagamiProcessor::readControls() {
 }
 void KagamiProcessor::midi(const juce::MidiMessage& m) {
     const auto all = [&](auto f) { for (auto& r : rooms) f(r->e); };
+    if (learn.take(m)) return;
     if (m.isNoteOn()) { for (int k = 0; k < 4; ++k) if (k == now.sel || (stick.on && !stick.melting && stick.there[(size_t) k])) rooms[(size_t) k]->e.noteOn(m.getNoteNumber(), m.getVelocity()); } else if (m.isNoteOff()) all([&](Engine& e) { e.noteOff(m.getNoteNumber()); });
     else if (m.isPitchWheel()) { bendNow = (float) (m.getPitchWheelValue() - 8192) / (m.getPitchWheelValue() > 8192 ? 8191.f : 8192.f); all([&](Engine& e) { e.bend = bendNow; }); }
     else if (m.isAllSoundOff()) all([](Engine& e) { e.allOff(true); }); else if (m.isAllNotesOff()) all([](Engine& e) { e.allOff(false); }); else if (m.isResetAllControllers()) { all([](Engine& e) { e.resetControls(); }); wheel = 0; }
@@ -192,7 +193,7 @@ void KagamiProcessor::getStateInformation(juce::MemoryBlock& mb) {
     auto s = apvts.copyState(); const juce::ScopedLock l(files); s.setProperty("format", 1, nullptr); s.setProperty("program", program, nullptr); s.setProperty("own", own, nullptr); s.setProperty("name", name, nullptr); s.setProperty("scale", editorScale.load(), nullptr); s.setProperty("room", room.load(), nullptr);
     juce::MemoryOutputStream o; o.writeInt((int) mine.size()); for (auto& p : mine) writeProgram(o, p); for (auto& d : drums) for (int16_t v : d) o.writeShort(v); for (auto& t : tunings) for (float v : t) o.writeFloat(v); o.writeInt((int) drawn.size()); for (auto& p : drawn) { o.writeFloat(p.x); o.writeFloat(p.y); } s.setProperty("voices", squeeze(o.getMemoryBlock()).toBase64Encoding(), nullptr); s.setProperty("waves", bankBlob.toBase64Encoding(), nullptr);
     for (int k = 0; k < 2; ++k) { int mineOwn = -1; for (int i = 0; i < kOwnPictures; ++i) if (pics[k] && pics[k]->name == kPictureNames[i] && ownPicture(i)->d == pics[k]->d) mineOwn = i; s.setProperty(k ? "picB" : "picA", mineOwn >= 0 ? "#" + juce::String(mineOwn) : pics[k] ? squeeze(pictureBlob(*pics[k])).toBase64Encoding() : juce::String(), nullptr); }
-    s.setProperty("corner", sel, nullptr); juce::String mv; for (auto& p : moves) mv << p.t << "," << p.x << "," << p.y << ";"; s.setProperty("move", mv, nullptr); s.setProperty("seconds", moveSeconds, nullptr);
+    s.setProperty("midi", learn.toString(), nullptr); s.setProperty("corner", sel, nullptr); juce::String mv; for (auto& p : moves) mv << p.t << "," << p.x << "," << p.y << ";"; s.setProperty("move", mv, nullptr); s.setProperty("seconds", moveSeconds, nullptr);
     if (auto x = s.createXml()) { for (int k = 0; k < 4; ++k) if (k != sel && cor[(size_t) k]) { auto e = toXml(*cor[(size_t) k]); e->setAttribute("at", k); x->addChildElement(e.release()); } copyXmlToBinary(*x, mb); }
 }
 void KagamiProcessor::setStateInformation(const void* d, int n) {
@@ -201,6 +202,7 @@ void KagamiProcessor::setStateInformation(const void* d, int n) {
       const auto v = blob("voices"); mine.clear(); drawn.clear(); if (v.getSize()) { juce::MemoryInputStream i(v, false); const int c = juce::jlimit(0, 512, i.readInt()); for (int k = 0; k < c && !i.isExhausted(); ++k) mine.push_back(readProgram(i)); for (auto& q : drums) for (int k = 0; k < kDrum; ++k) { const Def& e = drumDefs()[(size_t) k]; q[(size_t) k] = (int16_t) juce::jlimit(e.low, e.high, (int) i.readShort()); } for (auto& u : tunings) for (float& f : u) { f = i.readFloat(); if (!(std::abs(f) < 20000)) f = 0; } const int m = juce::jlimit(0, 4096, i.readInt()); for (int k = 0; k < m; ++k) { const float a = i.readFloat(), b = i.readFloat(); drawn.push_back({ juce::jlimit(0.f, 1.f, a), juce::jlimit(0.f, 1.f, b) }); } }
       own = juce::jlimit(-1, (int) mine.size() - 1, (int) t.getProperty("own", -1)); bankBlob.reset(); bankBlob.fromBase64Encoding(t.getProperty("waves").toString()); bank = bankBlob.getSize() ? readBank(unsqueeze(bankBlob)) : std::make_shared<Bank>();
       for (int k = 0; k < 2; ++k) { const auto s = t.getProperty(k ? "picB" : "picA").toString(); if (s.startsWithChar('#')) pics[k] = ownPicture(juce::jlimit(0, kOwnPictures - 1, s.substring(1).getIntValue())); else pics[k] = s.isEmpty() ? nullptr : blobPicture(blob(k ? "picB" : "picA")); } }
+    if (t.hasProperty("midi")) learn.fromString(t.getProperty("midi").toString());
     for (const char* id : { "voices", "waves", "picA", "picB" }) t.removeProperty(id, nullptr); apvts.replaceState(t); for (int e = 0; e < 4; ++e) if (get(elementAt(e) + WaveBank) == 0) Library::get()->ensure(get(elementAt(e) + WaveNo)); hand(); ++changes;
 }
 juce::AudioProcessorEditor* KagamiProcessor::createEditor() { return new KagamiEditor(*this); }
