@@ -43,12 +43,12 @@ public:
     std::atomic<float> glow[kRings] {}, lfoLight { 0 }, envLight { 0 }, inLight { 0 }, outLight { 0 }, nowX { 0 }, nowY { 0 }, hz1 { 0 }, hz2 { 0 };
 
     std::atomic<int> touch { -1 };                                  // the point a finger is on
-    std::atomic<float> light[8 * kPoints] {}, supplyLight { 1 };      // volts at every point, for the panel
+    std::atomic<float> light[8 * kPoints] {}, supplyLight { 1 }; std::atomic<int> runeNow { -1 };     // volts at every point, for the panel
 
     void prepare(double rate) {
         host = rate; stale = true; over = rate < 70000 ? 4 : rate < 140000 ? 2 : 1; dt = 1 / (rate * over);
         for (auto& c : ch) { c.prepare(dt, over); c.echo.assign((size_t) (1.05 / dt) + 4, 0.f); c.at = 0; std::fill(std::begin(c.soft), std::end(c.soft), 0.); } ear.prepare(rate); ear.hz = 220;
-        sm = s.v; first = snap = true; phase[0] = phase[1] = lfoPhase = 0; env = 0; lfo = 0; squelch = supply = 1; load = boat = 0; echoNow = -1; tick = 0; track = 220;
+        sm = s.v; first = snap = true; phase[0] = phase[1] = lfoPhase = 0; env = 0; lfo = 0; runeAt = -1; rune = 0; nextRune(); squelch = supply = 1; load = boat = 0; echoNow = -1; tick = 0; track = 220;
         for (float& q : lit) q = 0;
     }
     int latency() const { return 2 * Resampler::kHalf; }
@@ -124,10 +124,11 @@ private:
         const double t = sm[Squelch]; if (t < .004) { squelch = 1; return; } const double m = std::abs(x), line = .0003 * std::pow(400.0, t); gatePeak = m > gatePeak ? m : gatePeak * gateFall(); const double to = gatePeak > line ? 1 : 0; squelch += (to - squelch) * (to > squelch ? 400 / host : 14 / host); }
     double gateFall() const { return 1 - 18 / host; }
     void lfoStep() {
-        lfoPhase += sm[LfoRate] / host; if (lfoPhase >= 1) { lfoPhase -= 1; held = dice(); } double v = 0;
-        switch ((int) std::lround(s[LfoShape])) { case 0: v = std::sin(2 * kPi * lfoPhase); break; case 1: v = lfoPhase < .5 ? 1 : -1; break; case 2: v = 1 - 4 * std::abs(lfoPhase - .5); break; default: v = held; }
+        lfoPhase += sm[LfoRate] / host; if (lfoPhase >= 1) { lfoPhase -= 1; held = dice(); nextRune(); } double v = 0;
+        switch ((int) std::lround(s[LfoShape])) { case 0: v = std::sin(2 * kPi * lfoPhase); break; case 1: v = lfoPhase < .5 ? 1 : -1; break; case 2: v = 1 - 4 * std::abs(lfoPhase - .5); break; case 3: v = held; break; default: v = rune; }
         lfo += (v - lfo) * std::min(1.0, 2500 / host);
     }
+    void nextRune() { const int n = lettersIn(s.words); if (n == 0) { rune = 0; runeNow = -1; return; } runeAt = (runeAt + 1) % n; runeNow = runeAt; if (const int r = s.words[(size_t) runeAt]; r >= 0) rune = runeStep(r); }
     double dice() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (double) seed / 2147483648.0 - 1; }
 
     static double blep(double p, double d) { if (p < d) { const double t = p / d; return t + t - t * t - 1; } if (p > 1 - d) { const double t = (p - 1) / d; return t * t + t + t + 1; } return 0; }
@@ -190,7 +191,7 @@ private:
 
     struct { double drive = 1, out = 1, sense = 1, ret = 0, sig[kRings] {}, car[kRings] {}, level[kRings] {}; } g;
     Channel ch[2]; PitchEar ear; std::array<float, kParams> sm {}; Trims trim[kRings]; double host = 48000, dt = 1 / 192000.0, phase[2] {}, base[2] { 440, 30 }, lfoPhase = 0, lfo = 0, held = 0, env = 0, fall = .99, squelch = 1, gatePeak = 0, spinNow = 0, track = 220, want[kRings] {}, w[kRings] {}, echoNow = -1, echoGoal = 0;
-    double ohms[kClips] {}, supply = 1, load = 0, boat = 0, carrierPitch = 1, hum = 0, roof = 2.5; float partWas[kRings][kParts] {}, fitWas[kRings][kParts] {}; bool stale = true, wired = false;
+    double ohms[kClips] {}, supply = 1, load = 0, rune = 0, boat = 0, carrierPitch = 1, hum = 0, roof = 2.5; float partWas[kRings][kParts] {}, fitWas[kRings][kParts] {}; int runeAt = -1; bool stale = true, wired = false;
     int over = 4, wave[2] {}; unsigned tick = 0, used = 0; bool run[kRings] {}, first = true, snap = true, toneOpen = true, blendHeard = true; float fade = 0, lit[kRings] {}, peakIn = 0, peakOut = 0; uint32_t seed = 2463534242u;
 };
 }

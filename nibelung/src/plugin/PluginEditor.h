@@ -29,6 +29,16 @@ private:
     NibelungProcessor& proc; float x = 0, y = 0, nx = 0, ny = 0; bool held = false; juce::ParameterAttachment ax, ay;
 };
 
+// The iron band round the stone, with the inscription cut into it. A click lets you write your own.
+class Band : public juce::Component {
+public:
+    explicit Band(NibelungProcessor&);
+    void paint(juce::Graphics&) override; bool hitTest(int, int) override; void mouseDown(const juce::MouseEvent&) override; void mouseEnter(const juce::MouseEvent&) override { over = true; repaint(); } void mouseExit(const juce::MouseEvent&) override { over = false; repaint(); }
+    void tick(); juce::String hint() const; void edit(); juce::TextEditor pen;
+private:
+    NibelungProcessor& proc; bool over = false; int version = -1, lit = -1;
+};
+
 // The four rectifiers of a diode ring, drawn as in the patent. A click turns one round, the next click pulls it out, the next puts it back.
 class Diodes : public juce::Component, public juce::SettableTooltipClient {
 public:
@@ -101,13 +111,13 @@ private:
     void timerCallback() override;
     void knob(int id, juce::Rectangle<int>, const juce::String& caption, const juce::String& tip, int ring = -1);
     void list(int id, juce::Rectangle<int>, const juce::String& tip, int ring = -1);
-    void coin(juce::Graphics&, int);
+    void coin(juce::Graphics&, int); void metalwork(juce::Graphics&); juce::Image backdrop, ringArt; const char* tale = nullptr;
     int coinAt(juce::Point<int>) const;
     struct Item { juce::Component* c; int id, ring; juce::String caption; };
     NibelungProcessor& proc; Look look; int chosen = 0, hovered = -1; std::vector<Item> items; float glow[nib::kRings] {}, lamps[4] {}; juce::String hintText; NibelungProcessor::Patch pulled {}; int pulledVersion = -1;
     juce::OwnedArray<juce::Component> owned; juce::OwnedArray<juce::AudioProcessorValueTreeState::SliderAttachment> sliders; juce::OwnedArray<juce::AudioProcessorValueTreeState::ComboBoxAttachment> lists; juce::OwnedArray<juce::AudioProcessorValueTreeState::ButtonAttachment> buttons;
     learn::ComboBox presetBox; learn::TextButton back { "<" }, next { ">" }, pull { "PULL CABLES" }, bypass { "BYPASS" }, filter { "FILTER" }, lid { "OPEN THE CASE" }, chance { "SURPRISE ME" }, stock { "STOCK" };
-    Stone stone; Diodes diodes1, diodes2; Cables cables; Inside inside; learn::Slider* battery = nullptr; bool opened = false; nib::Settings unbent; int unbentVersion = -1;
+    Band band; Stone stone; Diodes diodes1, diodes2; Cables cables; Inside inside; learn::Slider* battery = nullptr; bool opened = false; nib::Settings unbent; int unbentVersion = -1;
     learn::Links links { *this, proc.learned };
 };
 

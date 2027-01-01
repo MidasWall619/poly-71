@@ -35,6 +35,9 @@ public:
     void rewire(const Patch&);
     nib::Clips clips() const;
     void clip(const nib::Clips&);
+    nib::Words words() const;
+    void write(const nib::Words&);
+    std::atomic<int> wordsVersion { 0 };
     std::atomic<int> patchVersion { 0 }, clipVersion { 0 }, lastTouched { 2 };     // the point a pad on your controller presses: the last one you touched
 
     juce::AudioProcessorValueTreeState apvts;
@@ -44,6 +47,7 @@ private:
     void keys(const juce::MidiBuffer&);
     std::array<std::atomic<float>*, nib::kParams> raw {};
     std::array<std::atomic<int>, nib::kDests> cables {};
+    std::array<std::atomic<int>, nib::kLetters> letters {};
     std::array<std::atomic<int>, nib::kClips> wires {};         // (a + 1) * 64 + b + 1
     std::atomic<int> program { nib::kDefaultPreset };
     std::array<int, 16> held {}; int holding = 0, lastNote = 60; double bend = 0;

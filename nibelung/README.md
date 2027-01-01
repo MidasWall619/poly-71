@@ -17,6 +17,15 @@ Carrier shapes: Moog is a triangle rounded by a transistor pair (the manual says
 
 Ours, not historical: the blend, the patch bay, spin, return, echo, pitch following, other diode materials, flipping and pulling diodes, everything in the open case. Silicon and LED diodes in BODE are driven harder, because they would stay shut at germanium's level.
 
+## The Burgundians
+The rings belong to the real people behind the legend, a Germanic people who had a kingdom on the Rhine in the early 400s. What is on the panel and where it comes from:
+- The runes: the older row of 24 in its usual order, in their common shapes. The first eight sit on the eight rings, oldest machine first. The brooch found at Charnay in Burgundy (mid-500s) carries the first twenty. The z with arms at both ends follows a museum drawing of that brooch, whose first letters are too worn in our picture to copy.
+- Rune names and meanings are reconstructions of Proto-Germanic words, several of them uncertain. None is recorded in Burgundian.
+- The default inscription is the brooch's own line. "May Liano discover Iddan" is one published reading, not a settled one.
+- Gold, garnets and turquoise follow descriptions of the Gourdon treasure (cup and tray, hidden around 524). The stepped line is from the front of the Charnay brooch. Iron plates with gold bosses are our free version of Burgundian belt buckles.
+- Story lines: Ammianus Marcellinus for hendinos and sinistus, Sidonius Apollinaris for height, butter, garlic and songs (he was joking at their expense), their own law book for Gundahar and morginagiva, the Gallic Chronicle of 452 for Sapaudia (the year 443 rests on it alone).
+- That the runes play a tune is ours. Nobody knows of runes as musical notes.
+
 ## The open case
 Parts marked with a designator (C42, R108, R30 ...) and their values are from the drawings above. Parts of TELEPHONE and BODE have our values, and the six of MOOGER are our own, since no drawing is public. Some stand for more than one part on the drawing: C18 also C19, C20 also C21, R117 also R118, FILTER CAPS all three, CORES both transformers.
 

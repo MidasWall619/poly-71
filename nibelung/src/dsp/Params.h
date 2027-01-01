@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <string>
 #include "Bends.h"
+#include "Runes.h"
 namespace nib {
 constexpr int kRings = 8;
 enum Ring { Telephone, Bode, Putney, Arp, Maestro, Analyzer, Serge, Fooger };
@@ -37,7 +38,7 @@ inline const Param kParam[kParams] = {
     { "echo", "Return Echo", 0, 1000, 0, Kind::Millis, "" }, { "stereo", "Stereo Phase", 0, 180, 0, Kind::Linear, "" },
     { "freq1", "Carrier 1 Frequency", .1f, 10000, 440, Kind::Hertz, "" }, { "ratio1", "Carrier 1 Ratio", .125f, 8, 1, Kind::Log, "" }, { "wave1", "Carrier 1 Wave", 0, 7, 1, Kind::Choice, "Sine|Moog|Maestro|Analyzer|Triangle|Square|Saw|Sidechain" }, { "follow1", "Carrier 1 Follows", 0, 2, 0, Kind::Choice, "Knob|Keys|Input pitch" }, { "mod1", "Carrier 1 Modulation", 0, 1, 0, Kind::Percent, "" },
     { "freq2", "Carrier 2 Frequency", .1f, 10000, 30, Kind::Hertz, "" }, { "ratio2", "Carrier 2 Ratio", .125f, 8, 1, Kind::Log, "" }, { "wave2", "Carrier 2 Wave", 0, 7, 0, Kind::Choice, "Sine|Moog|Maestro|Analyzer|Triangle|Square|Saw|Sidechain" }, { "follow2", "Carrier 2 Follows", 0, 2, 0, Kind::Choice, "Knob|Keys|Input pitch" }, { "mod2", "Carrier 2 Modulation", 0, 1, 0, Kind::Percent, "" },
-    { "lforate", "LFO Rate", .05f, 30, 1, Kind::Hertz, "" }, { "lfoshape", "LFO Shape", 0, 3, 0, Kind::Choice, "Sine|Square|Triangle|Random" }, { "envsens", "Follower Sensitivity", -12, 36, 12, Kind::Db, "" }, { "envrel", "Follower Release", 10, 2000, 200, Kind::Millis, "" }, { "bypass", "Bypass", 0, 1, 0, Kind::Switch, "" },
+    { "lforate", "LFO Rate", .05f, 30, 1, Kind::Hertz, "" }, { "lfoshape", "LFO Shape", 0, 4, 0, Kind::Choice, "Sine|Square|Triangle|Random|Runes" }, { "envsens", "Follower Sensitivity", -12, 36, 12, Kind::Db, "" }, { "envrel", "Follower Release", 10, 2000, 200, Kind::Millis, "" }, { "bypass", "Bypass", 0, 1, 0, Kind::Switch, "" },
     NIB8("level", "Level", -40, 12, 0, Kind::Db), NIB8("sig", "Signal Drive", -24, 24, 0, Kind::Db), NIB8("car", "Carrier Drive", -24, 24, 0, Kind::Db), NIB8("trima", "Trimmer A", -1, 1, 0, Kind::Linear), NIB8("trimb", "Trimmer B", -1, 1, 0, Kind::Linear),
     { "metal1", "Telephone Rectifiers", 0, 3, 0, Kind::Choice, "Copper oxide|Germanium|Silicon|Red LED" }, { "metal2", "Bode Rectifiers", 0, 3, 1, Kind::Choice, "Copper oxide|Germanium|Silicon|Red LED" },
     NIBD("1", "1", "Telephone"), NIBD("1", "2", "Telephone"), NIBD("1", "3", "Telephone"), NIBD("1", "4", "Telephone"), NIBD("2", "1", "Bode"), NIBD("2", "2", "Bode"), NIBD("2", "3", "Bode"), NIBD("2", "4", "Bode"),
@@ -63,7 +64,7 @@ using Clips = std::array<Clip, kClips>;
 inline std::string pointId(int p) { if (p >= oPlus) return kOutsideId[p - oPlus]; static const char* n[] = { "signal", "carrier", "core", "out" }; return std::string("r") + (char) ('1' + p / kPoints) + "." + n[p % kPoints]; }
 inline int findPoint(const std::string& s) { for (int i = 0; i < kAllPoints; ++i) if (pointId(i) == s) return i; return -1; }
 struct Settings {
-    std::array<float, kParams> v {}; std::array<int, kDests> patch {}; Clips clips {};
+    std::array<float, kParams> v {}; std::array<int, kDests> patch {}; Clips clips {}; Words words = carve(kBroochLine);
     Settings() { for (int i = 0; i < kParams; ++i) v[(size_t) i] = kParam[i].def; }
     float operator[](int i) const { return v[(size_t) i]; }
     float& operator[](int i) { return v[(size_t) i]; }
@@ -78,7 +79,7 @@ inline bool dial(Settings& s, const std::string& text) {
         const size_t e = std::min(text.find(' ', i), text.size()); if (e == i) break; const auto w = text.substr(i, e - i); i = e;
         if (const auto c = w.find('<'); c != std::string::npos) { const int d = findDest(w.substr(0, c)), q = findSource(w.substr(c + 1)); if (d < 0 || q < 0) return false; s.patch[(size_t) d] = q; }
         else if (const auto t = w.find('~'); t != std::string::npos) { const Clip k { findPoint(w.substr(0, t)), findPoint(w.substr(t + 1)) }; if (k.a < 0 || k.b < 0 || k.a == k.b) return false; for (auto& q : s.clips) if (q.a < 0) { q = k; break; } }
-        else { const auto q = w.find('='); if (q == std::string::npos) return false; const int p = findParam(w.substr(0, q)); if (p < 0) return false; const float x = (float) std::atof(w.c_str() + q + 1); if (x < kParam[p].lo || x > kParam[p].hi) return false; s[p] = x; }
+        else { const auto q = w.find('='); if (q == std::string::npos) return false; if (w.substr(0, q) == "runes") { s.words = carve(w.substr(q + 1)); continue; } const int p = findParam(w.substr(0, q)); if (p < 0) return false; const float x = (float) std::atof(w.c_str() + q + 1); if (x < kParam[p].lo || x > kParam[p].hi) return false; s[p] = x; }
     }
     return true;
 }

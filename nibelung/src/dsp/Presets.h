@@ -2,9 +2,21 @@
 #pragma once
 #include <vector>
 namespace nib {
-struct Preset { const char* group; const char* name; const char* text; };
+struct Preset { const char* group; const char* name; const char* text; const char* tale = nullptr; };
 inline const std::vector<Preset>& presets() {
     static const std::vector<Preset> p = {
+        { "THE BURGUNDIANS", "Hendinos", "x=-0.3 y=-0.8 follow1=2 ratio1=0.5 wave1=2 drive=8 runes=hendinos lfoshape=4 lforate=4 mod1=1 mix=0.7 output=-3", "Their word for king, a Roman wrote. If the war or the harvest failed, they deposed him." },
+        { "THE BURGUNDIANS", "Sinistus", "x=0.6 y=0.4 freq1=220 wave1=0 runes=sinistus lfoshape=4 lforate=0.5 mod1=1 stereo=70 up=0.35 freq2=1.7 mix=0.7", "Their chief priest. Unlike the king, he held his office for life." },
+        { "THE BURGUNDIANS", "Across the Rhine", "x=0.5 y=-0.2 freq1=165 wave1=0 blend=0.6 up=0.6 freq2=9 return<up return=0.62 echo=410 mix=0.55 output=-2", "Early in the 400s Gundahar led them over the river into Roman Gaul." },
+        { "THE BURGUNDIANS", "Gundahar", "x=-0.2 y=0.7 follow1=2 ratio1=1 wave1=5 drive=6 runes=gundahar lfoshape=4 lforate=6 mod1=1 mix=0.75 output=-4", "A real king, in their own law book. Legend calls him Gunther, or Gunnar." },
+        { "THE BURGUNDIANS", "436", "x=0.5 y=-0.85 freq1=73 wave1=5 drive=16 lfoshape=3 lforate=9 mod1=0.8 r5.core~r4.carrier clip1=0.55 battery=0.5 return=0.35 echo=60 output=-1", "Around 436 Rome's general Aetius and his Huns killed Gundahar and many of his people." },
+        { "THE BURGUNDIANS", "Sapaudia, 443", "x=0.55 y=0.55 freq1=392 wave1=0 spin=0.5 lfoshape=2 lforate=0.15 down=0.3 freq2=0.8 stereo=120 mix=0.45 tone=5200", "The survivors were given new land, near Lake Geneva." },
+        { "THE BURGUNDIANS", "Seven Feet Tall", "x=-0.35 y=0.9 follow1=2 ratio1=0.5 wave1=1 drive=8 mod1=0.03 lforate=5.5 mix=0.6 output=-2", "Sidonius lived among them: men like giants, he grumbled, and always singing." },
+        { "THE BURGUNDIANS", "Butter in Their Hair", "x=-0.9 y=-0.3 freq1=116 wave1=4 drive=8 tone=1900 part72=0.35 mod1<env mod1=0.5 envsens=18 return=0.12 echo=22 mix=0.8 output=-9", "Rancid butter, says Sidonius, and garlic and onions from early morning." },
+        { "THE BURGUNDIANS", "Morginagiva", "x=0.7 y=0.65 follow1=2 ratio1=3 wave1=0 runes=morginagiva lfoshape=4 lforate=3 mod1=0.3333 mix=0.45 echo=300 return=0.25", "The morning gift to a new wife. One of the few words of theirs that survive." },
+        { "THE BURGUNDIANS", "The Charnay Brooch", "x=0.4 y=0.5 freq1=440 wave1=0 lfoshape=4 lforate=5 mod1=1 mix=0.8", "Scratched on its back: most of the runic row, and perhaps 'may Liano discover Iddan'." },
+        { "THE BURGUNDIANS", "Vezeronce, 524", "x=0.9 y=-0.5 freq1=147 wave1=5 drive=10 runes=godomar lfoshape=4 lforate=8 mod1=1 sig4<ring1 mix=0.8 output=-3", "They beat the Franks here in 524. Ten years later the kingdom was gone." },
+        { "THE BURGUNDIANS", "Gold Under a Tile", "x=0.2 y=0.75 freq1=1760 freq2=2637 car2<car2 car1<car2 wave1=0 spin=0.8 lforate=0.3 return=0.45 echo=260 stereo=90 mix=0.5", "A cup and a tray, hidden around 524. A shepherd girl found them in 1845." },
         { "THE ORIGINALS", "All Eight, Equal Parts", "freq1=440" },
         { "THE ORIGINALS", "1934 Telephone Line", "y=1 freq1=620 wave1=0 drive=3" },
         { "THE ORIGINALS", "1961 Bode Ring", "x=0.7071 y=0.7071 freq1=330 wave1=0" },
@@ -54,5 +66,5 @@ inline const std::vector<Preset>& presets() {
     };
     return p;
 }
-constexpr int kDefaultPreset = 0;
+constexpr int kDefaultPreset = 12;
 }

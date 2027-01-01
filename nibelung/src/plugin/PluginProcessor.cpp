@@ -41,7 +41,7 @@ NibelungProcessor::NibelungProcessor()
     : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true).withInput("Sidechain", juce::AudioChannelSet::stereo(), false).withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts(*this, nullptr, "PARAMS", layout()) {
     for (int i = 0; i < nib::kParams; ++i) raw[(size_t) i] = apvts.getRawParameterValue(nib::kParam[i].id);
-    for (auto& c : cables) c = 0; for (auto& w : wires) w = 0;
+    for (auto& c : cables) c = 0; for (auto& w : wires) w = 0; write(nib::Settings().words);
     learned.sounds("preset", [this] { return getNumPrograms(); }, [this] { return getCurrentProgram(); }, [this](int i) { setCurrentProgram(i); });
     learned.action("!pull", "Pull Cables", learn::Press, {}); learned.action("!surprise", "Surprise Me", learn::Press, {}); learned.action("!stock", "Back to Stock", learn::Press, {}); learned.action("!open", "Open the Case", learn::Press, {});
     learned.action("@touch", "Finger on the Circuit", learn::Hold, [this](float v) { engine.touch = v > .5f ? lastTouched.load() : -1; }, true);
@@ -51,7 +51,9 @@ bool NibelungProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
     auto ok = [](const juce::AudioChannelSet& s) { return s == juce::AudioChannelSet::mono() || s == juce::AudioChannelSet::stereo(); };
     return ok(l.getMainInputChannelSet()) && ok(l.getMainOutputChannelSet()) && (l.inputBuses.size() < 2 || l.getChannelSet(true, 1).isDisabled() || ok(l.getChannelSet(true, 1)));
 }
-nib::Settings NibelungProcessor::read() const { nib::Settings s; for (int i = 0; i < nib::kParams; ++i) s[i] = raw[(size_t) i]->load(); s.patch = patch(); s.clips = clips(); return s; }
+nib::Settings NibelungProcessor::read() const { nib::Settings s; for (int i = 0; i < nib::kParams; ++i) s[i] = raw[(size_t) i]->load(); s.patch = patch(); s.clips = clips(); s.words = words(); return s; }
+nib::Words NibelungProcessor::words() const { nib::Words w; for (size_t i = 0; i < w.size(); ++i) w[i] = (signed char) letters[i].load(); return w; }
+void NibelungProcessor::write(const nib::Words& w) { for (size_t i = 0; i < w.size(); ++i) letters[i] = w[i]; ++wordsVersion; updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true)); }
 nib::Clips NibelungProcessor::clips() const { nib::Clips c; for (size_t i = 0; i < c.size(); ++i) if (const int w = wires[i].load()) c[i] = { w / 64 - 1, w % 64 - 1 }; return c; }
 void NibelungProcessor::clip(const nib::Clips& c) { for (size_t i = 0; i < c.size(); ++i) { const bool ok = c[i].a >= 0 && c[i].b >= 0 && c[i].a < nib::kAllPoints && c[i].b < nib::kAllPoints && c[i].a != c[i].b; wires[i] = ok ? (c[i].a + 1) * 64 + c[i].b + 1 : 0; } ++clipVersion; updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true)); }
 NibelungProcessor::Patch NibelungProcessor::patch() const { Patch p; for (size_t i = 0; i < p.size(); ++i) p[i] = cables[i].load(); return p; }
@@ -86,18 +88,18 @@ void NibelungProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuff
 void NibelungProcessor::setParam(int id, float v) { auto* p = apvts.getParameter(nib::kParam[id].id); const float x = p->convertTo0to1(v); if (std::abs(x - p->getValue()) > 1e-6f) p->setValueNotifyingHost(x); }
 void NibelungProcessor::setCurrentProgram(int i) {                 // leaves bypass alone
     if (!juce::isPositiveAndBelow(i, getNumPrograms())) return;
-    program = i; nib::Settings s; nib::dial(s, nib::presets()[(size_t) i].text); for (int p = 0; p < nib::kParams; ++p) if (p != nib::Bypass) setParam(p, s[p]); rewire(s.patch); clip(s.clips);
+    program = i; nib::Settings s; nib::dial(s, nib::presets()[(size_t) i].text); for (int p = 0; p < nib::kParams; ++p) if (p != nib::Bypass) setParam(p, s[p]); rewire(s.patch); clip(s.clips); write(s.words);
 }
 void NibelungProcessor::getStateInformation(juce::MemoryBlock& dest) {
     auto state = apvts.copyState(); state.setProperty("program", program.load(), nullptr); juce::StringArray c; const auto p = patch(); for (int d = 0; d < nib::kDests; ++d) if (p[(size_t) d]) c.add(juce::String(nib::kDestId[d]) + "<" + nib::kSourceId[p[(size_t) d]]);
-    state.setProperty("cables", c.joinIntoString(" "), nullptr); juce::StringArray w; const auto q = clips(); for (int i = 0; i < nib::kClips; ++i) if (q[(size_t) i].a >= 0) w.add(juce::String(i) + ":" + nib::pointId(q[(size_t) i].a) + "~" + nib::pointId(q[(size_t) i].b)); state.setProperty("clips", w.joinIntoString(" "), nullptr); learned.save(state); if (auto xml = state.createXml()) copyXmlToBinary(*xml, dest);
+    state.setProperty("cables", c.joinIntoString(" "), nullptr); juce::StringArray w; const auto q = clips(); for (int i = 0; i < nib::kClips; ++i) if (q[(size_t) i].a >= 0) w.add(juce::String(i) + ":" + nib::pointId(q[(size_t) i].a) + "~" + nib::pointId(q[(size_t) i].b)); state.setProperty("clips", w.joinIntoString(" "), nullptr); state.setProperty("runes", juce::String::fromUTF8(nib::spell(words()).c_str()), nullptr); learned.save(state); if (auto xml = state.createXml()) copyXmlToBinary(*xml, dest);
 }
 void NibelungProcessor::setStateInformation(const void* data, int size) {
     auto xml = getXmlFromBinary(data, size); if (!xml || !xml->hasTagName(apvts.state.getType())) return;
     auto state = juce::ValueTree::fromXml(*xml); program = juce::jlimit(0, getNumPrograms() - 1, (int) state.getProperty("program", 0)); learned.load(state);
     Patch p {}; for (auto& w : juce::StringArray::fromTokens(state.getProperty("cables").toString(), " ", "")) { const int d = nib::findDest(w.upToFirstOccurrenceOf("<", false, false).toStdString()), q = nib::findSource(w.fromFirstOccurrenceOf("<", false, false).toStdString()); if (d >= 0 && q > 0) p[(size_t) d] = q; }
     nib::Clips k; for (auto& w : juce::StringArray::fromTokens(state.getProperty("clips").toString(), " ", "")) { const int i = w.getIntValue(); const auto r = w.fromFirstOccurrenceOf(":", false, false); if (juce::isPositiveAndBelow(i, nib::kClips) && r.isNotEmpty()) k[(size_t) i] = { nib::findPoint(r.upToFirstOccurrenceOf("~", false, false).toStdString()), nib::findPoint(r.fromFirstOccurrenceOf("~", false, false).toStdString()) }; }
-    apvts.replaceState(state); rewire(p); clip(k);
+    apvts.replaceState(state); rewire(p); clip(k); write(state.hasProperty("runes") ? nib::carve(state.getProperty("runes").toString().toStdString()) : nib::Settings().words);
     for (int i = 0; i < nib::kParams; ++i) setParam(i, get(i));     // hosts may have left a switch between positions
 }
 juce::AudioProcessorEditor* NibelungProcessor::createEditor() { return new NibelungEditor(*this); }

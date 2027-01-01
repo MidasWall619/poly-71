@@ -1,6 +1,6 @@
 # Nibelung
 
-Eight historic ring modulators in one circle, to blend and rewire. It is an audio effect.
+Eight historic ring modulators in one circle, to blend and rewire, with the runes and the story of the Burgundians. It is an audio effect.
 
 ## Install on a Mac
 1. Unzip the download and open `Nibelung-Installer.pkg`.
@@ -22,6 +22,12 @@ Eight historic ring modulators in one circle, to blend and rewire. It is an audi
 - With no cable, every ring takes the INPUT as its signal and CARRIER 1 as its carrier. A cable replaces that.
 - Try one ring's OUT into the next ring's S (rings in series), or INPUT into a ring's C (the sound multiplied with itself, an octave up).
 - HEAR lets you listen to any single output. PULL CABLES takes them all out, and a second click puts them back.
+
+## Runes
+- Every ring carries a rune, the first eight of the old runic row. Rest the mouse on a coin to read its name.
+- The iron band round the stone holds an inscription. Click it and type a word or a name in Latin letters, then press Return. It is cut in runes, up to 32 of them, and saved with the song.
+- Set the LFO's shape to Runes and turn a carrier's MODULATION all the way up: the inscription plays as a tune, one rune for every turn of the LFO. Each place in the runic row is a semitone. A space or a colon holds the last rune a step longer.
+- The presets in the group THE BURGUNDIANS tell their story in order. The line next to the preset name says what each one is about.
 
 ## Circuit bending: OPEN THE CASE
 - Click a coin, then OPEN THE CASE at the bottom. The circuit appears with its parts at their true values. The row of small coins at the bottom of the view switches machines.
