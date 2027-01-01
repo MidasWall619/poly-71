@@ -3,7 +3,7 @@
 Eight historic ring modulators in one circle, to blend and rewire, with the runes and the story of the Burgundians. It is an audio effect.
 
 The name is ours for "the Burgundians" in their own tongue: ᛒᚢᚱᚷᚢᚾᛞᛃᚨᚾᛊ. Say it "boor-goond-yans".
-Live lists it in runes, under PolyEmu. Searching there for "Burgundjans" in plain letters will probably not find it. The plugin's file keeps plain letters, `Burgundjans.vst3`, because that is safest for every program that looks for plugins.
+Live lists it as Burgundjans, in plain letters under PolyEmu, because Live shows a blank where runes should be. The runes are on the panel, the app and the Mac installer.
 
 ## If you had Nibelung
 This is the same plugin under its new name. Songs you saved with Nibelung open with Burgundjans, and your MIDI links come along.

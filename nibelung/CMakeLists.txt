@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Nibelung VERSION 0.3.0)   # the plugin is called Burgundjans; Nibelung was its first name, and lives on in this folder, the targets and the code
+project(Nibelung VERSION 0.3.1)   # the plugin is called Burgundjans; Nibelung was its first name, and lives on in this folder, the targets and the code
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,45 +16,6 @@ else()
   FetchContent_MakeAvailable(JUCE)
 endif()
 
-# JUCE takes the plugin's name for plain ASCII in two places; ours is in runes. Read it as the UTF-8 it is.
-if(NOT DEFINED JUCE_DIR)
-  set(JUCE_DIR ${juce_SOURCE_DIR})
-endif()
-function(mend file from to)
-  file(READ "${file}" text)
-  string(FIND "${text}" "nib_utf8" done)
-  if(done EQUAL -1)
-    string(FIND "${text}" "${from}" found)
-    if(found EQUAL -1)
-      message(FATAL_ERROR "${file} is not the JUCE this was written for")
-    endif()
-    string(REPLACE "${from}" "${to}" text "${text}")
-    file(WRITE "${file}" "${text}")
-  endif()
-endfunction()
-mend("${JUCE_DIR}/modules/juce_audio_plugin_client/VST3/juce_VST3ModuleInfo.h" "infoW.fromAscii (info2);" [[infoW.fromAscii (info2);
-            auto nib_utf8 = [] (const char* in, Steinberg::char16* out, int room)
-            {
-                int n = 0;
-                for (auto* s = reinterpret_cast<const unsigned char*> (in); *s != 0 && n < room - 1;)
-                {
-                    unsigned c = *s++;
-                    if (c >= 0xe0) { c = (c & 15u) << 12 | (s[0] & 63u) << 6 | (s[1] & 63u); s += 2; }
-                    else if (c >= 0xc0) { c = (c & 31u) << 6 | (s[0] & 63u); s += 1; }
-                    out[n++] = (Steinberg::char16) c;
-                }
-                out[n] = 0;
-            };
-            nib_utf8 (info2.name, infoW.name, Steinberg::PClassInfo::kNameSize);]])
-mend("${JUCE_DIR}/modules/juce_gui_basics/detail/juce_AccessibilityHelpers.h" "return JucePlugin_Name;" "return String::fromUTF8 (JucePlugin_Name); // nib_utf8")
-
-# The name in runes, for the plugin list and the title bar. File names keep plain letters. Visual Studio gets it as byte codes, because it may garble anything else on its command line.
-if(MSVC)
-  set(RUNES "\\341\\233\\222\\341\\232\\242\\341\\232\\261\\341\\232\\267\\341\\232\\242\\341\\232\\276\\341\\233\\236\\341\\233\\203\\341\\232\\250\\341\\232\\276\\341\\233\\212")
-else()
-  set(RUNES "ᛒᚢᚱᚷᚢᚾᛞᛃᚨᚾᛊ")
-endif()
-
 option(QUICK "Skip link-time optimisation while developing" OFF)
 
 set(FORMATS VST3 Standalone)
@@ -67,8 +28,7 @@ juce_add_plugin(Nibelung
   BUNDLE_ID com.polyemu.Burgundjans
   PLUGIN_MANUFACTURER_CODE Plem
   PLUGIN_CODE Nibl          # never change: songs find the plugin by this, also those saved when it was called Nibelung
-  PRODUCT_NAME "Burgundjans"
-  PLUGIN_NAME "${RUNES}"
+  PRODUCT_NAME "Burgundjans"          # plain letters: Ableton Live shows a blank for a name in runes
   IS_SYNTH FALSE NEEDS_MIDI_INPUT TRUE
   VST3_CATEGORIES Fx Modulation
   AU_MAIN_TYPE kAudioUnitType_Effect
