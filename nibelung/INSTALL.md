@@ -23,6 +23,17 @@ Eight historic ring modulators in one circle, to blend and rewire. It is an audi
 - Try one ring's OUT into the next ring's S (rings in series), or INPUT into a ring's C (the sound multiplied with itself, an octave up).
 - HEAR lets you listen to any single output. PULL CABLES takes them all out, and a second click puts them back.
 
+## Circuit bending: OPEN THE CASE
+- Click a coin, then OPEN THE CASE at the bottom. The circuit appears with its parts at their true values. The row of small coins at the bottom of the view switches machines.
+- Drag a part up or down to swap it, up to fifty times larger or smaller (Shift for fine steps). Click it to pull it out, click again to short it, and again to put it back.
+- Each machine has four test points: S signal, C carrier, K core, O out. Press and hold one to put your finger on it. Drag from one point to another to clip a wire between them, also into another machine or to the gold points (+12 V, -12 V, ground, input, carriers, LFO, hiss).
+- The bead in the middle of a wire is its grip: drag it up for a stronger connection. Drag an end to another point to move it, or let go in the open to remove it. Alt-drag starts a second wire from a point that already has one. There are eight wires.
+- BATTERY runs every machine. Turn it down and they clip early, sink in pitch, and sputter near the end.
+- SURPRISE ME bends the open machine at random. STOCK repairs everything, and a second click brings your bends back.
+- Parts, wire grips, the battery, SURPRISE ME, STOCK and the finger can be linked to a controller. A pad linked to the finger presses the point you touched last.
+- Bends can howl. As soon as anything is bent, the output is held below full scale, but start with your speakers turned down all the same.
+- The presets in the BENT group are the finds from playing a phrase through 8,008 bends and measuring what came out.
+
 ## The rest
 - RETURN feeds the rings back into the input, after the time set by ECHO. Plug SHIFTER UP or DOWN into RETURN and every echo climbs or falls.
 - SHIFTER moves the whole sound up or down by the frequency of CARRIER 2.

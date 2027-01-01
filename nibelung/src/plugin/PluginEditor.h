@@ -59,6 +59,31 @@ private:
     NibelungProcessor& proc; std::vector<Rope> ropes; Rope hand; bool carrying = false, moved = false, heldIn = true, wasThere = false; Pt mouse, handAt; int overOut = -1, overIn = -1, version = -1;
 };
 
+// The circuit of one ring with its lid off: parts to swap, pull and short, points to clip wires to or press a finger on.
+class Inside : public juce::Component {
+public:
+    using Pt = juce::Point<float>;
+    explicit Inside(NibelungProcessor&);
+    ~Inside() override { lift(); }
+    void visibilityChanged() override { lift(); carrying = false; }
+    void choose(int r) { ring = r; over = overPart = -1; repaint(); }
+    int chosen() const { return ring; }
+    std::function<void(int)> wantsRing;
+    void paint(juce::Graphics&) override;
+    void mouseDown(const juce::MouseEvent&) override; void mouseDrag(const juce::MouseEvent&) override; void mouseUp(const juce::MouseEvent&) override; void mouseMove(const juce::MouseEvent&) override;
+    void mouseExit(const juce::MouseEvent&) override; void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    void tick(); juce::String hint() const; std::vector<learn::Spot> spots() const;
+    Pt point(int p) const;                                       // where a test point is now
+    Pt part(int p) const;
+    void surprise(); bool stock() const; void toStock();
+private:
+    struct Wire { bool there = false; Pt mid, speed; };
+    int pointNear(Pt, float) const, partNear(Pt) const, beadNear(Pt) const; void drawPart(juce::Graphics&, int, juce::Colour); void drawWire(juce::Graphics&, Pt, Pt, Pt, juce::Colour, float, bool) const; void setClip(int, nib::Clip); void lift();
+    float knob(int p) const { return proc.get(nib::Part0 + ring * nib::kParts + p); } int fit(int p) const { return juce::roundToInt(proc.get(nib::Fit0 + ring * nib::kParts + p)); }
+    void turn(int id, float v, bool begin = false, bool end = false);
+    NibelungProcessor& proc; int ring = 0, over = -1, overPart = -1, overBead = -1, heldPart = -1, heldBead = -1, finger = -1, from = -1, moving = -1; bool carrying = false, moved = false; float startValue = 0; Pt mouse, handMid, handSpeed; std::array<Wire, nib::kClips> wires {}; float lit[8 * nib::kPoints] {}; juce::Random dice;
+};
+
 class Panel : public juce::Component, private juce::Timer {
 public:
     static constexpr int W = 1280, H = 812;
@@ -68,6 +93,8 @@ public:
     void mouseDown(const juce::MouseEvent&) override;
     void mouseMove(const juce::MouseEvent&) override;
     void choose(int ring);
+    void open(bool);
+    Inside& circuit() { return inside; }
     Cables& bay() { return cables; }
     void tick() { timerCallback(); }                           // for tests
 private:
@@ -79,8 +106,8 @@ private:
     struct Item { juce::Component* c; int id, ring; juce::String caption; };
     NibelungProcessor& proc; Look look; int chosen = 0, hovered = -1; std::vector<Item> items; float glow[nib::kRings] {}, lamps[4] {}; juce::String hintText; NibelungProcessor::Patch pulled {}; int pulledVersion = -1;
     juce::OwnedArray<juce::Component> owned; juce::OwnedArray<juce::AudioProcessorValueTreeState::SliderAttachment> sliders; juce::OwnedArray<juce::AudioProcessorValueTreeState::ComboBoxAttachment> lists; juce::OwnedArray<juce::AudioProcessorValueTreeState::ButtonAttachment> buttons;
-    learn::ComboBox presetBox; learn::TextButton back { "<" }, next { ">" }, pull { "PULL CABLES" }, bypass { "BYPASS" }, filter { "FILTER" };
-    Stone stone; Diodes diodes1, diodes2; Cables cables;
+    learn::ComboBox presetBox; learn::TextButton back { "<" }, next { ">" }, pull { "PULL CABLES" }, bypass { "BYPASS" }, filter { "FILTER" }, lid { "OPEN THE CASE" }, chance { "SURPRISE ME" }, stock { "STOCK" };
+    Stone stone; Diodes diodes1, diodes2; Cables cables; Inside inside; learn::Slider* battery = nullptr; bool opened = false; nib::Settings unbent; int unbentVersion = -1;
     learn::Links links { *this, proc.learned };
 };
 

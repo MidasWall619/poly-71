@@ -42,10 +42,13 @@ public:
     std::atomic<double> noteHz { 261.6256 };                        // the last MIDI note, bend included
     std::atomic<float> glow[kRings] {}, lfoLight { 0 }, envLight { 0 }, inLight { 0 }, outLight { 0 }, nowX { 0 }, nowY { 0 }, hz1 { 0 }, hz2 { 0 };
 
+    std::atomic<int> touch { -1 };                                  // the point a finger is on
+    std::atomic<float> light[8 * kPoints] {}, supplyLight { 1 };      // volts at every point, for the panel
+
     void prepare(double rate) {
-        host = rate; over = rate < 70000 ? 4 : rate < 140000 ? 2 : 1; dt = 1 / (rate * over);
-        for (auto& c : ch) { c.prepare(dt, over); c.echo.assign((size_t) (1.05 / dt) + 4, 0.f); c.at = 0; } ear.prepare(rate); ear.hz = 220;
-        sm = s.v; first = snap = true; phase[0] = phase[1] = lfoPhase = 0; env = 0; lfo = 0; squelch = 1; echoNow = -1; tick = 0; track = 220;
+        host = rate; stale = true; over = rate < 70000 ? 4 : rate < 140000 ? 2 : 1; dt = 1 / (rate * over);
+        for (auto& c : ch) { c.prepare(dt, over); c.echo.assign((size_t) (1.05 / dt) + 4, 0.f); c.at = 0; std::fill(std::begin(c.soft), std::end(c.soft), 0.); } ear.prepare(rate); ear.hz = 220;
+        sm = s.v; first = snap = true; phase[0] = phase[1] = lfoPhase = 0; env = 0; lfo = 0; squelch = supply = 1; load = boat = 0; echoNow = -1; tick = 0; track = 220;
         for (float& q : lit) q = 0;
     }
     int latency() const { return 2 * Resampler::kHalf; }
@@ -61,17 +64,21 @@ public:
             for (int p = 0; p < over; ++p) { inside(p); for (int c = 0; c < 2; ++c) { ch[c].down.push(ch[c].result); if (p == 0) got[c] = ch[c].down.take(); } }
             for (int c = 0; c < 2; ++c) { auto& d = ch[c]; d.late[(size_t) d.lateAt] = in[c][i]; d.lateAt = (d.lateAt + 1) % (int) d.late.size(); dry[c] = d.late[(size_t) d.lateAt]; }
             fade += (float) slew * ((s[Bypass] > .5f ? 1.f : 0.f) - fade); if (fade > .9999f) fade = 1; if (fade < .0001f) fade = 0;
-            for (int c = 0; c < 2; ++c) { float y = got[c] + fade * (dry[c] - got[c]); if (!std::isfinite(y)) { y = 0; ch[c].prepare(dt, over); } out[c][i] = y; }
+            for (int c = 0; c < 2; ++c) { if (roof < 1.5) got[c] = std::clamp(got[c], -(float) roof, (float) roof); float y = got[c] + fade * (dry[c] - got[c]); if (!std::isfinite(y)) { y = 0; ch[c].prepare(dt, over); stale = true; } out[c][i] = y; }
             peakIn = std::max(peakIn * .9995f, (float) std::abs(mono) * (float) g.drive); peakOut = std::max(peakOut * .9995f, std::max(std::abs(out[0][i]), std::abs(out[1][i])));
         }
         for (int k = 0; k < kRings; ++k) glow[k] = lit[k];
+        for (int k = 0; k < 8 * kPoints; ++k) light[k] = (float) ch[0].probe(k / kPoints).seen[k % kPoints];
         lfoLight = (float) lfo; envLight = (float) env; inLight = peakIn; outLight = peakOut;
     }
 private:
     struct Channel {
         DiodeRing tel, bode; VcsRing vcs; ArpRing arp; MaestroRing maestro; AnalyzerRing analyzer; SergeRing serge; FoogerRing fooger; Dome dome; LowPass tone1, tone2; HighPass dc, echoDc;
         Resampler up, sideUp, down; std::vector<float> echo; size_t at = 0; double src[kSources] {}, result = 0; std::array<float, 2 * Resampler::kHalf + 1> late {}; int lateAt = 0;
+        bool hung = false; double soft[8 * kPoints] {};
+        Probe& probe(int k) { switch (k) { case Telephone: return tel.bent.at; case Bode: return bode.bent.at; case Putney: return vcs.bent.at; case Arp: return arp.bent.at; case Maestro: return maestro.bent.at; case Analyzer: return analyzer.bent.at; case Serge: return serge.bent.at; default: return fooger.bent.at; } }
         void prepare(double dt, int over) {
+            for (int k = 0; k < kRings; ++k) probe(k) = {}; for (double& v : soft) v = 0; hung = false;
             tel.prepare(DiodeRing::Cowan, dt); bode.prepare(DiodeRing::BodeWay, dt); vcs.prepare(dt); arp.prepare(dt); maestro.prepare(dt); analyzer.prepare(dt); serge.prepare(dt); fooger.prepare(dt); dome.prepare(dt);
             dc.set(4, dt); echoDc.set(15, dt); dc.s = echoDc.s = tone1.s = tone2.s = 0; for (double& v : src) v = 0; result = 0; late.fill(0); lateAt = 0; std::fill(echo.begin(), echo.end(), 0.f); up.prepare(over); sideUp.prepare(over); down.prepare(over);
         }
@@ -81,7 +88,7 @@ private:
     void plan() {                                                   // once per block: switches, and who needs to run
         bool heard = s.patch[dOut] == Normal || s.patch[dOut] == sBlend || s.patch[dReturn] == Normal; used = 0;
         for (int d = 0; d < kDests; ++d) { const int q = s.patch[(size_t) d]; if (q >= sRing0 && q < sRing0 + kRings) used |= 1u << (q - sRing0); if (q == sBlend) heard = true; }
-        blendHeard = heard;
+        blendHeard = heard; wired = touch >= 0; for (auto& c : s.clips) if (c.a >= 0 && c.b >= 0) { wired = true; for (int q : { c.a, c.b }) if (q < oPlus) used |= 1u << (q / kPoints); }
         for (auto& c : ch) {
             int w[2][4]; for (int r = 0; r < 2; ++r) for (int k = 0; k < 4; ++k) w[r][k] = (int) std::lround(s[Diode0 + 4 * r + k]);
             c.tel.parts((int) std::lround(s[Metal0]), w[0]); c.bode.parts((int) std::lround(s[Metal0 + 1]), w[1]); c.arp.dc = s[ArpDc] > .5f; c.analyzer.filter = s[AnalyzerFilter] > .5f;
@@ -91,9 +98,22 @@ private:
         g.drive = db(sm[Drive]); g.out = db(sm[Output]); g.sense = db(sm[EnvSens]); g.ret = sm[Return] * 1.15;
         for (int k = 0; k < kRings; ++k) { g.sig[k] = db(sm[(size_t) (Sig0 + k)]); g.car[k] = db(sm[(size_t) (Car0 + k)]); g.level[k] = sm[(size_t) (Level0 + k)] <= -39.5f ? 0 : db(sm[(size_t) (Level0 + k)]); trim[k] = { sm[(size_t) (TrimA0 + k)], sm[(size_t) (TrimB0 + k)] }; }
         for (auto& c : ch) { c.tel.balance(0, trim[Telephone].b); c.bode.balance(trim[Bode].a, trim[Bode].b); c.maestro.squelch = sm[MaestroSquelch]; c.serge.amp = sm[SergeAmp]; c.tone1.set(sm[Tone], dt); c.tone2.set(sm[Tone], dt); }
+        for (int k = 0; k < kRings; ++k) {                          // other parts on the board
+            bool moved = stale; for (int p = 0; p < kParts; ++p) { const float q = sm[(size_t) (Part0 + k * kParts + p)], f = s[Fit0 + k * kParts + p]; if (std::abs(q - partWas[k][p]) > 1e-5f || f != fitWas[k][p]) { partWas[k][p] = q; fitWas[k][p] = f; moved = true; } }
+            if (!moved) continue; double v[kParts]; for (int p = 0; p < kParts; ++p) v[p] = partValue(k, p, partWas[k][p], (int) std::lround(fitWas[k][p]));
+            for (auto& c : ch) switch (k) { case Telephone: c.tel.swap(v); break; case Bode: c.bode.swap(v); break; case Putney: c.vcs.swap(v); break; case Arp: c.arp.swap(v); break; case Maestro: c.maestro.swap(v); break; case Analyzer: c.analyzer.swap(v); break; case Serge: c.serge.swap(v); break; default: c.fooger.swap(v); }
+        }
+        {   // a fuse: as soon as anything is bent, nothing leaves louder than full scale
+            bool bentNow = wired || sm[Battery] < .999f; for (int k = 0; k < kRings && !bentNow; ++k) for (int p = 0; p < kParts; ++p) if (fitWas[k][p] > 0 || std::abs(partWas[k][p] - .5f) > 1e-3f) bentNow = true; roof = bentNow ? 1 : roof + .01 * (2.5 - roof); }
+        stale = false; for (int k = 0; k < kClips; ++k) ohms[k] = clipOhms(sm[(size_t) (Clip0 + k)]);
+        {   // the battery: lower voltage, then sagging under load, and near the end it starts to hiccup
+            const double b = sm[Battery], low = 1 - b; load += ((double) std::min(1.5f, peakOut) - load) * (peakOut > load ? .03 : .004); boat += 16 / host * (3 + 9 * b); boat -= std::floor(boat);
+            const double cut = low > .68 ? (low - .68) / .32 * .85 * (boat < .45 ? 1 : 0) : 0; supply += ((.1 + .9 * b) * (1 - .55 * low * std::min(1.0, load)) * (1 - cut) - supply) * (low > 1e-4 || supply < .9999 ? .06 : 1); if (low < 1e-4 && supply > .9999) supply = 1; supplyLight = (float) supply;
+            for (auto& c : ch) { c.tel.bent.supply = c.bode.bent.supply = c.vcs.bent.supply = c.arp.bent.supply = c.maestro.bent.supply = c.analyzer.bent.supply = c.serge.bent.supply = c.fooger.bent.supply = supply; }
+            carrierPitch = .4 + .6 * supply; }
         toneOpen = sm[Tone] > 19500; fall = std::exp(-1 / (sm[EnvRelease] * .001 * host));
         if (ear.sure) track += .25 * (ear.hz - track);
-        for (int c = 0; c < 2; ++c) { const int o = c ? Freq2 - Freq1 : 0; const int f = (int) std::lround(s[Follow1 + o]); base[c] = f == 0 ? sm[(size_t) (Freq1 + o)] : sm[(size_t) (Ratio1 + o)] * (f == 1 ? noteHz.load() : track); wave[c] = (int) std::lround(s[Wave1 + o]); }
+        for (int c = 0; c < 2; ++c) { const int o = c ? Freq2 - Freq1 : 0; const int f = (int) std::lround(s[Follow1 + o]); base[c] = carrierPitch * (f == 0 ? sm[(size_t) (Freq1 + o)] : sm[(size_t) (Ratio1 + o)] * (f == 1 ? noteHz.load() : track)); wave[c] = (int) std::lround(s[Wave1 + o]); }
         const double target = s[EchoTime] * .001 / dt; if (echoNow < 0) echoNow = target; echoGoal = target;
         // spinning turns the blend point around the middle
         const double a = spinNow * sm[Spin] * kPi, x = sm[X] * std::cos(a) + sm[Y] * std::sin(a), y = sm[Y] * std::cos(a) - sm[X] * std::sin(a); weights(x, y, want); if (snap) { for (int k = 0; k < kRings; ++k) w[k] = want[k]; snap = false; } nowX = (float) x; nowY = (float) y; hz1 = (float) base[0]; hz2 = (float) base[1];
@@ -130,6 +150,7 @@ private:
         const double m1 = both(dMod1, sLfo), m2 = both(dMod2, sEnv); spinNow += .002 * (both(dSpin, sLfo) - spinNow);
         const double mod[2] = { m1 * sm[ModAmt1] * 1.5, m2 * sm[ModAmt2] * 1.5 };        // three octaves from end to end, as in the MF-102
         double step[2]; for (int k = 0; k < 2; ++k) { const double f = std::min(base[k] * (std::abs(mod[k]) > 1e-9 ? std::exp2(std::clamp(mod[k], -6.0, 6.0)) : 1.0), .22 / dt); step[k] = f * dt; phase[k] += step[k]; phase[k] -= std::floor(phase[k]); }
+        hum += 2 * kPi * 50 * dt; if (hum > 2 * kPi) hum -= 2 * kPi;
         for (int k = 0; k < kRings; ++k) { w[k] += .0006 * (want[k] - w[k]); }
         echoNow += .00002 * (echoGoal - echoNow) + std::clamp(echoGoal - echoNow, -.02, .02); if (std::abs(echoGoal - echoNow) < .03) echoNow = echoGoal;
         for (int c = 0; c < 2; ++c) {
@@ -137,8 +158,9 @@ private:
             // what comes back: through the echo, or straight away when the time is zero
             double back = 0; { const double r = from(d, patch[dReturn], sBlend); const size_t size = d.echo.size(); d.echo[d.at] = (float) d.echoDc(r); const double t = echoNow; const size_t whole = (size_t) t; const double frac = t - (double) whole; const float a = d.echo[(d.at + size - whole) % size], b = d.echo[(d.at + size - whole - 1) % size]; back = a + frac * (b - a); d.at = (d.at + 1) % size; }
             const double raw = d.up.read(p); v[sInput] = raw * g.drive + (g.ret > 1e-5 ? 1.5 * th(back * g.ret / 1.5) : 0); v[sSide] = d.sideUp.read(p);
-            for (int k = 0; k < 2; ++k) { double q = phase[k] + (c ? sm[StereoPhase] / 360 : 0); if (q >= 1) q -= 1; v[sCar1 + k] = wave[k] == 7 ? v[sSide] * 3 : tone(wave[k], q, step[k]); }
+            for (int k = 0; k < 2; ++k) { double q = phase[k] + (c ? sm[StereoPhase] / 360 : 0); if (q >= 1) q -= 1; v[sCar1 + k] = wave[k] == 7 ? v[sSide] * 3 : tone(wave[k], q, step[k]) * supply; }
             v[sLfo] = lfo; v[sEnv] = env; double mix = 0;
+            if (wired) hang(d); else if (d.hung) { for (int k = 0; k < kRings; ++k) { auto& q = d.probe(k); for (int i = 0; i < kPoints; ++i) q.amps[i] = q.siemens[i] = 0; } d.hung = false; }
             for (int k = 0; k < kRings; ++k) {
                 if (!run[k]) { v[sRing0 + k] = 0; lit[k] *= .99995f; continue; }
                 const double x = std::clamp(from(d, patch[(size_t) (dSig0 + k)], sInput) * g.sig[k], -20.0, 20.0), y = std::clamp(from(d, patch[(size_t) (dCar0 + k)], sCar1) * g.car[k], -20.0, 20.0); double o = 0;
@@ -150,14 +172,25 @@ private:
                 double a, b; d.dome(from(d, patch[dShift], sInput), a, b); double q = phase[1] + (c ? sm[StereoPhase] / 360 : 0); const double sn = std::sin(2 * kPi * q), cs = std::cos(2 * kPi * q); v[sUp] = th((a * cs + b * sn) * .7) / .7; v[sDown] = th((a * cs - b * sn) * .7) / .7;
             } else v[sUp] = v[sDown] = 0;
             double wet = patch[dOut] == Normal ? mix * sm[BlendLevel] + v[sUp] * sm[UpLevel] + v[sDown] * sm[DownLevel] : v[patch[dOut]];
-            wet = d.dc(wet); if (!toneOpen) wet = d.tone2(d.tone1(wet)); wet *= squelch * g.out; if (!(std::abs(wet) < 60)) wet = 0;
+            wet = d.dc(wet); if (!toneOpen) wet = d.tone2(d.tone1(wet)); wet *= squelch * g.out; if (!(std::abs(wet) < 1e6)) wet = std::isfinite(wet) ? 0 : wet; wet = rail(wet, roof * (roof < 1.5 ? .97 : 1));
             const double m = sm[Mix]; d.result = raw * (m < .5 ? 1 : 2 - 2 * m) + wet * (m > .5 ? 1 : 2 * m);      // both full in the middle
         }
+    }
+    // Clip leads and the finger. Each wire carries the current its two ends and its own resistance allow, from what the points showed one step ago.
+    void hang(Channel& d) {
+        for (int k = 0; k < kRings; ++k) { auto& q = d.probe(k); for (int i = 0; i < kPoints; ++i) q.amps[i] = q.siemens[i] = 0; } d.hung = true;
+        for (int k = 0; k < kRings; ++k) { const auto& q = d.probe(k); for (int i = 0; i < kPoints; ++i) { double& m = d.soft[k * kPoints + i]; m += .33 * 192e3 * dt * (std::clamp(q.seen[i], -60.0, 60.0) - m); } }      // a wire has some capacitance: 10 kHz
+        const double hiss = .5 * (dice() + dice() + dice()); const double volt[kAllPoints - oPlus] = { 12 * supply, -12 * supply, 0, 5 * d.src[sInput], 5 * d.src[sCar1], 5 * d.src[sCar2], 5 * lfo, hiss }, hard[kAllPoints - oPlus] = { 10, 10, 1, 1000, 600, 600, 1000, 10e3 };
+        auto look = [&](int p, double& v, double& r) { if (p >= oPlus) { v = volt[p - oPlus]; r = hard[p - oPlus]; } else { const auto& q = d.probe(p / kPoints); v = d.soft[p]; r = q.behind[p % kPoints]; } };
+        auto push = [&](int p, double v, double r) { if (p >= oPlus) return; auto& q = d.probe(p / kPoints); q.siemens[p % kPoints] += 1 / r; q.amps[p % kPoints] += v / r; };
+        for (int k = 0; k < kClips; ++k) { const auto& c = s.clips[(size_t) k]; if (c.a < 0 || c.b < 0) continue; double va, ra, vb, rb; look(c.a, va, ra); look(c.b, vb, rb); push(c.a, vb, rb + ohms[k]); push(c.b, va, ra + ohms[k]); }
+        if (const int t = touch; t >= 0) push(t, 2.2 * std::sin(hum) + .7 * std::sin(3 * hum + .4) + .2 * hiss, 40e3);      // skin, and the mains the body picks up
     }
     bool usesShift() const { for (int q : s.patch) if (q == sUp || q == sDown) return true; return false; }
 
     struct { double drive = 1, out = 1, sense = 1, ret = 0, sig[kRings] {}, car[kRings] {}, level[kRings] {}; } g;
     Channel ch[2]; PitchEar ear; std::array<float, kParams> sm {}; Trims trim[kRings]; double host = 48000, dt = 1 / 192000.0, phase[2] {}, base[2] { 440, 30 }, lfoPhase = 0, lfo = 0, held = 0, env = 0, fall = .99, squelch = 1, gatePeak = 0, spinNow = 0, track = 220, want[kRings] {}, w[kRings] {}, echoNow = -1, echoGoal = 0;
+    double ohms[kClips] {}, supply = 1, load = 0, boat = 0, carrierPitch = 1, hum = 0, roof = 2.5; float partWas[kRings][kParts] {}, fitWas[kRings][kParts] {}; bool stale = true, wired = false;
     int over = 4, wave[2] {}; unsigned tick = 0, used = 0; bool run[kRings] {}, first = true, snap = true, toneOpen = true, blendHeard = true; float fade = 0, lit[kRings] {}, peakIn = 0, peakOut = 0; uint32_t seed = 2463534242u;
 };
 }

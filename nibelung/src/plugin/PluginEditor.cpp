@@ -160,6 +160,141 @@ String Cables::hint() const {
 }
 void Cables::paint(Graphics& g) { for (auto& r : ropes) draw(g, r, false); if (carrying) { g.setColour(kCream); if (heldIn) for (auto& p : in) g.drawEllipse(around(p, 11), 1.8f); else for (int i = 1; i < nib::kSources; ++i) g.drawEllipse(around(out[(size_t) i], 11), 1.8f); draw(g, hand, true); } else if (overIn >= 0 || overOut > 0) { g.setColour(kCream); g.drawEllipse(around(overIn >= 0 ? in[(size_t) overIn] : out[(size_t) overOut], 11), 1.8f); } }
 
+// ---- inside ----
+juce::String sized(double v, char unit);
+namespace {
+// Where things sit, in the view's own coordinates. Signal comes in top left, carrier bottom left, the heart is in the middle, out is on the right.
+// way: 0 lies along the wire, 1 hangs down to ground, 2 stands up to ground, 3 is the feedback over an amplifier, 4 hangs between two wires
+struct Spot2 { float x, y; int way; };
+constexpr float kSig = 158, kCar = 262, kMid = 210;
+const Spot2 kSpot[nib::kRings][nib::kParts] = {
+    { { 78, kSig, 0 }, { 78, kCar, 0 }, { 228, kSig, 0 }, { 534, kMid, 1 }, { 148, kSig, 2 }, { 456, kMid, 1 } },
+    { { 78, kSig, 0 }, { 78, kCar, 0 }, { 148, kSig, 2 }, { 148, kCar, 1 }, { 490, kMid, 1 }, { 212, kSig, 0 } },
+    { { 70, kSig, 0 }, { 172, kSig, 0 }, { 70, kCar, 0 }, { 172, kCar, 0 }, { 330, 268, 1 }, { 480, kMid, 2 } },
+    { { 70, kSig, 0 }, { 172, kSig, 0 }, { 236, kSig, 2 }, { 70, kCar, 0 }, { 194, kCar, 0 }, { 490, 152, 3 } },
+    { { 62, kSig, 0 }, { 170, 102, 3 }, { 420, 292, 1 }, { 520, 292, 1 }, { 416, kMid, 2 }, { 517, 152, 3 } },
+    { { 170, 102, 3 }, { 62, kSig, 0 }, { 416, kMid, 1 }, { 493, kMid, 0 }, { 534, kMid, 4 }, { 534, kMid + 62, 1 } },
+    { { 70, kSig, 0 }, { 172, kSig, 0 }, { 70, kCar, 0 }, { 172, kCar, 0 }, { 330, 268, 1 }, { 490, 152, 3 } },
+    { { 48, kSig, 0 }, { 118, 102, 3 }, { 218, kSig, 0 }, { 70, kCar, 0 }, { 194, kCar, 0 }, { 500, kMid, 1 } },
+};
+const Pt kPad[nib::kRings][nib::kPoints] = {
+    { { 148, kSig }, { 148, kCar }, { 416, kMid }, { 534, kMid } }, { { 148, kSig }, { 148, kCar }, { 416, kMid }, { 560, kMid } }, { { 236, kSig }, { 236, kCar }, { 416, kMid }, { 560, kMid } }, { { 236, kSig }, { 128, kCar }, { 416, kMid }, { 560, kMid } },
+    { { 236, kSig }, { 148, kCar }, { 416, kMid }, { 574, kMid } }, { { 236, kSig }, { 148, kCar }, { 416, kMid }, { 578, kMid } }, { { 236, kSig }, { 236, kCar }, { 416, kMid }, { 560, kMid } }, { { 168, kSig }, { 128, kCar }, { 416, kMid }, { 560, kMid } },
+};
+const Colour kWire[nib::kClips] = { Colour(0xffe8503c), Colour(0xfff0c63a), Colour(0xff58b85a), Colour(0xff4a90e8), Colour(0xfff0ede4), Colour(0xffe88a34), Colour(0xffb078e8), Colour(0xff3cc8c0) };
+constexpr float kStripY = 444, kPin = 10;
+String pointName(int p) { return p >= nib::oPlus ? String(nib::kOutsideName[p - nib::oPlus]) : String(nib::kRingName[p / nib::kPoints]) + " " + String(nib::kPointName[p % nib::kPoints]).toLowerCase(); }
+void ground(Graphics& g, Pt p, bool up) { const float s = up ? -1.f : 1.f; for (int i = 0; i < 3; ++i) g.drawLine(p.x - 9 + 3 * (float) i, p.y + s * 4 * (float) i, p.x + 9 - 3 * (float) i, p.y + s * 4 * (float) i, 1.8f); }
+void amplifier(Graphics& g, Pt c, float r) { Path p; p.addTriangle(c + Pt(-r, -r), c + Pt(-r, r), c + Pt(r, 0)); g.setColour(kInk); g.fillPath(p); }
+}
+Inside::Inside(NibelungProcessor& p) : proc(p) { setTitle("The circuit"); tick(); }
+Pt Inside::point(int p) const {
+    if (p >= nib::oPlus) return { 38 + 76 * (float) (p - nib::oPlus), 388 }; const int r = p / nib::kPoints, k = p % nib::kPoints; if (r == ring) return kPad[r][k];
+    return { 38 + 76 * (float) r + (k % 2 ? 14.f : -14.f), kStripY + 66 + (k / 2 ? 30.f : 0.f) };
+}
+Pt Inside::part(int p) const { const auto& s = kSpot[ring][p]; return { s.x, s.way == 1 || s.way == 4 ? s.y + 34 : s.way == 2 ? s.y - 34 : s.y }; }
+int Inside::pointNear(Pt p, float r) const { int best = -1; for (int i = 0; i < nib::kAllPoints; ++i) if (const float d = p.getDistanceFrom(point(i)); d < r) { r = d; best = i; } return best; }
+int Inside::partNear(Pt p) const { for (int i = 0; i < nib::kParts; ++i) { const int w = kSpot[ring][i].way; const bool lies = w == 0 || w == 3; if (Rectangle<float>(lies ? 48.f : 30.f, lies ? 30.f : 46.f).withCentre(part(i)).contains(p)) return i; } return -1; }
+int Inside::beadNear(Pt p) const { for (int i = nib::kClips; --i >= 0;) if (wires[(size_t) i].there && p.getDistanceFrom(wires[(size_t) i].mid) < 12) return i; return -1; }
+std::vector<learn::Spot> Inside::spots() const {
+    std::vector<learn::Spot> v; for (int i = 0; i < nib::kClips; ++i) if (wires[(size_t) i].there) v.push_back({ around(wires[(size_t) i].mid, 11).toNearestInt(), { nib::kParam[nib::Clip0 + i].id } });
+    for (int i = 0; i < nib::kAllPoints; ++i) v.push_back({ around(point(i), kPin).toNearestInt(), { "@touch" } });
+    for (int i = 0; i < nib::kParts; ++i) v.push_back({ around(part(i), 21).toNearestInt(), { nib::kParam[nib::Part0 + ring * nib::kParts + i].id, nib::kParam[nib::Fit0 + ring * nib::kParts + i].id } }); return v;
+}
+void Inside::turn(int id, float v, bool begin, bool end) { auto* p = proc.apvts.getParameter(nib::kParam[id].id); if (begin) p->beginChangeGesture(); const float x = p->convertTo0to1(v); if (std::abs(x - p->getValue()) > 1e-6f) p->setValueNotifyingHost(x); if (end) p->endChangeGesture(); repaint(); }
+void Inside::setClip(int i, nib::Clip c) { auto w = proc.clips(); w[(size_t) i] = c; proc.clip(w); }
+void Inside::lift() { if (finger >= 0) { proc.engine.touch = -1; finger = -1; repaint(); } }
+bool Inside::stock() const { for (int i = 0; i < 8 * nib::kParts; ++i) if (std::abs(proc.get(nib::Part0 + i) - .5f) > 1e-3f || proc.get(nib::Fit0 + i) > .5f) return false; return proc.get(nib::Battery) > .999f && proc.clips() == nib::Clips {}; }
+void Inside::toStock() { for (int i = 0; i < 8 * nib::kParts; ++i) { proc.setParam(nib::Part0 + i, .5f); proc.setParam(nib::Fit0 + i, 0); } proc.setParam(nib::Battery, 1); proc.clip({}); repaint(); }
+void Inside::surprise() {
+    for (int i = 0; i < nib::kParts; ++i) { proc.setParam(nib::Part0 + ring * nib::kParts + i, .5f); proc.setParam(nib::Fit0 + ring * nib::kParts + i, 0); }
+    auto c = proc.clips(); auto mine = [&](int p) { return p >= 0 && p < nib::oPlus && p / nib::kPoints == ring; }; for (auto& w : c) if (mine(w.a) || mine(w.b)) w = {};
+    for (int n = 1 + dice.nextInt(3); --n >= 0;) { const int p = dice.nextInt(nib::kParts); if (dice.nextInt(4) == 0) proc.setParam(nib::Fit0 + ring * nib::kParts + p, (float) (1 + dice.nextInt(2))); else proc.setParam(nib::Part0 + ring * nib::kParts + p, dice.nextFloat()); }
+    for (int n = 1 + dice.nextInt(2); --n >= 0;) for (int i = 0; i < nib::kClips; ++i) if (c[(size_t) i].a < 0) { const int a = ring * nib::kPoints + dice.nextInt(nib::kPoints); int b; do b = dice.nextInt(3) ? ring * nib::kPoints + dice.nextInt(nib::kPoints) : dice.nextInt(nib::kAllPoints); while (b == a || b == nib::oPlus || b == nib::oMinus || b == nib::oGround); c[(size_t) i] = { a, b }; proc.setParam(nib::Clip0 + i, .3f + .7f * dice.nextFloat()); break; }
+    proc.clip(c); repaint();
+}
+void Inside::mouseMove(const juce::MouseEvent& e) { mouse = e.position; const int b = beadNear(mouse), o = b >= 0 ? -1 : pointNear(mouse, 13), p = b >= 0 || o >= 0 ? -1 : partNear(mouse); if (b != overBead || o != over || p != overPart) { overBead = b; over = o; overPart = p; setMouseCursor(b >= 0 || p >= 0 ? juce::MouseCursor::UpDownResizeCursor : o >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); repaint(); } }
+void Inside::mouseExit(const juce::MouseEvent&) { if (over >= 0 || overPart >= 0 || overBead >= 0) { over = overPart = overBead = -1; repaint(); } }
+void Inside::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& w) { mouseMove(e); const float d = (w.isReversed ? -w.deltaY : w.deltaY) * .12f; if (overBead >= 0) turn(nib::Clip0 + overBead, juce::jlimit(0.f, 1.f, proc.get(nib::Clip0 + overBead) + d), true, true); else if (overPart >= 0) turn(nib::Part0 + ring * nib::kParts + overPart, juce::jlimit(0.f, 1.f, knob(overPart) + d), true, true); }
+void Inside::mouseDown(const juce::MouseEvent& e) {
+    mouseMove(e); moved = false; if (e.mods.isPopupMenu()) return; heldPart = heldBead = from = moving = -1;
+    if (overBead >= 0) { heldBead = overBead; startValue = proc.get(nib::Clip0 + heldBead); turn(nib::Clip0 + heldBead, startValue, true); return; }
+    if (over >= 0) { from = finger = over; proc.lastTouched = over; proc.engine.touch = over; repaint(); return; }
+    if (overPart >= 0) { heldPart = overPart; startValue = knob(heldPart); turn(nib::Part0 + ring * nib::kParts + heldPart, startValue, true); return; }
+    if (e.position.y > kStripY - 28 && e.position.y < kStripY + 48) if (const int r = (int) (e.position.x / 76); juce::isPositiveAndBelow(r, 8) && wantsRing) wantsRing(r);
+}
+void Inside::mouseDrag(const juce::MouseEvent& e) {
+    mouse = e.position; const float up = (float) -e.getDistanceFromDragStartY() / 220 * (e.mods.isShiftDown() ? .2f : 1.f); if (!moved && e.getDistanceFromDragStart() < 5) return;
+    if (heldBead >= 0) { moved = true; turn(nib::Clip0 + heldBead, juce::jlimit(0.f, 1.f, startValue + up)); }
+    else if (heldPart >= 0) { moved = true; const float v = juce::jlimit(0.f, 1.f, startValue + up); if (fit(heldPart)) turn(nib::Fit0 + ring * nib::kParts + heldPart, 0); turn(nib::Part0 + ring * nib::kParts + heldPart, std::abs(v - .5f) < .012f ? .5f : v); }
+    else if (from >= 0) {
+        if (!moved) { moved = true; lift(); carrying = true; handMid = mouse; handSpeed = {};     // the wire that ends here comes along; on a free point a new one starts
+            const auto c = proc.clips(); for (int i = nib::kClips; --i >= 0;) if (c[(size_t) i].a == from || c[(size_t) i].b == from) { if (e.mods.isAltDown()) break; moving = i; from = c[(size_t) i].a == from ? c[(size_t) i].b : c[(size_t) i].a; handMid = wires[(size_t) i].mid; setClip(i, {}); break; } }
+        const int o = pointNear(mouse, 16); over = o; repaint();
+    }
+}
+void Inside::mouseUp(const juce::MouseEvent& e) {
+    mouse = e.position; lift();
+    if (heldBead >= 0) turn(nib::Clip0 + heldBead, proc.get(nib::Clip0 + heldBead), false, true);
+    if (heldPart >= 0) { const int id = nib::Part0 + ring * nib::kParts + heldPart; turn(id, proc.get(id), false, true); if (!moved) turn(nib::Fit0 + ring * nib::kParts + heldPart, (float) ((fit(heldPart) + 1) % 3), true, true); }
+    if (carrying) { const int to = pointNear(mouse, 20); int slot = moving; if (slot < 0) { const auto c = proc.clips(); for (int i = 0; i < nib::kClips; ++i) if (c[(size_t) i].a < 0) { slot = i; break; } if (slot >= 0) proc.setParam(nib::Clip0 + slot, .75f); } if (to >= 0 && to != from && slot >= 0) { wires[(size_t) slot] = { true, handMid, handSpeed }; setClip(slot, { from, to }); } }
+    carrying = false; heldPart = heldBead = from = moving = -1; repaint();
+}
+void Inside::tick() {
+    bool stir = false; auto hang = [&](Pt a, Pt b, Pt& m, Pt& v) { const Pt to = (a + b) * .5f + Pt(0, 26 + a.getDistanceFrom(b) * .09f); v = (v + (to - m) * .16f) * .78f; m += v; if (v.getDistanceFromOrigin() > .05f) stir = true; };
+    const auto c = proc.clips(); for (int i = 0; i < nib::kClips; ++i) { auto& w = wires[(size_t) i]; const bool there = c[(size_t) i].a >= 0; if (there != w.there) { w.there = there; stir = true; if (there) { w.mid = (point(c[(size_t) i].a) + point(c[(size_t) i].b)) * .5f; w.speed = {}; } } if (there) hang(point(c[(size_t) i].a), point(c[(size_t) i].b), w.mid, w.speed); }
+    if (carrying) { hang(point(from), over >= 0 ? point(over) : mouse, handMid, handSpeed); stir = true; }
+    for (int i = 0; i < 8 * nib::kPoints; ++i) { const float v = juce::jlimit(0.f, 1.f, .3f * std::log10(1 + 1000 * std::abs(proc.engine.light[i].load()))), to = proc.engine.glow[i / nib::kPoints] > 1e-6f || finger >= 0 ? juce::jmax(v, lit[i] * .85f) : lit[i] * .85f; if (std::abs(to - lit[i]) > .02f) { lit[i] = to; stir = true; } }
+    if (stir && isVisible()) repaint();
+}
+String Inside::hint() const {
+    if (carrying) return pointName(from) + " to " + (over >= 0 && over != from ? pointName(over) : String("... drop it on any point, or let go to drop it")); if (finger >= 0) return "Your finger is on the " + pointName(finger) + ".";
+    const int b = heldBead >= 0 ? heldBead : overBead; if (b >= 0) return "This wire: " + sized(nib::clipOhms(proc.get(nib::Clip0 + b)), 'R') + ". Drag up for a stronger grip.";
+    if (over >= 0) return pointName(over) + (over < nib::oPlus ? ": press to touch it, drag to clip a wire." : ": drag a wire from here.");
+    if (const int p = heldPart >= 0 ? heldPart : overPart; p >= 0) return nib::kPart[ring][p].job; return "Drag a part to swap it. Click to pull it, again to short it.";
+}
+void Inside::drawWire(Graphics& g, Pt a, Pt b, Pt m, Colour c, float strength, bool bead) const {
+    const Pt q = m * 2.f - (a + b) * .5f; Path p; p.startNewSubPath(a); p.quadraticTo(q, b); auto pen = [](float w) { return juce::PathStrokeType(w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded); };
+    g.setColour(juce::Colours::black.withAlpha(.4f)); g.strokePath(p, pen(4), juce::AffineTransform::translation(2, 6)); g.setColour(c.darker(.8f)); g.strokePath(p, pen(4.2f)); g.setColour(c); g.strokePath(p, pen(2.6f));
+    for (const auto& end : { a, b }) { auto d = q - end; d = d / juce::jmax(1.f, d.getDistanceFromOrigin()); const auto t = juce::AffineTransform::rotation(std::atan2(d.y, d.x)).translated(end); Path jaw; jaw.startNewSubPath(-3, -1.5f); jaw.lineTo(9, -5); jaw.lineTo(20, -4.5f); jaw.lineTo(20, 4.5f); jaw.lineTo(9, 5); jaw.lineTo(-3, 1.5f); jaw.closeSubPath(); g.setColour(kSteel); g.fillPath(jaw, t); Path boot; boot.addRoundedRectangle(8, -5, 15, 10, 3); g.setColour(c); g.fillPath(boot, t); g.setColour(c.darker(.8f)); g.strokePath(boot, juce::PathStrokeType(1), t); }
+    if (bead) { g.setColour(kInk); g.fillEllipse(around(m, 9)); g.setColour(c.withAlpha(.25f)); g.drawEllipse(around(m, 7), 2.6f); Path v; v.addCentredArc(m.x, m.y, 7, 7, 0, 0, strength * juce::MathConstants<float>::twoPi, true); g.setColour(c); g.strokePath(v, juce::PathStrokeType(2.6f)); }
+}
+void Inside::drawPart(Graphics& g, int p, Colour c) {
+    const auto& s = kSpot[ring][p]; const auto& info = nib::kPart[ring][p]; const int f = fit(p); const float v = knob(p); const bool changed = f || std::abs(v - .5f) > 1e-3f, lies = s.way == 0 || s.way == 3; const Pt m = part(p), d = lies ? Pt(1, 0) : Pt(0, 1), n(-d.y, d.x); const float h = 20; const auto ink = changed ? kCream : c;
+    if (p == overPart || p == heldPart) { g.setColour(c.withAlpha(.2f)); g.fillRoundedRectangle(Rectangle<float>(lies ? 50.f : 30.f, lies ? 30.f : 50.f).withCentre(m), 6); }
+    Path q; auto at = [&](float along, float side) { return m + d * along + n * side; };
+    if (f == nib::Shorted) { q.startNewSubPath(at(-h, 0)); q.lineTo(at(h, 0)); g.setColour(kCream); g.fillEllipse(around(at(-h, 0), 3.5f)); g.fillEllipse(around(at(h, 0), 3.5f)); }
+    else if (f == nib::Pulled) { g.setColour(kCream); g.drawEllipse(around(at(-h + 4, 0), 3.2f), 1.5f); g.drawEllipse(around(at(h - 4, 0), 3.2f), 1.5f); }
+    else if (info.unit == 'R') { q.startNewSubPath(at(-h, 0)); q.lineTo(at(-15, 0)); for (int i = 0; i < 6; ++i) q.lineTo(at(-12.5f + 5 * (float) i, i % 2 ? 7.f : -7.f)); q.lineTo(at(15, 0)); q.lineTo(at(h, 0)); }
+    else if (info.unit == 'F') { q.startNewSubPath(at(-h, 0)); q.lineTo(at(-4, 0)); q.startNewSubPath(at(-4, -10)); q.lineTo(at(-4, 10)); q.startNewSubPath(at(4, -10)); q.lineTo(at(4, 10)); q.startNewSubPath(at(4, 0)); q.lineTo(at(h, 0)); }
+    else { q.startNewSubPath(at(-h, 0)); for (int i = 0; i < 4; ++i) { const float a = -h + (float) i * h * .5f, k = h * .5f; q.cubicTo(at(a, 11), at(a + k, 11), at(a + k, 0)); } }
+    g.setColour(ink); g.strokePath(q, juce::PathStrokeType(2.2f, juce::PathStrokeType::mitered)); const String value = f == nib::Pulled ? "pulled" : f == nib::Shorted ? "shorted" : sized(nib::partValue(ring, p, v, 0), info.unit);
+    if (lies) { text(g, info.name, m.x, m.y - 20, 10, kDim, 120, 0); text(g, value, m.x, m.y + 20, 12, changed ? kCream : c, 90, 0); } else { text(g, info.name, m.x + 16, m.y - 8, 10, kDim, 110, 0, Justification::centredLeft); text(g, value, m.x + 16, m.y + 7, 12, changed ? kCream : c, 90, 0, Justification::centredLeft); }
+}
+void Inside::paint(Graphics& g) {
+    const auto c = kRingColour[ring]; g.setColour(kInk.withAlpha(.72f)); g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(1), 10); g.setColour(c.withAlpha(.6f)); g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.5f), 10, 1.4f);
+    text(g, String("INSIDE THE ") + nib::kRingName[ring], 18, 23, 15, kCream, 300, .06f, Justification::centredLeft);
+    text(g, "BATTERY", 569, 64, 10, kCream, 80, .01f);
+    // wires and amplifiers, leaving room for the parts that lie in them
+    g.setColour(c.withAlpha(.85f)); auto run = [&](float x0, float x1, float y) { std::vector<std::pair<float, float>> gap; for (auto& s : kSpot[ring]) if (s.way == 0 && std::abs(s.y - y) < 1) gap.push_back({ s.x - 20, s.x + 20 }); std::sort(gap.begin(), gap.end()); float x = x0; for (auto& q : gap) if (q.first > x0 && q.second < x1) { g.drawLine(x, y, q.first, y, 2); x = q.second; } g.drawLine(x, y, x1, y, 2); };
+    run(18, 268, kSig); run(18, 268, kCar); g.drawLine(268, kSig, 268, 190, 2); g.drawLine(268, 190, 284, 190, 2); g.drawLine(268, kCar, 268, 230, 2); g.drawLine(268, 230, 284, 230, 2); run(384, kPad[ring][3].x, kMid);
+    for (auto& s : kSpot[ring]) { g.setColour(c.withAlpha(.85f));
+        if (s.way == 1) { g.drawLine(s.x, s.y, s.x, s.y + 14, 2); g.drawLine(s.x, s.y + 54, s.x, s.y + 62, 2); ground(g, { s.x, s.y + 62 }, false); } if (s.way == 4) { g.drawLine(s.x, s.y, s.x, s.y + 14, 2); g.drawLine(s.x, s.y + 54, s.x, s.y + 62, 2); } if (s.way == 2) { g.drawLine(s.x, s.y, s.x, s.y - 14, 2); g.drawLine(s.x, s.y - 54, s.x, s.y - 62, 2); ground(g, { s.x, s.y - 62 }, true); }
+        if (s.way == 3) { const float y = s.y < 120 ? kSig : kMid, w = s.x < 130 ? 30.f : 34.f; g.drawLine(s.x - w, y, s.x - w, s.y, 2); g.drawLine(s.x - w, s.y, s.x - 20, s.y, 2); g.drawLine(s.x + 20, s.y, s.x + w, s.y, 2); g.drawLine(s.x + w, s.y, s.x + w, y, 2); amplifier(g, { s.x, y }, 17); g.setColour(c); Path t; t.addTriangle(Pt(s.x - 17, y - 17), Pt(s.x - 17, y + 17), Pt(s.x + 17, y)); g.strokePath(t, juce::PathStrokeType(2.2f)); }
+        if (s.way != 0 && s.way != 3) { g.setColour(c); g.fillEllipse(around({ s.x, s.y }, 3)); } }
+    if (ring == nib::Maestro) { g.setColour(c.withAlpha(.85f)); g.drawLine(372, 292, 520, 292, 2); g.drawLine(450, kMid, 450, 292, 1.2f); text(g, "GATE", 352, 292, 10, kDim, 50, 0); }
+    g.setGradientFill(ColourGradient(c.withAlpha(.2f + .4f * juce::jmin(1.f, std::sqrt(proc.engine.glow[ring].load()))), 334, kMid, kInk, 334, kMid + 56, true)); g.fillEllipse(around({ 334, kMid }, 52)); g.setColour(c); g.drawEllipse(around({ 334, kMid }, 52), 2); emblem(g, ring, { 334, kMid }, 31, c);
+    text(g, "signal", 18, kSig + 37, 10.5f, kDim, 60, 0, Justification::centredLeft); text(g, "carrier", 18, kCar + 37, 10.5f, kDim, 60, 0, Justification::centredLeft); for (int p = 0; p < nib::kParts; ++p) drawPart(g, p, c);
+    // outside points, and the other rings
+    g.setColour(c.withAlpha(.25f)); g.drawLine(14, 366, 594, 366, 1); g.drawLine(14, kStripY - 30, 594, kStripY - 30, 1);
+    for (int r = 0; r < nib::kRings; ++r) { const Pt m(38 + 76 * (float) r, kStripY); const bool on = r == ring; if (on) { g.setColour(kRingColour[r].withAlpha(.14f)); g.fillRoundedRectangle(m.x - 36, kStripY - 26, 72, 138, 6); } g.setColour(kRiver); g.fillEllipse(around(m, 22)); g.setColour(on ? kCream : kGoldDark); g.drawEllipse(around(m, 22), 1.6f); emblem(g, r, m, 12, kRingColour[r]); text(g, nib::kRingName[r], m.x, kStripY + 34, 9.5f, on ? kCream : kDim, 76, 0); if (on) text(g, "OPEN", m.x, kStripY + 80, 10, kRingColour[r], 60); }
+    text(g, "S signal     C carrier     K core     O out          Press a point to touch it. Drag between two points to clip a wire.", 304, 579, 10.5f, kDim, 600, 0);
+    for (int i = 0; i < nib::kAllPoints; ++i) { const auto p = point(i); const bool out = i >= nib::oPlus; const auto col = out ? kGold : kRingColour[i / nib::kPoints]; const float v = out ? .5f : lit[i]; if (v > .05f && !out) { g.setGradientFill(ColourGradient(col.withAlpha(.6f * v), p.x, p.y, col.withAlpha(0.f), p.x + 19, p.y, true)); g.fillEllipse(around(p, 19)); }
+        g.setColour(kInk); g.fillEllipse(around(p, kPin + 1)); g.setColour(col.interpolatedWith(kInk, .35f - .35f * v)); g.fillEllipse(around(p, kPin)); g.setColour(i == over || i == finger ? kCream : kInk); g.drawEllipse(around(p, i == over || i == finger ? kPin + 2 : kPin - 2), i == over || i == finger ? 2.f : 1.f); static const char* letter[] = { "S", "C", "K", "O" }; if (!out) text(g, letter[i % nib::kPoints], p.x, p.y, 11, kInk, 20, 0); else text(g, nib::kOutsideName[i - nib::oPlus], p.x, p.y + 17, 9.5f, kGold, 76, 0); }
+    if (finger >= 0) { const auto p = point(finger); g.setColour(Colour(0xfff0c8a8).withAlpha(.55f)); g.fillEllipse(around(p, 20)); }
+    const auto w = proc.clips(); for (int i = 0; i < nib::kClips; ++i) if (w[(size_t) i].a >= 0 && wires[(size_t) i].there) drawWire(g, point(w[(size_t) i].a), point(w[(size_t) i].b), wires[(size_t) i].mid, kWire[i], proc.get(nib::Clip0 + i), true); if (carrying) drawWire(g, point(from), over >= 0 ? point(over) : mouse, handMid, moving >= 0 ? kWire[moving] : kCream, 1, false);
+}
+
 // ---- panel ----
 void Panel::knob(int id, Rectangle<int> r, const String& caption, const String& tip, int ring) {
     auto* s = new learn::Slider(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox); owned.add(s); const auto pid = String(nib::kParam[id].id); s->setTitle(nib::kParam[id].name); s->setTooltip(tip); s->setPopupDisplayEnabled(true, true, this); s->setRotaryParameters(juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, true); s->setColour(juce::Slider::rotarySliderFillColourId, ring >= 0 ? kRingColour[ring] : kGold);
@@ -168,7 +303,7 @@ void Panel::knob(int id, Rectangle<int> r, const String& caption, const String& 
 void Panel::list(int id, Rectangle<int> r, const String& tip, int ring) {
     auto* b = new learn::ComboBox(); owned.add(b); b->addItemList(juce::StringArray::fromTokens(nib::kParam[id].choices, "|", ""), 1); b->setTitle(nib::kParam[id].name); b->setTooltip(tip); b->setBounds(r); addAndMakeVisible(b); links.add(*b, { nib::kParam[id].id }); lists.add(new juce::AudioProcessorValueTreeState::ComboBoxAttachment(proc.apvts, nib::kParam[id].id, *b)); items.push_back({ b, id, ring, {} });
 }
-Panel::Panel(NibelungProcessor& p) : proc(p), stone(p), diodes1(p, 0), diodes2(p, 1), cables(p) {
+Panel::Panel(NibelungProcessor& p) : proc(p), stone(p), diodes1(p, 0), diodes2(p, 1), cables(p), inside(p) {
     using namespace nib; setLookAndFeel(&look); const int k = 62;
     { const auto b = kBoxes[0]; knob(Drive, { b.getX() + 12, b.getY() + 26, k, k }, "DRIVE", "How hard the sound hits every ring. Turn it up for dirt."); knob(Return, { b.getX() + 84, b.getY() + 26, k, k }, "RETURN", "Feeds the blended rings back into the input, so the ring bites its own tail. Plug something else into RETURN to feed that back instead."); knob(EchoTime, { b.getX() + 156, b.getY() + 26, k, k }, "ECHO", "Delays what comes back. At 0 it bites at once. With the shifter plugged into RETURN, every echo climbs or falls."); }
     for (int c = 0; c < 2; ++c) { const auto b = kBoxes[1 + c]; const int o = c ? Freq2 - Freq1 : 0, x = b.getX(), y = b.getY(); knob(Freq1 + o, { x + 12, y + 30, 112, 112 }, "FREQUENCY", "The pitch the rings multiply with. Below about 20 Hz you hear tremolo, above it new tones.");
@@ -197,17 +332,27 @@ Panel::Panel(NibelungProcessor& p) : proc(p), stone(p), diodes1(p, 0), diodes2(p
     o[sInput] = right(0, 0); o[sSide] = right(0, 1); n[dReturn] = right(0, 2); for (int c = 0; c < 2; ++c) { const auto b = kBoxes[1 + c]; n[(size_t) (dMod1 + c)] = { (float) b.getX() + 30, (float) b.getBottom() - 26 }; o[(size_t) (sCar1 + c)] = { (float) b.getX() + 118, (float) b.getBottom() - 26 }; }
     o[sLfo] = right(3, 0); n[dSpin] = right(3, 1); o[sEnv] = right(4, 1); n[dShift] = right(5, 0); o[sDown] = right(5, 1); o[sUp] = right(5, 2); o[sBlend] = right(6, 0); n[dOut] = right(6, 2);
     for (int r = 0; r < kRings; ++r) { const auto c = coinPlace(r); double x, y; ringPlace(r, x, y); const float a = (float) std::atan2(x, y); auto at = [&](float off) { return c + Pt(std::sin(a + off), -std::cos(a + off)) * (kCoin + 21); }; n[(size_t) (dSig0 + r)] = at(-.62f); o[(size_t) (sRing0 + r)] = at(0); n[(size_t) (dCar0 + r)] = at(.62f); }
-    cables.setBounds(0, 0, W, H); addAndMakeVisible(cables); cables.sync(); setSize(W, H); choose(0); startTimerHz(40); timerCallback();
+    cables.setBounds(0, 0, W, H); addAndMakeVisible(cables); cables.sync();
+    inside.setBounds(336, 56, 608, 594); addChildComponent(inside); inside.wantsRing = [this](int r) { choose(r); }; links.add(inside, [this] { return inside.spots(); });
+    lid.setBounds(316, kBenchY + 11, 122, 26); lid.setTooltip("Shows this ring's circuit. Swap its parts, pull them, short them, clip wires between any two points, or put a finger on it. The button is gold while anything is bent."); lid.onClick = [this] { open(!opened); }; addAndMakeVisible(lid); links.add(lid, { "!open" });
+    chance.setBounds(662, 66, 112, 26); chance.setTooltip("Puts this ring back to stock, then bends it at random."); chance.onClick = [this] { inside.surprise(); }; addChildComponent(chance); links.add(chance, { "!surprise" });
+    stock.setBounds(780, 66, 82, 26); stock.setTooltip("Every part back to its true value, every wire off, a fresh battery. Click again to bring the bends back."); addChildComponent(stock); links.add(stock, { "!stock" });
+    stock.onClick = [this] { if (unbentVersion == proc.clipVersion && inside.stock()) { for (int k = Battery; k < kParams; ++k) proc.setParam(k, unbent[k]); proc.clip(unbent.clips); unbentVersion = -1; } else if (!inside.stock()) { unbent = proc.read(); inside.toStock(); unbentVersion = proc.clipVersion; } };
+    knob(Battery, { 878, 58, 54, 54 }, "", "Every circuit runs from it. Below full, things clip early and the carriers sink. Below a third it starts to sputter."); battery = dynamic_cast<learn::Slider*>(owned.getLast()); battery->setVisible(false);
+    setSize(W, H); choose(0); startTimerHz(40); timerCallback();
 }
 Panel::~Panel() { setLookAndFeel(nullptr); }
-void Panel::choose(int r) { chosen = r; for (auto& i : items) if (i.ring >= 0) i.c->setVisible(i.ring == r); repaint(0, kBenchY, W, H - kBenchY); repaint(340, 50, 600, 606); }
-int Panel::coinAt(juce::Point<int> p) const { for (int k = 0; k < nib::kRings; ++k) if (p.toFloat().getDistanceFrom(coinPlace(k)) < kCoin) return k; return -1; }
+void Panel::choose(int r) { chosen = r; for (auto& i : items) if (i.ring >= 0) i.c->setVisible(i.ring == r); inside.choose(r); repaint(0, kBenchY, W, H - kBenchY); repaint(340, 50, 600, 606); }
+void Panel::open(bool o) { opened = o; inside.setVisible(o); stone.setVisible(!o); cables.setVisible(!o); for (juce::Component* c : { (juce::Component*) &chance, (juce::Component*) &stock, (juce::Component*) battery }) { c->setVisible(o); c->toFront(false); } links.toFront(false); lid.setButtonText(o ? "CLOSE THE CASE" : "OPEN THE CASE"); repaint(); }
+int Panel::coinAt(juce::Point<int> p) const { if (opened) return -1; for (int k = 0; k < nib::kRings; ++k) if (p.toFloat().getDistanceFrom(coinPlace(k)) < kCoin) return k; return -1; }
 void Panel::mouseDown(const juce::MouseEvent& e) { if (e.eventComponent == this && !e.mods.isPopupMenu()) if (const int k = coinAt(e.getPosition()); k >= 0) choose(k); }
 void Panel::mouseMove(const juce::MouseEvent& e) { const int k = coinAt(e.getPosition()); if (k != hovered) { hovered = k; setMouseCursor(k >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); repaint(340, 50, 600, 606); } }
 void Panel::timerCallback() {
     cables.tick(); stone.tick(); for (int k = 0; k < nib::kRings; ++k) { const float v = juce::jmin(1.f, std::sqrt(proc.engine.glow[k].load()) * 1.1f), to = juce::jmax(v, glow[k] * .88f); if (std::abs(to - glow[k]) > .01f) { glow[k] = to; repaint(around(coinPlace(k), kCoin + 12).toNearestInt()); } }
     const float l[4] = { proc.engine.inLight, .5f + .5f * proc.engine.lfoLight, proc.engine.envLight, proc.engine.outLight }; static const int box[4] = { 0, 3, 4, 6 }; for (int i = 0; i < 4; ++i) if (std::abs(l[i] - lamps[i]) > .02f) { lamps[i] = l[i]; repaint(kBoxes[box[i]].withHeight(24)); }
-    String t = cables.hint(); if (t.isEmpty() && hovered >= 0) t = String(nib::kRingName[hovered]) + ": click to open it below."; if (t != hintText) { hintText = t; repaint(776, 10, 280, 38); } if (!presetBox.isPopupActive() && presetBox.getSelectedId() != proc.getCurrentProgram() + 1) presetBox.setSelectedId(proc.getCurrentProgram() + 1, juce::dontSendNotification);
+    if (const bool b = !inside.stock(); b != lid.getToggleState()) lid.setToggleState(b, juce::dontSendNotification);
+    if (opened) { inside.tick(); const bool back2 = unbentVersion == proc.clipVersion && inside.stock(); if (back2 != (stock.getButtonText() != "STOCK")) stock.setButtonText(back2 ? "PUT BACK" : "STOCK"); }
+    String t = opened ? inside.hint() : cables.hint(); if (t.isEmpty() && hovered >= 0) t = String(nib::kRingName[hovered]) + ": click to open it below."; if (t != hintText) { hintText = t; repaint(776, 10, 280, 38); } if (!presetBox.isPopupActive() && presetBox.getSelectedId() != proc.getCurrentProgram() + 1) presetBox.setSelectedId(proc.getCurrentProgram() + 1, juce::dontSendNotification);
     const bool canPut = pulledVersion == proc.patchVersion; if (canPut != (pull.getButtonText() != "PULL CABLES")) pull.setButtonText(canPut ? "PUT BACK" : "PULL CABLES");
 }
 void Panel::coin(Graphics& g, int k) {
@@ -222,14 +367,15 @@ void Panel::paint(Graphics& g) {
     for (int i = 0; i < 7; ++i) { const auto b = kBoxes[i].toFloat(); g.setColour(kInk.withAlpha(.5f)); g.fillRoundedRectangle(b, 9); g.setColour(kGold.withAlpha(.38f)); g.drawRoundedRectangle(b.reduced(.7f), 9, 1.2f); text(g, kBoxName[i], b.getX() + 14, b.getY() + 13, 12.5f, kGold, 130, .08f, Justification::centredLeft); }
     auto lamp = [&](int b, float v, Colour c) { const Pt p((float) kBoxes[b].getX() + 126, (float) kBoxes[b].getY() + 13); g.setColour(kInk); g.fillEllipse(around(p, 6)); g.setColour(c.withAlpha(.15f + .85f * juce::jlimit(0.f, 1.f, v))); g.fillEllipse(around(p, 4.5f)); };
     lamp(0, lamps[0] * 1.6f, lamps[0] > .8f ? Colour(0xffff4a2e) : lamps[0] > .35f ? Colour(0xffffc13d) : Colour(0xff6fe07a)); lamp(3, lamps[1], sourceColour(sLfo)); lamp(4, lamps[2], sourceColour(sEnv)); lamp(6, lamps[3] * 1.6f, lamps[3] > .99f ? Colour(0xffff4a2e) : Colour(0xff6fe07a));
+    if (!opened) {
     // the great ring, and its eight coins
     const Pt c(kCx, kCy); g.setColour(juce::Colours::black.withAlpha(.35f)); g.drawEllipse(around(c + Pt(3, 8), kOrbit), 20); g.setGradientFill(ColourGradient(Colour(0xfff3d489), c.x - 150, c.y - 180, Colour(0xff6b4a14), c.x + 150, c.y + 200, false)); g.drawEllipse(around(c, kOrbit), 18); g.setColour(Colour(0xff4d3510)); g.drawEllipse(around(c, kOrbit + 9), 1.2f); g.drawEllipse(around(c, kOrbit - 9), 1.2f); g.setColour(Colour(0xfffff0c0).withAlpha(.5f)); g.drawEllipse(around(c, kOrbit + 3), 1.4f);
-    for (int k = 0; k < kRings; ++k) coin(g, k);
+    for (int k = 0; k < kRings; ++k) coin(g, k); }
     // sockets: outputs are gold, inputs are steel
     auto socket = [&](Pt p, bool out, const String& s, Pt label) { g.setColour(juce::Colours::black.withAlpha(.5f)); g.fillEllipse(around(p + Pt(1, 2), 10)); g.setColour(out ? kGold : kSteel); g.fillEllipse(around(p, 9)); g.setColour(out ? kGoldDark : Colour(0xff4f5a5d)); g.drawEllipse(around(p, 7), 1.3f); g.setColour(kInk); g.fillEllipse(around(p, 5)); if (s.isNotEmpty()) text(g, s, label.x, label.y, 9.5f, out ? kGold : kSteel, 64, .02f); };
-    for (int k = 0; k < kRings; ++k) { const auto m = coinPlace(k); auto lab = [&](Pt p) { const auto d = p - m; return p + d * (14.5f / d.getDistanceFromOrigin()) + Pt(d.x > 30 ? 2.f : d.x < -30 ? -2.f : 0.f, 0); }; const auto s = cables.in[(size_t) (dSig0 + k)], q = cables.in[(size_t) (dCar0 + k)], o = cables.out[(size_t) (sRing0 + k)]; socket(s, false, "S", lab(s)); socket(q, false, "C", lab(q)); socket(o, true, "OUT", lab(o) + (std::abs(o.x - m.x) > 30 ? Pt(o.x > m.x ? 6.f : -6.f, 0) : Pt())); }
+    if (!opened) for (int k = 0; k < kRings; ++k) { const auto m = coinPlace(k); auto lab = [&](Pt p) { const auto d = p - m; return p + d * (14.5f / d.getDistanceFromOrigin()) + Pt(d.x > 30 ? 2.f : d.x < -30 ? -2.f : 0.f, 0); }; const auto s = cables.in[(size_t) (dSig0 + k)], q = cables.in[(size_t) (dCar0 + k)], o = cables.out[(size_t) (sRing0 + k)]; socket(s, false, "S", lab(s)); socket(q, false, "C", lab(q)); socket(o, true, "OUT", lab(o) + (std::abs(o.x - m.x) > 30 ? Pt(o.x > m.x ? 6.f : -6.f, 0) : Pt())); }
     struct L { bool out; int i; const char* s; }; for (auto& l : { L { true, sInput, "INPUT" }, L { true, sSide, "SIDE" }, L { false, dReturn, "RETURN" }, L { true, sLfo, "OUT" }, L { false, dSpin, "SPIN" }, L { true, sEnv, "OUT" }, L { false, dShift, "IN" }, L { true, sDown, "DOWN" }, L { true, sUp, "UP" }, L { true, sBlend, "RINGS" }, L { false, dOut, "HEAR" }, L { false, dMod1, "MOD" }, L { false, dMod2, "MOD" }, L { true, sCar1, "OUT" }, L { true, sCar2, "OUT" } }) { const auto p = l.out ? cables.out[(size_t) l.i] : cables.in[(size_t) l.i]; const bool car = l.i == (l.out ? (int) sCar1 : (int) dMod1) || l.i == (l.out ? (int) sCar2 : (int) dMod2); socket(p, l.out, l.s, car ? p + Pt(0, 17) : p + Pt(31, 0)); }
-    text(g, "S  signal in     C  carrier in", 442, 636, 9.5f, kDim, 200, 0);
+    if (!opened) text(g, "S  signal in     C  carrier in", 442, 636, 9.5f, kDim, 200, 0);
     // the bench
     const auto& s = kStory[chosen]; const auto col = kRingColour[chosen]; const Rectangle<float> b(14, (float) kBenchY, (float) W - 28, 142); g.setColour(kInk.withAlpha(.62f)); g.fillRoundedRectangle(b, 9); g.setColour(col.withAlpha(.7f)); g.drawRoundedRectangle(b.reduced(.7f), 9, 1.4f); emblem(g, chosen, { 56, (float) kBenchY + 40 }, 25, col);
     text(g, kRingName[chosen], 100, (float) kBenchY + 24, 19, kCream, 330, .06f, Justification::centredLeft); text(g, s.full, 100, (float) kBenchY + 46, 12, col, 340, 0, Justification::centredLeft); g.setColour(kDim); g.setFont(font(12.5f, 0)); g.drawFittedText(s.about, 30, kBenchY + 66, 396, 66, Justification::topLeft, 4, 1.f);

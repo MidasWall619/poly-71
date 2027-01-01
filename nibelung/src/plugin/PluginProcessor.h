@@ -33,7 +33,9 @@ public:
     using Patch = std::array<int, nib::kDests>;
     Patch patch() const;
     void rewire(const Patch&);
-    std::atomic<int> patchVersion { 0 };
+    nib::Clips clips() const;
+    void clip(const nib::Clips&);
+    std::atomic<int> patchVersion { 0 }, clipVersion { 0 }, lastTouched { 2 };     // the point a pad on your controller presses: the last one you touched
 
     juce::AudioProcessorValueTreeState apvts;
     learn::Map learned { apvts };
@@ -42,6 +44,7 @@ private:
     void keys(const juce::MidiBuffer&);
     std::array<std::atomic<float>*, nib::kParams> raw {};
     std::array<std::atomic<int>, nib::kDests> cables {};
+    std::array<std::atomic<int>, nib::kClips> wires {};         // (a + 1) * 64 + b + 1
     std::atomic<int> program { nib::kDefaultPreset };
     std::array<int, 16> held {}; int holding = 0, lastNote = 60; double bend = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NibelungProcessor)

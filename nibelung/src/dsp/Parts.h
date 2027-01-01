@@ -24,7 +24,7 @@ struct Biquad { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
 // past "core" the magnetising current rises steeply, which thins and bends the bass.
 struct Transformer { double k = 0, flux = 0, core = 1; LowPass top;
     void set(double low, double high, double coreVolts, double dt) { k = 2 * kPi * low * dt; core = 1 / (coreVolts * coreVolts); top.set(high, dt); }
-    double operator()(double x) { const double y = x - flux; flux += y * k * std::min(40.0, 1 + flux * flux * core); return top(y); } };
+    double operator()(double x) { const double y = x - flux; flux += y * std::min(.5, k * std::min(40.0, 1 + flux * flux * core)); return top(y); } };
 
 // A rectifier, tabulated with its series resistance and its leakage: current and slope for a voltage across it.
 class Rectifier {
