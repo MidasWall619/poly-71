@@ -18,26 +18,26 @@ concurrency:
 jobs:
   windows:
     uses: ./.github/workflows/nibelung-build.yml
-    with: { runner: windows-latest, artifact: Nibelung-Windows }
+    with: { runner: windows-latest, artifact: Burgundjans-Windows }
 
   mac-1:
     uses: ./.github/workflows/nibelung-build.yml
-    with: { runner: macos-26-intel, artifact: Nibelung-macOS }
+    with: { runner: macos-26-intel, artifact: Burgundjans-macOS }
 
   mac-2:
     needs: mac-1
     if: ${{ always() && needs.mac-1.result != 'skipped' && needs.mac-1.outputs.started != 'true' }}
     uses: ./.github/workflows/nibelung-build.yml
-    with: { runner: macos-15-intel, artifact: Nibelung-macOS }
+    with: { runner: macos-15-intel, artifact: Burgundjans-macOS }
 
   mac-3:
     needs: mac-2
     if: ${{ always() && needs.mac-2.result != 'skipped' && needs.mac-2.outputs.started != 'true' }}
     uses: ./.github/workflows/nibelung-build.yml
-    with: { runner: macos-latest, artifact: Nibelung-macOS }
+    with: { runner: macos-latest, artifact: Burgundjans-macOS }
 
   mac-4:
     needs: mac-3
     if: ${{ always() && needs.mac-3.result != 'skipped' && needs.mac-3.outputs.started != 'true' }}
     uses: ./.github/workflows/nibelung-build.yml
-    with: { runner: macos-26-intel, artifact: Nibelung-macOS }
+    with: { runner: macos-26-intel, artifact: Burgundjans-macOS }

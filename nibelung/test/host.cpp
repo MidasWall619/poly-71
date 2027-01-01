@@ -41,6 +41,12 @@ int main(int argc, char** argv) {
     }
     if (argc > 1) for (int k = 0; k < 8; ++k) { Rig r; r.p.setParam(nib::Freq1, 300); if (k == 4) { nib::Clips c; c[0] = { 18, 28 }; c[1] = { 16, nib::oCar2 }; c[2] = { 17, 19 }; r.p.clip(c); r.p.setParam(nib::Fit0 + 26, 1); r.p.setParam(nib::Part0 + 25, .8f); r.p.setParam(nib::Fit0 + 27, 2); } r.run(60); NibelungEditor ed(r.p); ed.panel.choose(k); ed.panel.open(true); for (int i = 0; i < 60; ++i) { if (i % 4 == 0) r.run(1); ed.panel.tick(); } picture(ed, juce::File(juce::String(argv[1])).getChildFile("inside-" + juce::String(k + 1) + ".png")); }
     if (argc > 1) { const juce::File dir = juce::File(juce::String(argv[1])); struct Shot { int preset, ring; const char* name; }; for (const Shot& s : { Shot { 12, 0, "nibelung.png" }, Shot { 30, 4, "nibelung-ring-of-rings.png" }, Shot { 33, 1, "nibelung-diodes.png" }, Shot { 9, 1, "nibelung-charnay.png" } }) { Rig r; r.p.setCurrentProgram(s.preset); r.run(60); NibelungEditor ed(r.p); ed.panel.choose(s.ring); for (int i = 0; i < 12; ++i) { r.run(1); ed.panel.tick(); } picture(ed, dir.getChildFile(s.name)); } }
-    bad += learnChecks<NibelungProcessor>("Nibelung", argc > 1 ? juce::File(juce::String(argv[1])) : juce::File());
+    {   // the new name: same number for the host as Nibelung had, and its MIDI links come along
+        const auto before = learn::Map::folder().getChildFile("Nibelung").getChildFile("MIDI links.txt"), now = learn::Map::folder().getChildFile("Burgundjans").getChildFile("MIDI links.txt");
+        bool ok = JucePlugin_PluginCode == 0x4e69626c && JucePlugin_ManufacturerCode == 0x506c656d && nib::spell(nib::carve(NibelungProcessor().getName().toStdString())) == "burgundjans";
+        if (!before.existsAsFile() && !now.existsAsFile()) { before.getParentDirectory().createDirectory(); before.replaceWithText("old links"); { NibelungProcessor p; } ok = ok && now.loadFileAsString() == "old links"; before.deleteFile(); now.deleteFile(); }
+        std::printf("%s  the new name keeps songs and links\n", ok ? "ok  " : "FAIL"); bad += !ok;
+    }
+    bad += learnChecks<NibelungProcessor>("Burgundjans", argc > 1 ? juce::File(juce::String(argv[1])) : juce::File());
     std::printf(bad ? "%d FAILED\n" : "all checks passed\n", bad); return bad;
 }

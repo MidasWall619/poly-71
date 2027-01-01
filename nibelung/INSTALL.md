@@ -1,15 +1,23 @@
-# Nibelung
+# Burgundjans
 
 Eight historic ring modulators in one circle, to blend and rewire, with the runes and the story of the Burgundians. It is an audio effect.
 
+The name is ours for "the Burgundians" in their own tongue: ᛒᚢᚱᚷᚢᚾᛞᛃᚨᚾᛊ. Say it "boor-goond-yans".
+Live lists it in runes, under PolyEmu. Searching there for "Burgundjans" in plain letters will probably not find it. The plugin's file keeps plain letters, `Burgundjans.vst3`, because that is safest for every program that looks for plugins.
+
+## If you had Nibelung
+This is the same plugin under its new name. Songs you saved with Nibelung open with Burgundjans, and your MIDI links come along.
+- Mac: the installer takes the old Nibelung away by itself.
+- Windows: delete the `Nibelung.vst3` folder from `C:\Program Files\Common Files\VST3\` before you rescan. Live knows both by the same number, so keep only one.
+
 ## Install on a Mac
-1. Unzip the download and open `Nibelung-Installer.pkg`.
+1. Unzip the download and open `ᛒᚢᚱᚷᚢᚾᛞᛃᚨᚾᛊ.pkg`.
 2. The installer is not signed with an Apple developer account, so macOS may refuse to open it. If it does, open
    System Settings > Privacy & Security, scroll down, and click "Open Anyway".
 3. In Ableton Live, open Settings > Plug-Ins, turn on "Use VST3 Plug-In System Folders", and click Rescan.
 
 ## Install on Windows
-1. Unzip the download and copy the `Nibelung.vst3` folder into `C:\Program Files\Common Files\VST3\`.
+1. Unzip the download and copy the `Burgundjans.vst3` folder into `C:\Program Files\Common Files\VST3\`.
 2. In Ableton Live, open Settings > Plug-Ins, turn on "Use VST3 Plug-In System Folders", and click Rescan.
 
 ## First five minutes
@@ -25,7 +33,7 @@ Eight historic ring modulators in one circle, to blend and rewire, with the rune
 
 ## Runes
 - Every ring carries a rune, the first eight of the old runic row. Rest the mouse on a coin to read its name.
-- The iron band round the stone holds an inscription. Click it and type a word or a name in Latin letters, then press Return. It is cut in runes, up to 32 of them, and saved with the song.
+- The iron band round the stone holds an inscription. Click it and type a word or a name in plain letters, then press Return. It is cut in runes, up to 32 of them, and saved with the song.
 - Set the LFO's shape to Runes and turn a carrier's MODULATION all the way up: the inscription plays as a tune, one rune for every turn of the LFO. Each place in the runic row is a semitone. A space or a colon holds the last rune a step longer.
 - The presets in the group THE BURGUNDIANS tell their story in order. The line next to the preset name says what each one is about.
 
@@ -49,6 +57,6 @@ Eight historic ring modulators in one circle, to blend and rewire, with the rune
 
 ## Your own knobs and pads (MIDI learn)
 - Right-click any control and choose "Link to a MIDI control", then move a knob or fader on your controller. The control blinks pink while it waits, and keeps a pink dot once it is linked.
-- Every new Nibelung you open knows your links, and a song keeps its own. Cables cannot be linked.
-- Nibelung is an audio effect, so Ableton Live does not send it MIDI by itself, neither knobs nor notes. Add an empty MIDI track, set its "MIDI From" to your controller and its
-  monitor to "In", set "MIDI To" to the track Nibelung is on, and choose Nibelung in the box below that.
+- Every new Burgundjans you open knows your links, and a song keeps its own. Cables cannot be linked.
+- Burgundjans is an audio effect, so Ableton Live does not send it MIDI by itself, neither knobs nor notes. Add an empty MIDI track, set its "MIDI From" to your controller and its
+  monitor to "In", set "MIDI To" to the track Burgundjans is on, and choose Burgundjans in the box below that.

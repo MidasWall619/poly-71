@@ -45,7 +45,9 @@ NibelungProcessor::NibelungProcessor()
     learned.sounds("preset", [this] { return getNumPrograms(); }, [this] { return getCurrentProgram(); }, [this](int i) { setCurrentProgram(i); });
     learned.action("!pull", "Pull Cables", learn::Press, {}); learned.action("!surprise", "Surprise Me", learn::Press, {}); learned.action("!stock", "Back to Stock", learn::Press, {}); learned.action("!open", "Open the Case", learn::Press, {});
     learned.action("@touch", "Finger on the Circuit", learn::Hold, [this](float v) { engine.touch = v > .5f ? lastTouched.load() : -1; }, true);
-    learned.standing("Nibelung");
+    const auto now = learn::Map::folder().getChildFile("Burgundjans").getChildFile("MIDI links.txt"), before = learn::Map::folder().getChildFile("Nibelung").getChildFile("MIDI links.txt");
+    if (!now.existsAsFile() && before.existsAsFile()) { now.getParentDirectory().createDirectory(); before.copyFileTo(now); }      // links made when it was called Nibelung
+    learned.standing("Burgundjans");
 }
 bool NibelungProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
     auto ok = [](const juce::AudioChannelSet& s) { return s == juce::AudioChannelSet::mono() || s == juce::AudioChannelSet::stereo(); };

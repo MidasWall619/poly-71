@@ -1,4 +1,4 @@
-// Every control and every jack of Nibelung, in one table. The plugin's parameters, the presets and the tests all read it.
+// Every control and every jack of Burgundjans, in one table. The plugin's parameters, the presets and the tests all read it.
 #pragma once
 #include <array>
 #include <cmath>

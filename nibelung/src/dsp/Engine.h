@@ -1,4 +1,4 @@
-// Nibelung: eight rings, two carriers, an LFO, an envelope follower, a frequency shifter, an echo that bites its own tail, and a patch bay between them.
+// Burgundjans (first called Nibelung): eight rings, two carriers, an LFO, an envelope follower, a frequency shifter, an echo that bites its own tail, and a patch bay between them.
 #pragma once
 #include <atomic>
 #include <cstdint>

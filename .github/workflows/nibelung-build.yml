@@ -16,6 +16,8 @@ permissions:
 jobs:
   build:
     runs-on: ${{ inputs.runner }}
+    env:
+      RUNES: ᛒᚢᚱᚷᚢᚾᛞᛃᚨᚾᛊ
     defaults:
       run:
         working-directory: nibelung
@@ -48,32 +50,37 @@ jobs:
         run: |
           set -e
           mkdir -p dist
-          VER="0.1.${{ github.run_number }}"
+          export LC_ALL=en_US.UTF-8
+          VER="0.3.${{ github.run_number }}"
           PKGS=()
-          pack() { # kind, bundle, install location, id
+          pack() { # kind, bundle, install location, id, the bundle of its first name, which it replaces, the name to install it under
             mkdir -p "pkgroot/$4"
             codesign --force --deep --sign - "$2"          # ad-hoc, so Apple Silicon will load it
-            ditto "$2" "pkgroot/$4/$(basename "$2")"
+            ditto "$2" "pkgroot/$4/${6:-$(basename "$2")}"
             pkgbuild --analyze --root "pkgroot/$4" "$4.plist"
             # Not "relocatable": otherwise Installer updates a stray copy somewhere else instead.
             python3 -c 'import plistlib,sys; f=sys.argv[1]; d=plistlib.load(open(f,"rb")); [c.update(BundleIsRelocatable=False) for c in d]; plistlib.dump(d,open(f,"wb"))' "$4.plist"
-            pkgbuild --root "pkgroot/$4" --component-plist "$4.plist" --identifier "com.polyemu.$4" --version "$VER" --install-location "$3" "$4.pkg"
+            mkdir -p "scripts/$4"
+            printf '#!/bin/sh\nrm -rf "%s/%s"\nexit 0\n' "$3" "$5" > "scripts/$4/postinstall"; chmod +x "scripts/$4/postinstall"; cat "scripts/$4/postinstall"
+            pkgbuild --scripts "scripts/$4" --root "pkgroot/$4" --component-plist "$4.plist" --identifier "com.polyemu.$4" --version "$VER" --install-location "$3" "$4.pkg"
             PKGS+=(--package "$4.pkg")
           }
           A=build/Nibelung_artefacts/Release
-          pack vst3 "$A/VST3/Nibelung.vst3" /Library/Audio/Plug-Ins/VST3 nibelung.vst3
-          pack au "$A/AU/Nibelung.component" /Library/Audio/Plug-Ins/Components nibelung.au
-          pack app "$A/Standalone/Nibelung.app" /Applications nibelung.app
-          productbuild "${PKGS[@]}" dist/Nibelung-Installer.pkg
-          pkgutil --payload-files dist/Nibelung-Installer.pkg | head -40
+          pack vst3 "$A/VST3/Burgundjans.vst3" /Library/Audio/Plug-Ins/VST3 burgundjans.vst3 Nibelung.vst3
+          pack au "$A/AU/Burgundjans.component" /Library/Audio/Plug-Ins/Components burgundjans.au Nibelung.component
+          pack app "$A/Standalone/Burgundjans.app" /Applications burgundjans.app Nibelung.app "$RUNES.app"
+          productbuild --synthesize "${PKGS[@]}" dist.xml
+          python3 -c 'import sys; f,t=sys.argv[1:]; s=open(f,encoding="utf-8").read(); i=s.index(">",s.index("<installer-gui-script"))+1; open(f,"w",encoding="utf-8").write(s[:i]+"<title>"+t+"</title>"+s[i:])' dist.xml "$RUNES"
+          productbuild --distribution dist.xml --package-path . "dist/$RUNES.pkg"
+          pkgutil --payload-files "dist/$RUNES.pkg" | grep -v Contents/
           cp INSTALL.md dist/
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
         run: |
           mkdir -p dist
-          cp -R build/Nibelung_artefacts/Release/VST3/Nibelung.vst3 dist/
-          cp build/Nibelung_artefacts/Release/Standalone/Nibelung.exe dist/
+          cp -R build/Nibelung_artefacts/Release/VST3/Burgundjans.vst3 dist/
+          cp build/Nibelung_artefacts/Release/Standalone/Burgundjans.exe "dist/$RUNES.exe"
           cp INSTALL.md dist/
 
       - uses: actions/upload-artifact@v4
@@ -87,7 +94,7 @@ jobs:
           curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_$RUNNER_OS.zip
           if [ "$RUNNER_OS" = Windows ]; then 7z x -y -opv pv.zip > /dev/null; else ditto -xk pv.zip pv; fi
           PV=pv/pluginval.exe; if [ "$RUNNER_OS" = macOS ]; then PV=pv/pluginval.app/Contents/MacOS/pluginval; fi
-          "$PV" --strictness-level 8 --skip-gui-tests --validate-in-process --validate "$PWD/build/Nibelung_artefacts/Release/VST3/Nibelung.vst3"
+          "$PV" --strictness-level 8 --skip-gui-tests --validate-in-process --validate "$PWD/build/Nibelung_artefacts/Release/VST3/Burgundjans.vst3"
 
       - name: Host checks (presets, routing, saved state)
         if: runner.os == 'Windows'
