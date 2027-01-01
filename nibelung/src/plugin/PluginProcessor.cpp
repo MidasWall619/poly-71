@@ -1,0 +1,92 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+static juce::String shown(nib::Kind k, float v) {
+    using S = juce::String;
+    switch (k) {
+        case nib::Kind::Hertz: return v < 10 ? S(v, 2) + " Hz" : v < 1000 ? S(v, 1) + " Hz" : S(v / 1000, 2) + " kHz";
+        case nib::Kind::Db: return (v > 0 ? "+" : "") + S(v, 1) + " dB";
+        case nib::Kind::Percent: return S(juce::roundToInt(v * 100)) + " %";
+        case nib::Kind::Millis: return S(v, v < 10 ? 1 : 0) + " ms";
+        case nib::Kind::Log: return "x " + S(v, 3);
+        case nib::Kind::Linear: case nib::Kind::Switch: case nib::Kind::Choice: break;
+    }
+    return S(v, 2);
+}
+static juce::AudioProcessorValueTreeState::ParameterLayout layout() {
+    juce::AudioProcessorValueTreeState::ParameterLayout l; nib::Settings d; nib::dial(d, nib::presets()[nib::kDefaultPreset].text);
+    for (int i = 0; i < nib::kParams; ++i) {
+        const auto& p = nib::kParam[i]; const juce::ParameterID id(p.id, 1); const float def = d[i];
+        if (p.kind == nib::Kind::Switch) { l.add(std::make_unique<juce::AudioParameterBool>(id, p.name, def > .5f)); continue; }
+        if (p.kind == nib::Kind::Choice) { l.add(std::make_unique<juce::AudioParameterChoice>(id, p.name, juce::StringArray::fromTokens(p.choices, "|", ""), juce::roundToInt(def))); continue; }
+        juce::NormalisableRange<float> r(p.lo, p.hi);
+        if (p.kind == nib::Kind::Hertz || p.kind == nib::Kind::Log) r = { p.lo, p.hi, [](float a, float b, float x) { return a * std::pow(b / a, x); }, [](float a, float b, float v) { return std::log(v / a) / std::log(b / a); } };
+        if (p.kind == nib::Kind::Millis) r.setSkewForCentre(p.lo + (p.hi - p.lo) * .2f);
+        l.add(std::make_unique<juce::AudioParameterFloat>(id, p.name, r, def, juce::AudioParameterFloatAttributes()
+            .withStringFromValueFunction([k = p.kind](float v, int) { return shown(k, v); })
+            .withValueFromStringFunction([k = p.kind](const juce::String& s) { float v = s.retainCharacters("-.0123456789").getFloatValue(); if (k == nib::Kind::Percent) v *= .01f; if (k == nib::Kind::Hertz && s.containsIgnoreCase("k")) v *= 1000; return v; })));
+    }
+    return l;
+}
+
+NibelungProcessor::NibelungProcessor()
+    : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true).withInput("Sidechain", juce::AudioChannelSet::stereo(), false).withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts(*this, nullptr, "PARAMS", layout()) {
+    for (int i = 0; i < nib::kParams; ++i) raw[(size_t) i] = apvts.getRawParameterValue(nib::kParam[i].id);
+    for (auto& c : cables) c = 0;
+    learned.sounds("preset", [this] { return getNumPrograms(); }, [this] { return getCurrentProgram(); }, [this](int i) { setCurrentProgram(i); });
+    learned.action("!pull", "Pull Cables", learn::Press, {});
+    learned.standing("Nibelung");
+}
+bool NibelungProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
+    auto ok = [](const juce::AudioChannelSet& s) { return s == juce::AudioChannelSet::mono() || s == juce::AudioChannelSet::stereo(); };
+    return ok(l.getMainInputChannelSet()) && ok(l.getMainOutputChannelSet()) && (l.inputBuses.size() < 2 || l.getChannelSet(true, 1).isDisabled() || ok(l.getChannelSet(true, 1)));
+}
+nib::Settings NibelungProcessor::read() const { nib::Settings s; for (int i = 0; i < nib::kParams; ++i) s[i] = raw[(size_t) i]->load(); s.patch = patch(); return s; }
+NibelungProcessor::Patch NibelungProcessor::patch() const { Patch p; for (size_t i = 0; i < p.size(); ++i) p[i] = cables[i].load(); return p; }
+void NibelungProcessor::rewire(const Patch& p) { for (size_t i = 0; i < p.size(); ++i) cables[i] = juce::jlimit(0, nib::kSources - 1, p[i]); ++patchVersion; updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true)); }
+
+void NibelungProcessor::prepareToPlay(double rate, int) { learned.prepare(); engine.s = read(); engine.prepare(rate); setLatencySamples(engine.latency()); holding = 0; }
+void NibelungProcessor::keys(const juce::MidiBuffer& midi) {       // the last key held sets the pitch; it stays after the key is let go
+    if (midi.isEmpty()) return;
+    for (const auto e : midi) {
+        const auto m = e.getMessage();
+        if (m.isNoteOn()) { if (holding == (int) held.size()) { std::move(held.begin() + 1, held.end(), held.begin()); --holding; } held[(size_t) holding++] = m.getNoteNumber(); }
+        else if (m.isNoteOff()) { for (int i = 0; i < holding; ++i) if (held[(size_t) i] == m.getNoteNumber()) { std::move(held.begin() + i + 1, held.begin() + holding, held.begin() + i); --holding; break; } }
+        else if (m.isPitchWheel()) bend = (m.getPitchWheelValue() - 8192) / 8192.0 * 2;
+        else if (m.isAllNotesOff() || m.isAllSoundOff()) holding = 0;
+    }
+    if (holding > 0) lastNote = held[(size_t) (holding - 1)];
+    engine.noteHz = 440 * std::exp2((lastNote + bend - 69) / 12.0);
+}
+void NibelungProcessor::processBlock(juce::AudioBuffer<float>& b, juce::MidiBuffer& midi) {
+    juce::ScopedNoDenormals noDenormals; learned.process(midi); keys(midi); engine.s = read();
+    const int n = b.getNumSamples(), ins = getMainBusNumInputChannels(), outs = getMainBusNumOutputChannels(); if (ins < 1 || outs < 1) return;
+    const auto* side = getBus(true, 1); const int sides = side && side->isEnabled() ? side->getNumberOfChannels() : 0; const int first = sides ? getChannelIndexInProcessBlockBuffer(true, 1, 0) : 0;
+    float block[2][64];
+    for (int pos = 0; pos < n;) {
+        const int len = juce::jmin(64, n - pos);
+        engine.process(b.getReadPointer(0, pos), b.getReadPointer(ins > 1 ? 1 : 0, pos), sides ? b.getReadPointer(first, pos) : nullptr, sides ? b.getReadPointer(first + (sides > 1 ? 1 : 0), pos) : nullptr, block[0], block[1], len);
+        if (outs == 1) { juce::FloatVectorOperations::add(block[0], block[1], len); juce::FloatVectorOperations::multiply(block[0], .5f, len); }
+        for (int c = 0; c < juce::jmin(2, outs); ++c) b.copyFrom(c, pos, block[c], len);
+        pos += len;
+    }
+}
+void NibelungProcessor::setParam(int id, float v) { auto* p = apvts.getParameter(nib::kParam[id].id); const float x = p->convertTo0to1(v); if (std::abs(x - p->getValue()) > 1e-6f) p->setValueNotifyingHost(x); }
+void NibelungProcessor::setCurrentProgram(int i) {                 // leaves bypass alone
+    if (!juce::isPositiveAndBelow(i, getNumPrograms())) return;
+    program = i; nib::Settings s; nib::dial(s, nib::presets()[(size_t) i].text); for (int p = 0; p < nib::kParams; ++p) if (p != nib::Bypass) setParam(p, s[p]); rewire(s.patch);
+}
+void NibelungProcessor::getStateInformation(juce::MemoryBlock& dest) {
+    auto state = apvts.copyState(); state.setProperty("program", program.load(), nullptr); juce::StringArray c; const auto p = patch(); for (int d = 0; d < nib::kDests; ++d) if (p[(size_t) d]) c.add(juce::String(nib::kDestId[d]) + "<" + nib::kSourceId[p[(size_t) d]]);
+    state.setProperty("cables", c.joinIntoString(" "), nullptr); learned.save(state); if (auto xml = state.createXml()) copyXmlToBinary(*xml, dest);
+}
+void NibelungProcessor::setStateInformation(const void* data, int size) {
+    auto xml = getXmlFromBinary(data, size); if (!xml || !xml->hasTagName(apvts.state.getType())) return;
+    auto state = juce::ValueTree::fromXml(*xml); program = juce::jlimit(0, getNumPrograms() - 1, (int) state.getProperty("program", 0)); learned.load(state);
+    Patch p {}; for (auto& w : juce::StringArray::fromTokens(state.getProperty("cables").toString(), " ", "")) { const int d = nib::findDest(w.upToFirstOccurrenceOf("<", false, false).toStdString()), q = nib::findSource(w.fromFirstOccurrenceOf("<", false, false).toStdString()); if (d >= 0 && q > 0) p[(size_t) d] = q; }
+    apvts.replaceState(state); rewire(p);
+    for (int i = 0; i < nib::kParams; ++i) setParam(i, get(i));     // hosts may have left a switch between positions
+}
+juce::AudioProcessorEditor* NibelungProcessor::createEditor() { return new NibelungEditor(*this); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new NibelungProcessor(); }

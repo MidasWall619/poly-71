@@ -1,0 +1,32 @@
+// Drives the plugin like a host would.   hosttest [folder for panel pictures]
+#include "LearnChecks.h"
+#include "plugin/PluginProcessor.h"
+#include "plugin/PluginEditor.h"
+#include <cstdio>
+static int bad = 0;
+static void check(const char* what, bool ok, const juce::String& got = {}) { std::printf("%s  %s %s\n", ok ? "ok  " : "FAIL", what, got.toRawUTF8()); bad += !ok; }
+struct Rig {
+    NibelungProcessor p; juce::AudioBuffer<float> b { 2, 512 }; juce::MidiBuffer m; double t = 0;
+    Rig() { p.setRateAndBufferSizeDetails(48000, 512); p.prepareToPlay(48000, 512); }
+    float run(int blocks) { float pk = 0; for (int i = 0; i < blocks; ++i) { for (int k = 0; k < 512; ++k, ++t) { const float s = .15f * (float) (std::sin(t * .02) + std::sin(t * .071)); b.setSample(0, k, s); b.setSample(1, k, s); } p.processBlock(b, m); pk = juce::jmax(pk, b.getMagnitude(0, 512)); } return pk; }
+};
+static void picture(juce::Component& c, const juce::File& f) { const auto img = c.createComponentSnapshot(c.getLocalBounds(), true, 2.f); juce::FileOutputStream out(f); out.setPosition(0); out.truncate(); juce::PNGImageFormat().writeImageToStream(img, out); }
+static juce::MouseEvent mouse(juce::Component& c, juce::Point<float> at, juce::Point<float> from, bool moved) { const auto now = juce::Time::getCurrentTime(); return { juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 0, 0, 0, 0, 0, &c, &c, now, from, now, 1, moved }; }
+int main(int argc, char** argv) {
+    juce::ScopedJuceInitialiser_GUI gui; const auto presets = nib::presets();
+    { Rig r; bool ok = true; for (int i = 0; i < r.p.getNumPrograms(); ++i) { r.p.setCurrentProgram(i); nib::Settings s; nib::dial(s, presets[(size_t) i].text); const auto a = r.p.read(); for (int k = 0; k < nib::kParams; ++k) ok &= std::abs(a[k] - s[k]) < 2e-3f * juce::jmax(1.f, std::abs(s[k])); ok &= a.patch == s.patch; } check("presets arrive in the engine unchanged, cables too", ok); }
+    { Rig r; r.p.setCurrentProgram(18); r.p.setParam(nib::Freq1, 321); auto c = r.p.patch(); c[nib::dOut] = nib::sRing0 + 2; r.p.rewire(c); juce::MemoryBlock s; r.p.getStateInformation(s); Rig q; q.p.setStateInformation(s.getData(), (int) s.getSize()); check("saved state comes back, cables too", q.p.getCurrentProgram() == 18 && std::abs(q.p.get(nib::Freq1) - 321) < .1 && q.p.patch() == c); }
+    { Rig r; bool ok = true; juce::Random dice(5); for (int i = 0; i < 300; ++i) { const int k = dice.nextInt(nib::kParams); if (k != nib::Bypass) r.p.apvts.getParameter(nib::kParam[k].id)->setValueNotifyingHost(dice.nextFloat()); auto c = r.p.patch(); c[(size_t) dice.nextInt(nib::kDests)] = dice.nextInt(nib::kSources); if (i % 3 == 0) r.p.rewire(c); const float v = r.run(3); ok &= std::isfinite(v) && v < 500; } check("300 random turns and cables while playing: still finite", ok); r.p.setCurrentProgram(0); r.run(150); check("and a preset afterwards sounds normal", r.run(20) < 1.5f && r.run(20) > .02f); }
+    { Rig r; r.p.setParam(nib::Bypass, 1); r.run(40); float e = 0; for (int i = 0; i < 4; ++i) { const double t0 = r.t; r.run(1); for (int k = 0; k < 512; ++k) { const double t = t0 + k - 48; e = juce::jmax(e, std::abs(r.b.getSample(0, k) - .15f * (float) (std::sin(t * .02) + std::sin(t * .071)))); } } check("bypass is the input, late by the reported 48 samples", e < 1e-5f && r.p.getLatencySamples() == 48); }
+    { NibelungProcessor p; auto l = p.getBusesLayout(); l.inputBuses.getReference(1) = juce::AudioChannelSet::stereo(); const bool ok = p.setBusesLayout(l); p.setRateAndBufferSizeDetails(48000, 512); p.prepareToPlay(48000, 512); p.setParam(nib::Wave1, 7); p.setParam(nib::Y, 1); juce::AudioBuffer<float> b(4, 512); juce::MidiBuffer m; float with = 0, without = 0; for (int i = 0; i < 80; ++i) { for (int k = 0; k < 512; ++k) { const double t = i * 512 + k; for (int c = 0; c < 2; ++c) { b.setSample(c, k, .3f * (float) std::sin(t * .05)); b.setSample(c + 2, k, i < 40 ? .3f * (float) std::sin(t * .2) : 0); } } p.processBlock(b, m); if (i == 30) with = b.getMagnitude(0, 0, 512); if (i == 79) without = b.getMagnitude(0, 0, 512); } check("another track as the carrier", ok && with > .05f && without < 1e-3f, juce::String(with, 3) + " / " + juce::String(without, 5)); }
+    { Rig r; r.p.setParam(nib::Follow1, 1); r.m.addEvent(juce::MidiMessage::noteOn(1, 69, 1.f), 0); r.run(1); r.m.clear(); r.run(4); check("MIDI notes set the carrier", std::abs(r.p.engine.hz1 - 440) < .5f, juce::String(r.p.engine.hz1.load())); }
+    {   // a pretend hand on the panel
+        Rig r; NibelungEditor ed(r.p); auto& bay = ed.panel.bay(); const auto a = bay.out[nib::sRing0], b = bay.in[nib::dSig0 + 3]; const juce::Point<float> away(640, 655);
+        auto drag = [&](juce::Point<float> f, juce::Point<float> t) { bay.mouseDown(mouse(bay, f, f, false)); bay.mouseDrag(mouse(bay, t, f, true)); for (int i = 0; i < 20; ++i) bay.tick(); bay.mouseUp(mouse(bay, t, f, true)); };
+        drag(a, b); check("dragging from an output to an input plugs a cable", r.p.patch()[nib::dSig0 + 3] == nib::sRing0); drag(b, away); check("dragging it away pulls it out", r.p.patch()[nib::dSig0 + 3] == 0); drag(b, bay.out[nib::sLfo]); check("and it works from the input's end", r.p.patch()[nib::dSig0 + 3] == nib::sLfo);
+        bool clear = true; juce::String who; auto every = [&](juce::Point<float> q, const juce::String& n) { for (auto* c : ed.panel.getChildren()) if (c->isVisible() && c != &bay && dynamic_cast<learn::Links*>(c) == nullptr && c->getBounds().toFloat().expanded(4).contains(q)) { clear = false; who << n << " "; } }; for (int i = 1; i < nib::kSources; ++i) every(bay.out[(size_t) i], nib::kSourceId[i]); for (int i = 0; i < nib::kDests; ++i) every(bay.in[(size_t) i], nib::kDestId[i]); check("no socket lies over a knob", clear, who);
+    }
+    if (argc > 1) { const juce::File dir = juce::File(juce::String(argv[1])); struct Shot { int preset, ring; const char* name; }; for (const Shot& s : { Shot { 0, 0, "nibelung.png" }, Shot { 18, 4, "nibelung-ring-of-rings.png" }, Shot { 21, 1, "nibelung-diodes.png" } }) { Rig r; r.p.setCurrentProgram(s.preset); r.run(60); NibelungEditor ed(r.p); ed.panel.choose(s.ring); for (int i = 0; i < 12; ++i) { r.run(1); ed.panel.tick(); } picture(ed, dir.getChildFile(s.name)); } }
+    bad += learnChecks<NibelungProcessor>("Nibelung", argc > 1 ? juce::File(juce::String(argv[1])) : juce::File());
+    std::printf(bad ? "%d FAILED\n" : "all checks passed\n", bad); return bad;
+}

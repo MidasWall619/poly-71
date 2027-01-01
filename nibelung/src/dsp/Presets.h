@@ -1,0 +1,46 @@
+// Each preset starts from the plain panel and changes what its text says. Cables: input<output.
+#pragma once
+#include <vector>
+namespace nib {
+struct Preset { const char* group; const char* name; const char* text; };
+inline const std::vector<Preset>& presets() {
+    static const std::vector<Preset> p = {
+        { "THE ORIGINALS", "All Eight, Equal Parts", "freq1=440" },
+        { "THE ORIGINALS", "1934 Telephone Line", "y=1 freq1=620 wave1=0 drive=3" },
+        { "THE ORIGINALS", "1961 Bode Ring", "x=0.7071 y=0.7071 freq1=330 wave1=0" },
+        { "THE ORIGINALS", "1969 Putney Ring", "x=1 freq1=523 wave1=0 drive=4" },
+        { "THE ORIGINALS", "1970 ARP, Squared Off", "x=0.7071 y=-0.7071 freq1=294 wave1=5 output=-3" },
+        { "THE ORIGINALS", "1971 Maestro Fusion Lead", "y=-1 freq1=740 wave1=2 drive=6 msquelch=0.4 output=-2" },
+        { "THE ORIGINALS", "1973 Analyzer Basement", "x=-0.7071 y=-0.7071 freq1=98 wave1=3 afilter=1 drive=2 mix=0.6 output=-3" },
+        { "THE ORIGINALS", "1970s Serge, Half Open", "x=-1 freq1=185 wave1=4 samp=0.3" },
+        { "THE ORIGINALS", "1998 Mooger on the Floor", "x=-0.7071 y=0.7071 freq1=277 wave1=1 mod1=0.12 lforate=5 mix=0.7" },
+        { "HISTORY LESSONS", "Skaro, 1963", "y=1 freq1=30 wave1=0 drive=8 tone=5200 car1=3" },
+        { "HISTORY LESSONS", "Mantra Piano", "x=0.5 y=0.5 freq1=220 wave1=0 mix=0.75" },
+        { "HISTORY LESSONS", "Cologne, Third Programme", "x=0.35 y=0.9 freq1=1150 wave1=0 sig2<ring1 car2<car2 freq2=47 drive=4 output=3" },
+        { "HISTORY LESSONS", "Agharta Haze", "y=-0.95 x=0.1 freq1=415 wave1=2 drive=12 mod1=0.35 mod1<env envsens=18 mix=0.72 output=-5" },
+        { "HISTORY LESSONS", "Krell Bells", "x=0.2 y=0.55 freq1=1380 ratio2=2 freq2=873 car1<car2 car2<car2 wave1=0 up=0.35 return=0.3 echo=180" },
+        { "TUNED TO YOU", "Octave Below", "x=-0.7071 y=0.7071 follow1=2 ratio1=0.5 wave1=1 mix=0.6" },
+        { "TUNED TO YOU", "Glass Fifth", "x=0.6 y=0.3 follow1=2 ratio1=1.5 wave1=0 mix=0.7" },
+        { "TUNED TO YOU", "Gamelan Keys", "x=0.3 y=0.3 follow1=1 ratio1=1.41 follow2=1 ratio2=2.76 car2<car2 car4<car2 wave1=0" },
+        { "TUNED TO YOU", "Square Against Itself", "x=-0.9 y=-0.2 car7<input car4<input car8<input sig7=3 drive=6" },
+        { "REWIRED", "Ring of Rings", "x=0.3 y=-0.5 sig2<ring1 sig3<ring2 sig4<ring3 car2<car2 car4<car2 freq1=210 freq2=3.1 sig2=4 sig3=4 sig4=4" },
+        { "REWIRED", "One Diode Pulled", "y=1 diode11=2 freq1=165 wave1=0 drive=8 car1=2" },
+        { "REWIRED", "Bridge, Not Ring", "y=1 diode12=1 diode13=1 freq1=55 drive=14 output=-2 trima1=0.3" },
+        { "REWIRED", "Broken Bode, Red Lights", "x=0.7071 y=0.7071 metal2=3 diode21=2 freq1=392 drive=10 trimb2=0.6 output=-2" },
+        { "REWIRED", "Rings Carry Rings", "x=-0.5 y=-0.6 car5<ring8 car6<ring7 car7<car2 freq1=311 freq2=466 wave2=0 car5=8 car6=10" },
+        { "REWIRED", "The Snake Eats Its Tail", "x=-0.3 y=0.4 freq1=147 return=0.72 echo=7 drive=2 output=-5 mod1=0.05 lforate=0.2" },
+        { "MOTION", "Slow Procession", "x=0.85 y=0.2 spin=1 lforate=0.12 lfoshape=2 freq1=262 mix=0.8" },
+        { "MOTION", "Swirling Tremolo", "x=0.6 y=0.6 freq1=5.2 wave1=0 stereo=180 output=3" },
+        { "MOTION", "Random Radio", "x=0.1 y=-0.7 lfoshape=3 lforate=7 mod1=0.9 freq1=700 wave1=1 squelch=0.35" },
+        { "MOTION", "Touch Siren", "x=-0.6 y=0.5 mod1<env mod1=0.8 envsens=22 envrel=420 freq1=140 wave1=1" },
+        { "SHIFTED", "Barber Pole Up", "blend=0 up=1 freq2=1.3 return<up return=0.72 echo=95 mix=0.5 output=-3" },
+        { "SHIFTED", "Spiral Echo, Falling", "blend=0 down=1 freq2=24 return<down return=0.7 echo=330 mix=0.5 output=-2" },
+        { "SHIFTED", "Ring Left of the Shift", "x=0.5 y=0.1 freq1=233 shift<blend blend=0.5 up=0.8 freq2=61 stereo=90" },
+        { "SHIFTED", "Detuned Twins", "blend=0 up=0.7 down=0.7 freq2=3.4 stereo=120 mix=0.5 output=-3" },
+        { "SIDECHAIN", "Two Tracks, One Ring", "x=0.5 y=0.6 wave1=7" },
+        { "SIDECHAIN", "Drums Open the Ring", "x=0.2 y=-0.3 car4<side car5<side car3<side car4=14 car5=14 car3=14 freq1=440" },
+    };
+    return p;
+}
+constexpr int kDefaultPreset = 0;
+}
